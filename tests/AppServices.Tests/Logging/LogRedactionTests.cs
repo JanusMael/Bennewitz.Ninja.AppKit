@@ -6,9 +6,10 @@ using Serilog.Events;
 namespace AppServices.Tests.Logging;
 
 /// <summary>
-/// <see cref="LogRedaction"/> (<c>plans/00009</c>, decision 6): its marker; each entry of its two lists, each way
-/// and in any case; the examples of ClaudeForge's <c>SensitiveKeys</c>, whose rule it takes unchanged; and
-/// <see cref="LogRedaction.Redact"/> both ways.
+/// <see cref="LogRedaction"/> (<c>plans/00009</c>, decision 6): its marker; each entry of its two lists, each way,
+/// in any case and with each separator; the examples of ClaudeForge's <c>SensitiveKeys</c>, whose lists and passes
+/// it takes, splitting a key on a colon and a double underscore as well as ClaudeForge's dot (the maintainer's
+/// choice of 2026-11-30); and <see cref="LogRedaction.Redact"/> both ways.
 /// </summary>
 /// <remarks>
 /// The two lists are kept here, not read from the class, so that a test of an entry can fail; one test holds the
@@ -53,6 +54,8 @@ public sealed class LogRedactionTests
         Assert.True(LogRedaction.IsSensitive($"{entry}.value"));
         Assert.True(LogRedaction.IsSensitive($"settings.{entry}"));
         Assert.True(LogRedaction.IsSensitive($"settings.{entry}.value"));
+        Assert.True(LogRedaction.IsSensitive($"Settings:{entry}:Value"));
+        Assert.True(LogRedaction.IsSensitive($"SETTINGS__{entry}__VALUE"));
     }
 
     [Theory]
@@ -62,6 +65,8 @@ public sealed class LogRedactionTests
         Assert.False(LogRedaction.IsSensitive($"{entry}Count"));
         Assert.False(LogRedaction.IsSensitive($"my{entry}"));
         Assert.False(LogRedaction.IsSensitive($"settings.my{entry}Count.value"));
+        Assert.False(LogRedaction.IsSensitive($"Settings:my{entry}Count:Value"));
+        Assert.False(LogRedaction.IsSensitive($"SETTINGS__MY_{entry}__VALUE"));
     }
 
     [Theory]
@@ -104,11 +109,23 @@ public sealed class LogRedactionTests
     }
 
     [Fact]
-    public void Only_a_dot_separates_segments()
+    public void A_dot_a_colon_and_a_double_underscore_each_separate_segments()
     {
+        // The maintainer's choice of 2026-11-30: a configuration key's colon and an environment variable's double
+        // underscore separate its sections as a JSON path's dot does, so a web app's settings are covered too.
         Assert.True(LogRedaction.IsSensitive("credentials.user"));
-        Assert.False(LogRedaction.IsSensitive("Credentials:User"));
-        Assert.False(LogRedaction.IsSensitive("Credentials__User"));
+        Assert.True(LogRedaction.IsSensitive("Credentials:User"));
+        Assert.True(LogRedaction.IsSensitive("Credentials__User"));
+        Assert.True(LogRedaction.IsSensitive("Logging:Auth:Mode"));
+        Assert.True(LogRedaction.IsSensitive("APP__HEADERS__ACCEPT"));
+    }
+
+    [Fact]
+    public void A_single_underscore_separates_nothing()
+    {
+        Assert.False(LogRedaction.IsSensitive("my_auth"));
+        Assert.False(LogRedaction.IsSensitive("ENV_PATH"));
+        Assert.False(LogRedaction.IsSensitive("Logging:my_auth"));
     }
 
     [Theory]
