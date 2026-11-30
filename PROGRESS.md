@@ -201,8 +201,9 @@ run hosting a headless session, not in an application on a real platform. All of
 JanusMael/Bennewitz.Ninja.Inspections#139, merged on 2026-11-13. `plans/00004`'s headless-dispatch hang
 went the same way: Inspections reproduced it on Windows 11 and WSL 2 and put it in
 `docs/avalonia-gotchas.md` (JanusMael/Bennewitz.Ninja.Inspections#148, 2026-11-19), and CodeQuality's
-`BNCQ3002`, merged in JanusMael/Bennewitz.Ninja.Inspections#149 and not yet released, reports such a wait:
-over this repository it reports the wait at `89307bf`, before the fix, and nothing at `3a25858`.
+`BNCQ3002`, merged in JanusMael/Bennewitz.Ninja.Inspections#149 and released in its `2026.4.1126`,
+reports such a wait: over this repository it reports the wait at `89307bf`, before the fix, and nothing
+at `3a25858`.
 
 **ScopedEditors runs `BNAQ1005`** from 2026-11-12, by the maintainer's choice, so both families'
 tests run `BNAQ1001` to `BNAQ1005`; until then nothing checked what ScopedEditors' compiled assemblies
@@ -261,9 +262,12 @@ Templates took it in JanusMael/Bennewitz.Ninja.Templates#103 and released it in 
 generated app run with `--smoke`, a task exception nobody observed exits 1, a cancellation exits 0, and
 so does the first with the line set to false.
 
-**`plans/00007` and `plans/00008` are approved** (2026-11-17), to be built as one body of work and
-released together, every breaking change in one release, by the maintainer's word: "if we are gonna
-break things lets do them all at once".
+**`plans/00007` and `plans/00008` shipped together in AppServices `2026.4.1130`** (approved 2026-11-17;
+see Published), built as one body of work so that every breaking change came in one release, by the
+maintainer's word: "if we are gonna break things lets do them all at once". ClaudeForge's session was
+told the same day, `plans/00007` step 8 and `plans/00008` step 5, and XamlQuality given ten Avalonia
+findings from these and `plans/00009`, each in a text the maintainer approved. Left: `plans/00007` step 5, which
+adds tests and rules and changes no package (Next).
 - `plans/00007` makes `AvaloniaDialogService`'s six dialogs window classes a test builds. It then gives
   every window the package builds names, tooltips, automation ids, and colours from `AppServices.*`
   keys for Light and Dark, and renames the code pane's keys to `AppServices.CodeBlock*`.
@@ -474,7 +478,9 @@ break things lets do them all at once".
 - **Verified on Windows.** Build with warnings as errors, `check`, which conforms, and
   `PackageMetadataTests`, which read the packed README, 6 passed.
 
-**`plans/00009`, log lines in the family's form, approved 2026-11-24.**
+**`plans/00009`, log lines in the family's form, approved 2026-11-24, shipped in AppServices
+`2026.4.1130`** (see Published). Templates was told the version and the API the same day, its step 8, in
+a text the maintainer approved.
 - **What it answers.** Bennewitz.Ninja.Templates' `plans/00014`, approved by the maintainer on 2026-11-23,
   gives every line the family logs one form: an `[Area.Kind]` tag and then camelCase pairs, free text
   quoted by hand, an enum passed as its name, no `:l`, every sink rendering `{Message:lj}`, and no secret
@@ -834,7 +840,11 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
     doc carrying `ShellLauncher`'s comment; and `PackageMetadataTests` pass, the packed README's
     placeholder check among them.
 
-**The maintainer's choices of 2026-11-30**, through `choices`, built before AppServices' next release.
+**The maintainer's choices of 2026-11-30**, through `choices`, shipped in AppServices `2026.4.1130`. Once
+they merged, in JanusMael/Bennewitz.Ninja.AppKit#59, Templates and Inspections were told, each in the
+text he approved. Inspections answered that its `PROGRESS.md` records the events file's line and the one
+suppression at `{RawLine}`; Templates, that it took all three of its points in
+JanusMael/Bennewitz.Ninja.Templates#128, open that day.
 
 - **The events file's line is in the form.** `EnqueueEvent` writes the host's text to the events file as
   the value of `[Avalonia.Event] text="{Text}"`, its hole named for its key as `[Avalonia.Log]`'s is, where
@@ -882,37 +892,30 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
   - The Release build with warnings as errors has 0 warnings, and `repo-conventions check` conforms.
 
 **Next, in order:**
-1. **Templates and Inspections are told of these choices once they reach main**, each in a text the
-   maintainer approved word for word on 2026-11-30: Templates the quoted start line,
-   Serilog.Extensions.Hosting's inline overloads and `LogRedaction`'s separators; Inspections the events
-   file's line, with a receipt for AssemblyQuality 2026.4.1126.
-2. **AppServices' next release**, on the maintainer's word of 2026-11-30, once the pull request carrying
-   these choices is green. It carries `plans/00007`, `plans/00008` and `plans/00009`. The day it is
-   published, ClaudeForge's session is told and takes it at once (`plans/00007` step 8, `plans/00008`
-   step 5), XamlQuality gets the Avalonia findings, and Templates gets the version and the API
-   (`plans/00009` step 8), each in a text the maintainer approves.
-3. **`plans/00007` step 5**: raise AssemblyQuality's pin to 2026.4.1126, build the sweeps on it, and add
+1. **`plans/00007` step 5**: raise AssemblyQuality's pin to 2026.4.1126, build the sweeps on it, and add
    `src/AGENTS.md`'s rule for windows. That release is the IL reader the step waits for, Inspections'
    `plans/00011`, whose session gave this repository its version and API on 2026-11-30: `ConfinedUseRule`
    (BNAQ1010) and `HelperKeyRule` (BNAQ1011), the positive controls asserted through their `Read`. The
-   step adds tests and rules and changes no package, so the release does not wait for it.
-4. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
+   step adds tests and rules and changes no package.
+2. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
    Templates sync, on the maintainer's word; Templates' own pin is still 2026.4.1113. BNCQ1012 is then
    suppressed at `BucketedRollingFileSink.cs` 196's `{RawLine}` alone, with `plans/00009` decision 8's
    reason.
-5. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
+3. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
    build on all three, then put to the maintainer. Inspections measured on 2026-11-24 what its
    `plans/00011` will report in ScopedEditors: markup's `{DynamicResource}` compiles to
    `new DynamicResourceExtension`, `ScopeToBrushConverter.Convert` calls `IResourceNode.TryGetResource`
    itself, and `TipCell`'s static constructor reads `Brushes.Transparent`.
-6. **ClaudeForge's change is its own** (`plans/00002` step 6 and `plans/00003` step 5, told on
-   2026-11-12 and 2026-11-13): in one commit, take `2026.4.1113`, set its classifier as
-   `IsBenignException`, and delete its UI-thread handler, its unobserved handler and its rebuilt
-   options; it needs no unobserved handler of its own. OpenForge2k's copy of ClaudeForge holds
-   `2026.3.924` until it can make the same change.
-7. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
-   when the family next changes. The policy names this repository and covers all eight ids, each pushed
-   at `2026.4.1116`.
+4. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
+   the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
+   parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
+   come, goes its change of 2026-11-12 and 2026-11-13 (`plans/00002` step 6, `plans/00003` step 5): its
+   classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
+   rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
+   same change.
+5. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
+   when the family next changes. The policy names this repository and covers all eight ids, each pushed:
+   AppServices' five last at `2026.4.1130`, ScopedEditors' three at `2026.4.1116`.
 
 ## Drift from `plans/00002`
 
@@ -1305,6 +1308,7 @@ All five ids ship together at every version.
 
 | Version | Tag | Verified |
 |---|---|---|
+| `2026.4.1130` | `appservices/v2026.4.1130` | `plans/00007`, `plans/00008` and `plans/00009`, and the maintainer's choices of 2026-11-30; release run `46533917639`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `ff863e4`, and a project with nuget.org as its only source restored them |
 | `2026.4.1116` | `appservices/v2026.4.1116` | `plans/00004` and `plans/00005`; release run `43931579532`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `31e9c7a`, and a project with nuget.org as its only source restored them |
 | `2026.4.1113` | `appservices/v2026.4.1113` | `plans/00003`; release run `43448071372`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `d14b1c5`, and a project with nuget.org as its only source restored them |
 | `2026.4.1112` | `appservices/v2026.4.1112` | `plans/00002`; release run `43253366608`, after GitHub failed to start the 2026-11-11 preflights (`startup_failure`, an internal error). All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `44438c7`, and a project with nuget.org as its only source restored them |
