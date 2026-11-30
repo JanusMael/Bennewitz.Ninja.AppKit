@@ -98,7 +98,7 @@ quoted twice.
 
 | Line | When |
 |---|---|
-| `[App.Start] app=MyApp version=2026.4.1201 pid=4242` | Just before the work runs: the program assembly's name, its `PublicVersion` as `--version` prints it, or `unknown`, and the process's id |
+| `[App.Start] app="MyApp" version=2026.4.1201 pid=4242` | Just before the work runs: the program assembly's name, quoted, since a project file named with a space gives it one; its `PublicVersion` as `--version` prints it, or `unknown`; and the process's id |
 | `[App.Exit] code=0 elapsedMs=1520` | When the work returns or throws, with the code `AppMain` returns; when the process exits before the run ends, as `Environment.Exit` makes it, with `Environment.ExitCode` |
 | `[App.Exit] signal=SIGTERM elapsedMs=1520` | On SIGTERM in a console or desktop app, which the signal then ends |
 | `[App.Exit] reason=unhandledException elapsedMs=1520` | When the runtime is ending the process on another thread's exception, after `OnFatal` |
@@ -503,7 +503,7 @@ version adds shows its default until the resolver maps it.
   The events file writes each text a host passes to `EnqueueEvent` as the value of
   `[Avalonia.Event] text="…"`, where the text was the whole line; `EventListener` gets it as before.
 - **Each run can log its start and its end.** `AppMainOptions.WriteLogLine`, new, writes
-  `[App.Start] app=… version=… pid=…` just before the work and one `[App.Exit]` line as the run ends,
+  `[App.Start] app="…" version=… pid=…` just before the work and one `[App.Exit]` line as the run ends,
   before `FlushLog` (see "Log lines"). It is null by default, so an app that sets nothing logs nothing
   new. `EntryPointOptions()` sets it, so an Avalonia app that calls `ConfigureLogging` gains both lines
   with no change of its own: the start line first in the log `ConfigureLogging` makes, and the exit line

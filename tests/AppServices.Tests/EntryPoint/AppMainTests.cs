@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text;
 using AppServices.Tests.BenignExceptions;
@@ -47,7 +48,7 @@ namespace AppServices.Tests.EntryPoint;
 /// </remarks>
 public sealed class AppMainTests : IDisposable
 {
-    private const string StartLine = "[App.Start] app={App} version={Version} pid={Pid}";
+    private const string StartLine = "[App.Start] app=\"{App}\" version={Version} pid={Pid}";
     private const string ExitedWithCode = "[App.Exit] code={Code} elapsedMs={ElapsedMs}";
     private const string EndedBySigterm = "[App.Exit] signal=SIGTERM elapsedMs={ElapsedMs}";
     private const string EndedByUnhandledException = "[App.Exit] reason=unhandledException elapsedMs={ElapsedMs}";
@@ -632,6 +633,24 @@ public sealed class AppMainTests : IDisposable
         Call start = calls.First();
         Assert.Equal(StartLine, start.What);
         Assert.Equal(["System.Private.CoreLib", "unknown", Environment.ProcessId], start.Values);
+    }
+
+    [Fact]
+    public async Task An_assembly_name_that_holds_a_space_is_quoted_and_its_start_line_holds_the_form()
+    {
+        // A project file named with a space names its assembly with one, so the name is free text, quoted by
+        // hand as Templates' plans/00014 decision 3 quotes a name (the maintainer's choice of 2026-11-30).
+        CollectingSink sink = new();
+        using Logger logger = new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
+        Assembly spaced = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("My App"), AssemblyBuilderAccess.Run);
+
+        await AppMain.RunConsoleAsync(spaced, [], (_, _) => Task.FromResult(0),
+            new AppMainOptions { WriteLogLine = logger.Information });
+
+        LogEvent start = sink.Events[0];
+        Assert.Equal(StartLine, start.MessageTemplate.Text);
+        Assert.Equal("My App", ValueOf(start, "App"));
+        LogLineForm.Holds(start);
     }
 
     [Theory]

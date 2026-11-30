@@ -55,7 +55,7 @@ internal sealed class EntryRun : IDisposable
 
     // The entry point's two lines (plans/00009, decisions 2 and 4): the start line, and the exit line for
     // each way a run ends, whose last hole is the whole milliseconds since the run started.
-    private const string StartLine = "[App.Start] app={App} version={Version} pid={Pid}";
+    private const string StartLine = "[App.Start] app=\"{App}\" version={Version} pid={Pid}";
     private const string ExitedWithCode = "[App.Exit] code={Code} elapsedMs={ElapsedMs}";
     private const string EndedBySigterm = "[App.Exit] signal=SIGTERM elapsedMs={ElapsedMs}";
     private const string EndedByUnhandledException = "[App.Exit] reason=unhandledException elapsedMs={ElapsedMs}";

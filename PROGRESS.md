@@ -846,6 +846,17 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
   - The README's table of the packages' lines gains it, and "Upgrading from 2026.4.1116" says the file's
     lines change shape. `EnqueueEvent`'s and `EnableEventLogFile`'s docs say what the file writes, and
     `src/AGENTS.md`'s row on the form and `tests/AGENTS.md`'s `AvaloniaUI/` row name the line.
+- **The start line quotes the app's name**, `[App.Start] app="{App}" version={Version} pid={Pid}`, where
+  `plans/00009`'s decision 2 left it bare: a project file named with a space gives its assembly one, which
+  ran into the next pair. Templates' `plans/00014` decision 3 quotes a name as free text. Under Drift from
+  `plans/00009`.
+  - `AppMainTests.An_assembly_name_that_holds_a_space_is_quoted_and_its_start_line_holds_the_form` runs
+    `AppMain` with a program named `My App`, an assembly built in memory, and reads its start line through
+    `LogLineForm`, which refuses a bare value holding a space. `EntryRun`'s constant changes, as do the
+    tests' three copies of the template, their example of the family's lines and the console probe's
+    expected line.
+  - The README's table and upgrade note, `AppMainOptions.WriteLogLine`'s doc, the root `AGENTS.md`'s
+    invariant, and a row each in `src/AGENTS.md` and `tests/AGENTS.md` show the quotes.
 
 **Next, in order:**
 1. **Templates and Inspections are told of these choices once they reach main**, each in a text the
@@ -1231,11 +1242,12 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
   Templates' `bbweb` and `bbapi`, which take Serilog.Extensions.Hosting under its `plans/00014` decision 2a,
   keep their exit line only with the logger set up in `Main` and wired with no arguments.
   `docs/appservices.md` says so.
-- **An assembly name with a space breaks the start line's form**, which no step foresaw. `app={App}` is a
-  bare hole (`EntryRun.cs` 58), so a program whose assembly name holds a space, as a project file named
-  with one gives it, writes `app=My App`, whose second word runs into the next pair. `LogLineForm` refuses
-  such a value, but no test runs such a program. The line is `plans/00014`'s, decision 5, so quoting the
-  hole, `app="{App}"`, is the family's to agree, through Templates. Found 2026-11-26 by step 6's review.
+- **The start line quotes the app's name**, `app="{App}"`, which no step foresaw, by the maintainer's
+  choice of 2026-11-30, through `choices`. Bare, as decision 2 and Templates' `plans/00014` decision 5 write
+  it, the name of a program whose project file is named with a space, `My App`, ran into the next pair;
+  `plans/00014`'s decision 3 quotes a name as free text. `version`, the `PublicVersion` or `unknown`, and
+  `pid` stay bare. Templates is told, its conventions' example being `app=Tally`. Found 2026-11-26 by step
+  6's review.
 - **The events file's line is in the form**, by the maintainer's choice of 2026-11-30, through `choices`,
   where decision 8 wrote it as it came. Two plans he approved disagreed: decision 8, and Inspections'
   `plans/00014` decision 8, approved 2026-11-23, which makes the text a host forwards through

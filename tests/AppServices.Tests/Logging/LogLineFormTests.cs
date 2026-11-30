@@ -33,7 +33,7 @@ public sealed class LogLineFormTests
     }
 
     [Theory]
-    [InlineData("[App.Start] app={App} version={Version} pid={Pid}")]
+    [InlineData("[App.Start] app=\"{App}\" version={Version} pid={Pid}")]
     [InlineData("[App.Exit] signal=SIGTERM elapsedMs={ElapsedMs}")]
     [InlineData("[Dialog.Copy] reason=clipboardFailed path=\"{Path}\"")]
     [InlineData("[Shell.Launch] action=terminal reason=NotFound")]
