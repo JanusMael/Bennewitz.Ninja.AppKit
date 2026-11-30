@@ -168,14 +168,14 @@ Log.Information("[Settings.Change] key={Key} value=\"{Value}\"", key, LogRedacti
 
 `Redact` gives `***`, `LogRedaction.Redacted`, for a sensitive key whatever the value, an empty one or
 null included, so that a line never says whether a secret is set, and any other key's value as it is.
-`IsSensitive` decides by the key alone. A key is sensitive when one of its dot-separated segments is
-`env`, `headers`, `credentials`, `auth` or `authorization`, which makes `env.PATH` as sensitive as
-`env.GITHUB_TOKEN`, or when it holds `token`, `secret`, `password`, `apikey`, `api_key`, `api-key`,
-`bearer`, `private`, `accesskey`, `access_key` or `access-key` anywhere, case ignored in both. A segment
-counts only whole, so `headers.Size` is sensitive and `headerSize` is not, and no key is sensitive for
-merely holding `key`. Only a dot separates segments: `Credentials:User`, a configuration key, and
-`Credentials__User`, an environment variable's name, are not sensitive, where `credentials.user` is. A
-secret under a key that names none is written as it is.
+`IsSensitive` decides by the key alone. A key is sensitive when one of its segments is `env`, `headers`,
+`credentials`, `auth` or `authorization`, which makes `env.PATH` as sensitive as `env.GITHUB_TOKEN`, or
+when it holds `token`, `secret`, `password`, `apikey`, `api_key`, `api-key`, `bearer`, `private`,
+`accesskey`, `access_key` or `access-key` anywhere, case ignored in both. A dot, a colon and a double
+underscore each separate segments, so `Credentials:User`, a configuration key, and `Credentials__User`, an
+environment variable's name, are as sensitive as `credentials.user`; a single underscore separates
+nothing. A segment counts only whole, so `headers.Size` is sensitive and `headerSize` is not, and no key
+is sensitive for merely holding `key`. A secret under a key that names none is written as it is.
 
 ### The packages' own lines
 

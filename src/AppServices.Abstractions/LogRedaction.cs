@@ -28,6 +28,10 @@ public static class LogRedaction
     private static readonly string[] _substrings =
         ["token", "secret", "password", "apikey", "api_key", "api-key", "bearer", "private", "accesskey", "access_key", "access-key"];
 
+    // What ends a segment: a JSON path's dot, a configuration key's colon and an environment variable's double
+    // underscore.
+    private static readonly string[] _separators = [".", ":", "__"];
+
     /// <summary>The segments under which every value is sensitive, each matched whole, for the test that pins them.</summary>
     internal static ReadOnlySpan<string> Segments => _segments;
 
@@ -35,7 +39,10 @@ public static class LogRedaction
     internal static ReadOnlySpan<string> Substrings => _substrings;
 
     /// <summary>Whether a value under <paramref name="key"/> may carry a secret, and so must not be written.</summary>
-    /// <param name="key">The value's key: a name, or a path whose segments a dot separates, as a JSON path's do.</param>
+    /// <param name="key">
+    /// The value's key: a name, or a path whose segments a dot, a colon or a double underscore separates, as a
+    /// JSON path's, a configuration key's and an environment variable's do.
+    /// </param>
     /// <returns>
     /// <see langword="true"/> when one of the key's segments is <c>env</c>, <c>headers</c>, <c>credentials</c>,
     /// <c>auth</c> or <c>authorization</c>, or when the key holds <c>token</c>, <c>secret</c>, <c>password</c>,
@@ -49,14 +56,15 @@ public static class LogRedaction
     /// merely holding <c>key</c>, so <c>uniqueKey</c> and <c>locKey</c> are not.
     /// </para>
     /// <para>
-    /// ⚠ Only a dot separates segments. A configuration key's <c>:</c> and an environment variable's <c>__</c> do
-    /// not, so <c>Credentials:User</c> is not sensitive, where <c>credentials.user</c> is.
+    /// A configuration key's <c>:</c> and an environment variable's <c>__</c> separate segments as a dot does, so
+    /// <c>Credentials:User</c> and <c>Credentials__User</c> are as sensitive as <c>credentials.user</c>. A single
+    /// underscore separates nothing: <c>my_auth</c> is one segment, and not sensitive.
     /// </para>
     /// </remarks>
     public static bool IsSensitive(string key)
     {
-        // A segment counts only whole, so that headerSize is not read as headers.
-        foreach (string segment in key.Split('.'))
+        // A segment counts only whole, so that headerSize is not read as headers, whichever separator ends it.
+        foreach (string segment in key.Split(_separators, StringSplitOptions.None))
         {
             foreach (string name in _segments)
             {

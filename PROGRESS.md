@@ -857,6 +857,29 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
     expected line.
   - The README's table and upgrade note, `AppMainOptions.WriteLogLine`'s doc, the root `AGENTS.md`'s
     invariant, and a row each in `src/AGENTS.md` and `tests/AGENTS.md` show the quotes.
+- **`LogRedaction` splits a key on a colon and a double underscore as well as a dot**, so
+  `Credentials:User`, a configuration key, and `Credentials__User`, an environment variable's name, are as
+  sensitive as `credentials.user`; a single underscore separates nothing. Under Drift from `plans/00009`.
+  - `LogRedactionTests` holds each segment entry with each separator, both ways, in place of the test that
+    only a dot separates, and `A_dot_a_colon_and_a_double_underscore_each_separate_segments` and
+    `A_single_underscore_separates_nothing` hold the examples: 113 cases.
+  - Its doc comment, the README's "Secrets", and its rows in `src/AGENTS.md` and `tests/AGENTS.md` say so.
+- **Verified.**
+  - Each change was planted back, one at a time, and the tests named for it failed, each with the failure
+    it guards against:
+    - the events file's old `{EventLine}` template, and its value unquoted: the events file's test;
+    - the start line bare in both `EntryRun` and the tests' own copy: the space test alone, through
+      `LogLineForm`;
+    - `LogRedaction` splitting on the dot alone, or without the double underscore, or on a single
+      underscore: six cases each.
+
+    Each file was restored, its hash checked.
+  - Every test of both families, 1182 in all: 1166 passed and 16 skipped, each skip platform-bound or
+    waiting for the native probe, none of them these changes'.
+  - Step 6's docs check, its level pattern widened to read `_eventLogger?.Information`: the 19 tests the
+    changed rows of the three `AGENTS.md` files cite exist, and the 22 lines "Log lines" quotes match a
+    template the packages hold, each at the level its table gives.
+  - The Release build with warnings as errors has 0 warnings, and `repo-conventions check` conforms.
 
 **Next, in order:**
 1. **Templates and Inspections are told of these choices once they reach main**, each in a text the
@@ -1251,12 +1274,18 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
 - **The events file's line is in the form**, by the maintainer's choice of 2026-11-30, through `choices`,
   where decision 8 wrote it as it came. Two plans he approved disagreed: decision 8, and Inspections'
   `plans/00014` decision 8, approved 2026-11-23, which makes the text a host forwards through
-  `AvaloniaDiagnostics` a value of a line in the form. Inspections' `PROGRESS.md` records that he chose the
-  latter on 2026-11-24, in its session, once it knew this plan suppressed both lines; this session heard of
-  it on 2026-11-26. `EnqueueEvent` writes `[Avalonia.Event] text="{Text}"`, and `EventListener` still gets
-  the text as it came. When BNCQ1012 reaches this repository it is suppressed at the rolling file's
-  `{RawLine}` alone. A host whose text is itself a line in the form gets it nested, its quotes inside the
-  value's, which the form does not escape.
+  `AvaloniaDiagnostics` a value of a line in the form. Inspections' `PROGRESS.md` records, beside its note
+  that this plan suppressed both lines, that he chose the latter on 2026-11-24, and its session told this
+  one on 2026-11-26 that he chose it there. `EnqueueEvent` writes `[Avalonia.Event] text="{Text}"`, and
+  `EventListener` still gets the text as it came. When BNCQ1012 reaches this repository it is suppressed at
+  the rolling file's `{RawLine}` alone. A host whose text is itself a line in the form gets it nested, its
+  quotes inside the value's, which the form does not escape.
+- **`LogRedaction` splits a key on a colon and a double underscore as well as a dot**, by the maintainer's
+  choice of 2026-11-30, through `choices`, where decision 6 took ClaudeForge's rule whole, its segments
+  split on a dot alone. A configuration key, `Credentials:User`, and an environment variable's name,
+  `Credentials__User`, name the same section as `credentials.user`, so everything under a sensitive segment
+  is redacted in all three; a single underscore still separates nothing. The two lists and the two passes
+  are ClaudeForge's as before, and ClaudeForge's own `SensitiveKeys` is untouched.
 
 ## What the merge changed for consumers
 
