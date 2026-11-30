@@ -834,32 +834,49 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
     doc carrying `ShellLauncher`'s comment; and `PackageMetadataTests` pass, the packed README's
     placeholder check among them.
 
+**The maintainer's choices of 2026-11-30**, through `choices`, built before AppServices' next release.
+
+- **The events file's line is in the form.** `EnqueueEvent` writes the host's text to the events file as
+  the value of `[Avalonia.Event] text="{Text}"`, its hole named for its key as `[Avalonia.Log]`'s is, where
+  `plans/00009`'s decision 8 wrote it as it came; `EventListener` still gets it as it was passed. Under
+  Drift from `plans/00009`.
+  - `AvaloniaDiagnosticsHookTests.The_event_file_quotes_the_host_s_text_in_an_Avalonia_Event_line_and_the_listener_gets_it_as_it_came`
+    reads the file `EnableEventLogFile` adds, which no test read before. `PackageLogLines` gains the
+    template, which `LogLineFormTests` holds to the form, its count pinned at 19.
+  - The README's table of the packages' lines gains it, and "Upgrading from 2026.4.1116" says the file's
+    lines change shape. `EnqueueEvent`'s and `EnableEventLogFile`'s docs say what the file writes, and
+    `src/AGENTS.md`'s row on the form and `tests/AGENTS.md`'s `AvaloniaUI/` row name the line.
+
 **Next, in order:**
-1. **The events file's line, a question for the maintainer.** The Inspections session said on 2026-11-26
-   that he chose on 2026-11-24, in that session, to write the text a host hands `EnqueueEvent` in the form,
-   as the value of a line such as `[Avalonia.Event] text="{EventLine}"`, and to keep a suppression of the
-   CodeQuality rule for the form, which it names `BNCQ1012`, for the rolling file's rendered line alone
-   (`BucketedRollingFileSink.cs` 196). `plans/00009`'s decision 8 writes both as they came and suppresses
-   the rule at both. Nothing here changes until he says so in this session.
-2. **`plans/00007` step 5**, once AssemblyQuality releases its IL reader: raise its pin, build the sweeps on
-   it, and add `src/AGENTS.md`'s rule for windows. The reader is Inspections' `plans/00011` (Drift from
-   `plans/00007`); the Inspections session tells this repository its version and API on release, in a
-   message the maintainer approves.
-3. **AppServices' next release carries all three plans**, on the maintainer's word. The day it is
+1. **Templates and Inspections are told of these choices once they reach main**, each in a text the
+   maintainer approved word for word on 2026-11-30: Templates the quoted start line,
+   Serilog.Extensions.Hosting's inline overloads and `LogRedaction`'s separators; Inspections the events
+   file's line, with a receipt for AssemblyQuality 2026.4.1126.
+2. **AppServices' next release**, on the maintainer's word of 2026-11-30, once the pull request carrying
+   these choices is green. It carries `plans/00007`, `plans/00008` and `plans/00009`. The day it is
    published, ClaudeForge's session is told and takes it at once (`plans/00007` step 8, `plans/00008`
    step 5), XamlQuality gets the Avalonia findings, and Templates gets the version and the API
-   (`plans/00009` step 8).
-4. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
+   (`plans/00009` step 8), each in a text the maintainer approves.
+3. **`plans/00007` step 5**: raise AssemblyQuality's pin to 2026.4.1126, build the sweeps on it, and add
+   `src/AGENTS.md`'s rule for windows. That release is the IL reader the step waits for, Inspections'
+   `plans/00011`, whose session gave this repository its version and API on 2026-11-30: `ConfinedUseRule`
+   (BNAQ1010) and `HelperKeyRule` (BNAQ1011), the positive controls asserted through their `Read`. The
+   step adds tests and rules and changes no package, so the release does not wait for it.
+4. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
+   Templates sync, on the maintainer's word; Templates' own pin is still 2026.4.1113. BNCQ1012 is then
+   suppressed at `BucketedRollingFileSink.cs` 196's `{RawLine}` alone, with `plans/00009` decision 8's
+   reason.
+5. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
    build on all three, then put to the maintainer. Inspections measured on 2026-11-24 what its
    `plans/00011` will report in ScopedEditors: markup's `{DynamicResource}` compiles to
    `new DynamicResourceExtension`, `ScopeToBrushConverter.Convert` calls `IResourceNode.TryGetResource`
    itself, and `TipCell`'s static constructor reads `Brushes.Transparent`.
-5. **ClaudeForge's change is its own** (`plans/00002` step 6 and `plans/00003` step 5, told on
+6. **ClaudeForge's change is its own** (`plans/00002` step 6 and `plans/00003` step 5, told on
    2026-11-12 and 2026-11-13): in one commit, take `2026.4.1113`, set its classifier as
    `IsBenignException`, and delete its UI-thread handler, its unobserved handler and its rebuilt
    options; it needs no unobserved handler of its own. OpenForge2k's copy of ClaudeForge holds
    `2026.3.924` until it can make the same change.
-6. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
+7. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
    when the family next changes. The policy names this repository and covers all eight ids, each pushed
    at `2026.4.1116`.
 
@@ -1219,6 +1236,15 @@ the maintainer's choice of 2026-11-24 for a failed conversion.
   with one gives it, writes `app=My App`, whose second word runs into the next pair. `LogLineForm` refuses
   such a value, but no test runs such a program. The line is `plans/00014`'s, decision 5, so quoting the
   hole, `app="{App}"`, is the family's to agree, through Templates. Found 2026-11-26 by step 6's review.
+- **The events file's line is in the form**, by the maintainer's choice of 2026-11-30, through `choices`,
+  where decision 8 wrote it as it came. Two plans he approved disagreed: decision 8, and Inspections'
+  `plans/00014` decision 8, approved 2026-11-23, which makes the text a host forwards through
+  `AvaloniaDiagnostics` a value of a line in the form. Inspections' `PROGRESS.md` records that he chose the
+  latter on 2026-11-24, in its session, once it knew this plan suppressed both lines; this session heard of
+  it on 2026-11-26. `EnqueueEvent` writes `[Avalonia.Event] text="{Text}"`, and `EventListener` still gets
+  the text as it came. When BNCQ1012 reaches this repository it is suppressed at the rolling file's
+  `{RawLine}` alone. A host whose text is itself a line in the form gets it nested, its quotes inside the
+  value's, which the form does not escape.
 
 ## What the merge changed for consumers
 
