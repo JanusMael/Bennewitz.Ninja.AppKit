@@ -194,6 +194,7 @@ secret under a key that names none is written as it is.
 | `[Dialog.Copy] reason=clipboardFailed path="…"` | Warning | When copying to the clipboard failed, with the exception: a path, or `what=errorDetails` or `what=notice` in place of `path` |
 | `[Binding.Validation] reason=exception control="…" dataContext="…" context="…" type="…" stack="…"` | Warning | By the binding validation logger, for a binding's exception: its type and a stack, never its message, which can hold what a person typed, and a text box's text as its length; an error that is no exception is `reason=error`, with `error="…"` |
 | `[Avalonia.Log] area=Binding text="…"` | Avalonia's | For each message of Avalonia's that the bridge passes on, each value written as its own text; a failed conversion's text stops before the value it could not convert |
+| `[Avalonia.Event] text="…"` | Information | In the events file `EnableEventLogFile` adds, for each text a host passes to `EnqueueEvent`, which `EventListener` gets as it was passed |
 
 ### A `DiagnosticSink`
 
@@ -499,6 +500,8 @@ version adds shows its default until the resolver maps it.
   convert; the binding validation line carries the exception's type and a stack, never its message, and
   a text box's text as its length. A `DiagnosticSink` passed to `ShellLauncher` is handed
   `[Shell.Launch] action=… reason=…`, and the Trace sink renders each message as the rolling file does.
+  The events file writes each text a host passes to `EnqueueEvent` as the value of
+  `[Avalonia.Event] text="…"`, where the text was the whole line; `EventListener` gets it as before.
 - **Each run can log its start and its end.** `AppMainOptions.WriteLogLine`, new, writes
   `[App.Start] app=… version=… pid=…` just before the work and one `[App.Exit]` line as the run ends,
   before `FlushLog` (see "Log lines"). It is null by default, so an app that sets nothing logs nothing

@@ -313,10 +313,17 @@ public static class AvaloniaDiagnostics
     /// Serilog pipeline — use it for host-domain events (e.g. file-watcher hits) that
     /// should be recorded without polluting the log.
     /// </summary>
+    /// <remarks>
+    /// The file writes <paramref name="line"/> as the value of a line in the family's form,
+    /// <c>[Avalonia.Event] text="…"</c>, as it is: a quote inside it is not escaped. The
+    /// <see cref="AvaloniaDiagnosticsOptions.EventListener"/> receives it as it was passed.
+    /// </remarks>
     public static void EnqueueEvent(string line)
     {
-        // The durable half: the file survives the session and can be handed to someone else.
-        _eventLogger?.Information("{EventLine}", line);
+        // The durable half: the file survives the session and can be handed to someone else. The host's
+        // text is the value of a line in the form, as Inspections' plans/00014 decision 8 has it (the
+        // maintainer's choice of 2026-11-30), so the file is searched by its tag as the app's log is.
+        _eventLogger?.Information("[Avalonia.Event] text=\"{Text}\"", line);
 
         // The live half, if the host attached one. Independent of the file: either, both or
         // neither. A listener's exception is swallowed -- see EventListener's remarks.

@@ -22,7 +22,7 @@ public sealed class LogLineFormTests
     public void The_table_holds_every_template_a_test_reaches()
     {
         // Pinned, so that a template dropped from the table, or one added without a test, is seen here.
-        Assert.Equal(18, PackageTemplates.Count);
+        Assert.Equal(19, PackageTemplates.Count);
     }
 
     [Theory]

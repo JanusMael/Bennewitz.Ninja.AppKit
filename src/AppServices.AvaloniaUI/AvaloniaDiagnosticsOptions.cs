@@ -132,6 +132,11 @@ public sealed class AvaloniaDiagnosticsOptions
     /// <para>
     /// ⚠ Nothing is written unless the host enqueues.
     /// </para>
+    /// <para>
+    /// Each event is written as the value of a line in the family's form,
+    /// <c>[Avalonia.Event] text="…"</c>, after the file's timestamp and level; the
+    /// <see cref="EventListener"/> gets the text as it was passed.
+    /// </para>
     /// </remarks>
     public bool EnableEventLogFile { get; init; }
 

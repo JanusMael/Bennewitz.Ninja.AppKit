@@ -8,8 +8,9 @@ namespace AppServices.Tests.Logging;
 /// <remarks>
 /// The entry point's own two lines are held by <c>AppMainTests</c>, beside the tests of its run; the start
 /// line and the exit line with a code are here too, for the tests of <c>EntryPointOptions()</c>' writer.
-/// The host's event lines and the rolling file's rendered lines are written as they came (decision 8), and
-/// <c>ShellLauncher</c>'s line is text, not a template: <c>ShellLauncherDiagnosticsTests</c> holds it.
+/// The rolling file's rendered lines are written as they came (decision 8), and <c>ShellLauncher</c>'s line
+/// is text, not a template: <c>ShellLauncherDiagnosticsTests</c> holds it. A host's event text is the value
+/// of <see cref="AvaloniaEvent"/>, by the maintainer's choice of 2026-11-30.
 /// </remarks>
 internal static class PackageLogLines
 {
@@ -30,6 +31,7 @@ internal static class PackageLogLines
         "[Binding.Validation] reason=error control=\"{Control}\" dataContext=\"{DataContext}\" context=\"{Context}\" error=\"{Error}\"";
 
     public const string AvaloniaLog = "[Avalonia.Log] area={Area} text=\"{Text}\"";
+    public const string AvaloniaEvent = "[Avalonia.Event] text=\"{Text}\"";
 
     public const string DialogStrings = "[Dialog.Strings] key={Key} reason={Reason}";
 

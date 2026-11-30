@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using AppServices.Tests.Logging;
 using Bennewitz.Ninja.AppServices.AvaloniaUI;
 using Serilog;
 using Serilog.Core;
@@ -149,15 +150,38 @@ public sealed class AvaloniaDiagnosticsHookTests : IDisposable
         Assert.Null(Record.Exception(() => AvaloniaDiagnostics.EnqueueEvent("nobody is listening")));
     }
 
+    [Fact]
+    public void The_event_file_quotes_the_host_s_text_in_an_Avalonia_Event_line_and_the_listener_gets_it_as_it_came()
+    {
+        // The host's text is the value of a line in the family's form (the maintainer's choice of 2026-11-30),
+        // quoted by hand, so the file's {Message:lj} writes it with one pair of quotes; the listener is the
+        // host's own view, and gets the text as it was passed.
+        const string text = @"14:02:11.481  [scope=User]  C:\logs\a b.json  - external change";
+        List<string> seen = [];
+        AvaloniaDiagnostics.ConfigureLogging(Options(listener: seen.Add, eventFile: true));
+
+        AvaloniaDiagnostics.EnqueueEvent(text);
+
+        string? path = AvaloniaDiagnostics.CurrentEventLogFilePath;
+        AvaloniaDiagnostics.ResetForTests(); // disposes the event file's sink, which flushes it
+        Assert.NotNull(path);
+        string line = Assert.Single(File.ReadAllLines(path));
+        Assert.EndsWith("[INF] " + PackageLogLines.AvaloniaEvent.Replace("{Text}", text, StringComparison.Ordinal),
+            line, StringComparison.Ordinal);
+        Assert.Equal([text], seen);
+    }
+
     private AvaloniaDiagnosticsOptions Options(
         Action<LoggerConfiguration>? configure = null,
         Action<string>? listener = null,
-        bool trace = false) =>
+        bool trace = false,
+        bool eventFile = false) =>
         new()
         {
             AppName = "hook-tests",
             LogsDirectory = _logs,
             EnableTraceSink = trace,
+            EnableEventLogFile = eventFile,
             // Avalonia's logger sink is process-wide and not the subject here.
             BridgeAvaloniaLogger = false,
             ConfigureLogger = configure,
