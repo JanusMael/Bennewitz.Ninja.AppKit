@@ -28,7 +28,7 @@ namespace AppServices.Tests.EntryPoint;
 /// </remarks>
 public sealed class EntryPointWebProbeTests : IDisposable
 {
-    private const string StartLine = "[App.Start] app={App} version={Version} pid={Pid}";
+    private const string StartLine = "[App.Start] app=\"{App}\" version={Version} pid={Pid}";
     private const string ExitedWithCode = "[App.Exit] code={Code} elapsedMs={ElapsedMs}";
     private const string StoppedByDesignTimeTool = "[App.Exit] reason=hostAborted elapsedMs={ElapsedMs}";
 

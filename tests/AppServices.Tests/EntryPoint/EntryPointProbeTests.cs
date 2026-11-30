@@ -252,7 +252,7 @@ public sealed class EntryPointProbeTests
 
     /// <summary>The start line the probe writes on stderr for a run in process <paramref name="pid"/>.</summary>
     private static string StartLine(int pid) =>
-        $"probe: log [App.Start] app=EntryPointProbe version={FrameworkDependentPublicVersion()} pid={pid.ToString(CultureInfo.InvariantCulture)}";
+        $"probe: log [App.Start] app=\"EntryPointProbe\" version={FrameworkDependentPublicVersion()} pid={pid.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>
     /// Asserts that <paramref name="line"/> is the exit line the probe writes for a run that ended as

@@ -39,10 +39,11 @@ public sealed record AppMainOptions
     /// <c>logger.LogInformation</c> in one with an <c>ILogger</c> (<see cref="LogLineWriter"/>).
     /// </para>
     /// <para>
-    /// The start line is <c>[App.Start] app={App} version={Version} pid={Pid}</c>: the program assembly's
-    /// name, as the reports on stderr name it; its <c>PublicVersion</c>, as <c>--version</c> prints it, or
-    /// <c>unknown</c>; and the process's id. The exit line says how the run ended, then <c>elapsedMs</c>,
-    /// the whole milliseconds since it started, a <see cref="long"/>:
+    /// The start line is <c>[App.Start] app="{App}" version={Version} pid={Pid}</c>: the program
+    /// assembly's name, as the reports on stderr name it, quoted, since a project file named with a space
+    /// gives it one; its <c>PublicVersion</c>, as <c>--version</c> prints it, or <c>unknown</c>; and the
+    /// process's id. The exit line says how the run ended, then <c>elapsedMs</c>, the whole milliseconds
+    /// since it started, a <see cref="long"/>:
     /// </para>
     /// <list type="bullet">
     /// <item><description><c>[App.Exit] code={Code} elapsedMs={ElapsedMs}</c> when the work returns or

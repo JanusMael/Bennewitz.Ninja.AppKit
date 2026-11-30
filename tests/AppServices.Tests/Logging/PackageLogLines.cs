@@ -14,7 +14,7 @@ namespace AppServices.Tests.Logging;
 /// </remarks>
 internal static class PackageLogLines
 {
-    public const string AppStart = "[App.Start] app={App} version={Version} pid={Pid}";
+    public const string AppStart = "[App.Start] app=\"{App}\" version={Version} pid={Pid}";
     public const string AppExitWithCode = "[App.Exit] code={Code} elapsedMs={ElapsedMs}";
 
     public const string AppFatal = "[App.Fatal] reason=unhandledException";
