@@ -266,7 +266,8 @@ so does the first with the line set to false.
 see Published), built as one body of work so that every breaking change came in one release, by the
 maintainer's word: "if we are gonna break things lets do them all at once". ClaudeForge's session was
 told the same day, `plans/00007` step 8 and `plans/00008` step 5, and XamlQuality given ten Avalonia
-findings from these and `plans/00009`, each in a text the maintainer approved. `plans/00007` step 5, which
+findings from these and `plans/00009`, each in a text the maintainer approved. ClaudeForge took it in
+JanusMael/ClaudeForge#191, open on 2026-12-01. `plans/00007` step 5, which
 adds tests and rules and changes no public API, came after the release, on AssemblyQuality `2026.4.1126`
 (below).
 - `plans/00007` makes `AvaloniaDialogService`'s six dialogs window classes a test builds. It then gives
@@ -481,7 +482,10 @@ adds tests and rules and changes no public API, came after the release, on Assem
 
 **`plans/00009`, log lines in the family's form, approved 2026-11-24, shipped in AppServices
 `2026.4.1130`** (see Published). Templates was told the version and the API the same day, its step 8, in
-a text the maintainer approved.
+a text the maintainer approved, and took it in JanusMael/Bennewitz.Ninja.Templates#129: every template
+pins `2026.4.1130`, `bbconsole`, `bbweb` and `bbapi` pass `Log.Information` as `WriteLogLine`, and
+`bbavalonia` takes both lines from `EntryPointOptions()`. Templates released it in its `2026.4.1201` on
+2026-12-01, completing its `plans/00014`.
 - **What it answers.** Bennewitz.Ninja.Templates' `plans/00014`, approved by the maintainer on 2026-11-23,
   gives every line the family logs one form: an `[Area.Kind]` tag and then camelCase pairs, free text
   quoted by hand, an enum passed as its name, no `:l`, every sink rendering `{Message:lj}`, and no secret
