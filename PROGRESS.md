@@ -891,6 +891,14 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
     template the packages hold, each at the level its table gives.
   - The Release build with warnings as errors has 0 warnings, and `repo-conventions check` conforms.
 
+**`plans/00007` step 5: the sweeps over the package's IL**, built 2026-11-30 on AssemblyQuality
+`2026.4.1126`, the IL reader the step waited for.
+- **The pin.** AssemblyQuality rises from `2026.4.1031` to `2026.4.1126` in both families' tests, and
+  nothing shipped references it. It brings ICSharpCode.Decompiler 11.2.0.10050, whose own dependencies
+  .NET 10 provides, so nothing else is restored. `BNAQ1001` to `BNAQ1005` and the layering tests pass
+  on it unchanged, 14 in AppServices and 13 in ScopedEditors, and the `AssemblyQuality.dll` they load is
+  the package's own by its hash.
+
 **Next, in order:**
 1. **`plans/00007` step 5**: raise AssemblyQuality's pin to 2026.4.1126, build the sweeps on it, and add
    `src/AGENTS.md`'s rule for windows. That release is the IL reader the step waits for, Inspections'
