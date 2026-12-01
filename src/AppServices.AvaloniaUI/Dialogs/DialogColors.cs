@@ -99,9 +99,12 @@ internal sealed class DialogColors : ResourceDictionary
     /// application's resources; the first call in an application merges a new instance of this dictionary
     /// into its resources.
     /// </summary>
-    /// <param name="key">One of this class's keys.</param>
+    /// <param name="key">
+    /// One of this class's keys, which its mark holds AssemblyQuality's <c>BNAQ1011</c> to: every key a call
+    /// passes is one of this class's constants, and every constant is passed somewhere.
+    /// </param>
     /// <returns>A dynamic resource of <paramref name="key"/>, for a property or a style's setter.</returns>
-    internal static BindingBase Brush(string key)
+    internal static BindingBase Brush([ResourceKey(typeof(DialogColors))] string key)
     {
         MergeInto(Application.Current);
         return new DynamicResourceExtension(key);

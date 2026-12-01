@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Avalonia.Controls;
+using Bennewitz.Ninja.AppServices.AvaloniaUI.Dialogs;
 using Bennewitz.Ninja.AssemblyQuality;
 using Bennewitz.Ninja.AssemblyQuality.Rules;
 
@@ -29,11 +31,22 @@ namespace AppServices.Tests.Architecture;
 /// BNAQ1003's forbidden references come from <see cref="LayeringTests.Tiers"/> and
 /// <see cref="LayeringTests.ForeignFamilies"/>, not from a copy: one table, two checks.
 /// </para>
+/// <para>
+/// BNAQ1010 and BNAQ1011 sweep the Avalonia package alone, <c>plans/00007</c>'s decisions 3 and 8: no
+/// window but its own classes, no colour or brush outside <c>DialogColors</c>, no resource looked up outside
+/// its helper, and every key that helper is given one of its constants. Each sweep also asserts its positive
+/// controls through the rule's reading, since <c>Inspected</c> counts the method bodies read, which a
+/// matcher that had stopped matching would still read.
+/// </para>
 /// </remarks>
 public sealed class AssemblyQualityTests
 {
     private static readonly string[] ProjectNames = LoadProjectNames();
     private static readonly Assembly[] Shipped = [.. ProjectNames.Select(LoadFromOutput)];
+    private static readonly Assembly AvaloniaPackage = Shipped.Single(a => a.GetName().Name == "AppServices.AvaloniaUI");
+
+    /// <summary>The Avalonia package's colour dictionary, the one type allowed the colour members decision 8 names.</summary>
+    private static readonly string Palette = typeof(DialogColors).FullName!;
 
     [Fact]
     public void Every_shipped_assembly_is_in_the_scan()
@@ -141,6 +154,205 @@ public sealed class AssemblyQualityTests
     }
 
     /// <summary>
+    /// No method in the Avalonia package constructs a window but one of the window classes it declares, read
+    /// from its IL (<c>plans/00007</c>, decision 3): every window it builds is a class a test constructs
+    /// without an owner or a lifetime, and showing it is a step of its own.
+    /// </summary>
+    /// <remarks>
+    /// The positive control is each window class's constructor chaining to <c>Window</c>'s, which BNAQ1010
+    /// lists as a <c>Chain</c> and never reports: the reading must list one for every window class the
+    /// package declares, so a matcher that had stopped matching fails here rather than reading clean. An
+    /// abstract class counts, since its constructor chains to <c>Window</c>'s as its subclass's chains to
+    /// its own. That each class is in the tests' table of windows is
+    /// <c>DialogAccessibilityTests.Every_window_class_the_package_declares_is_in_the_table</c>'s to hold.
+    /// </remarks>
+    [Fact]
+    public void BNAQ1010_no_method_constructs_a_window_but_one_of_the_package_s_own_classes()
+    {
+        ConfinedUseRule rule = new(
+        [
+            ConfinedUse.Constructing("Avalonia.Controls.Window") with
+            {
+                IncludingSubtypes = true,
+                ExceptTypesTheScanDeclares = true,
+            },
+        ]);
+        AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseReading reading = rule.Read(scan);
+
+        AssertNoFindings("BNAQ1010 over windows", result);
+        Assert.True(result.Inspected > 0, "BNAQ1010 read no method body of the Avalonia package.");
+        AssertNothingSkipped("BNAQ1010 over windows", result);
+
+        string[] declared = [.. AvaloniaPackage.GetTypes()
+            .Where(type => typeof(Window).IsAssignableFrom(type))
+            .Select(type => type.FullName!)
+            .Order(StringComparer.Ordinal)];
+        string[] chained = [.. reading.Uses
+            .Where(use => use.Kind == UseKind.Chain)
+            .Select(use => DeclaringType(use.Method))
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+        Assert.NotEmpty(declared);
+        Assert.True(declared.SequenceEqual(chained),
+            "BNAQ1010 must list a chain to Window's constructor from every window class the package declares.\n\n"
+            + "Declared:\n  " + string.Join("\n  ", declared) + "\n\nRead:\n  " + Describe(reading));
+    }
+
+    /// <summary>
+    /// No member that <c>plans/00007</c>'s decision 8 names for making a colour or a brush is used in the
+    /// Avalonia package outside <c>DialogColors</c>, read from its IL: no <c>Color</c>,
+    /// <c>SolidColorBrush</c> or <c>ImmutableSolidColorBrush</c> constructed; no <c>Color.Parse</c>,
+    /// <c>TryParse</c>, <c>FromRgb</c>, <c>FromArgb</c> or <c>FromUInt32</c>, and no <c>Brush.Parse</c>,
+    /// called; and no member of <c>Colors</c>, <c>Brushes</c> or <c>KnownColors</c> read, however the source
+    /// spells the use.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Constructing a <c>Color</c> includes <c>default</c>, an <c>initobj</c>. <c>KnownColors</c> is internal
+    /// to Avalonia, which reflection syntax reaches, and a name that resolved to nothing would be in
+    /// <c>Skipped</c>. The positive controls are the three uses <c>DialogColors</c> makes: <c>Color.Parse</c>
+    /// and the brush's constructor for each key, and <c>Brushes.Transparent</c> for the fill that paints
+    /// nothing.
+    /// </para>
+    /// <para>
+    /// ⚠ It holds those members and no others: another brush type, such as a <c>LinearGradientBrush</c>, or a
+    /// colour from <c>HsvColor.ToRgb</c> or <c>HslColor.ToRgb</c>, passes unseen (measured 2026-11-30).
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void BNAQ1010_the_colour_members_decision_8_names_are_used_only_in_DialogColors()
+    {
+        string[] palette = [Palette];
+        ConfinedUseRule rule = new(
+        [
+            ConfinedUse.Constructing("Avalonia.Media.Color") with { AllowedInTypes = palette },
+            ConfinedUse.Constructing("Avalonia.Media.SolidColorBrush") with { AllowedInTypes = palette },
+            ConfinedUse.Constructing("Avalonia.Media.Immutable.ImmutableSolidColorBrush") with { AllowedInTypes = palette },
+            ConfinedUse.AnyMemberOf("Avalonia.Media.Colors") with { AllowedInTypes = palette },
+            ConfinedUse.AnyMemberOf("Avalonia.Media.Brushes") with { AllowedInTypes = palette },
+            ConfinedUse.AnyMemberOf("Avalonia.Media.KnownColors") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.Color", "Parse") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.Color", "TryParse") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.Color", "FromRgb") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.Color", "FromArgb") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.Color", "FromUInt32") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.Brush", "Parse") with { AllowedInTypes = palette },
+        ]);
+        AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseReading reading = rule.Read(scan);
+
+        AssertNoFindings("BNAQ1010 over colours", result);
+        Assert.True(result.Inspected > 0, "BNAQ1010 read no method body of the Avalonia package.");
+        AssertNothingSkipped("BNAQ1010 over colours", result);
+        AssertReads(reading,
+            (UseKind.Call, "Avalonia.Media.Color::Parse", Palette),
+            (UseKind.Construction, "Avalonia.Media.Immutable.ImmutableSolidColorBrush::.ctor", Palette),
+            (UseKind.Read, "Avalonia.Media.Brushes::Transparent", Palette));
+    }
+
+    /// <summary>
+    /// No resource lookup that <c>plans/00007</c>'s decision 8 names is made in the Avalonia package but in
+    /// <c>DialogColors.Brush</c>, read from its IL: no <c>DynamicResourceExtension</c> constructed anywhere
+    /// else, and no <c>FindResource</c>, <c>TryFindResource</c>, <c>TryGetResource</c> or
+    /// <c>GetResourceObservable</c> called.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <c>TryGetResource</c> is named twice: <c>IResourceNode</c>'s, through every type that implements it, a
+    /// control, a style and the application among them, and <c>ResourceNodeExtensions</c>' extension of the
+    /// same name. The positive control is the dynamic resource the helper itself constructs.
+    /// </para>
+    /// <para>
+    /// ⚠ A dictionary read by its indexer or <c>TryGetValue</c> is no lookup decision 8 names, and passes
+    /// unseen (measured 2026-11-30).
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void BNAQ1010_the_lookups_decision_8_names_are_called_only_in_DialogColors_Brush()
+    {
+        string[] helper = [$"{Palette}::{nameof(DialogColors.Brush)}"];
+        ConfinedUseRule rule = new(
+        [
+            ConfinedUse.Constructing("Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension") with { AllowedInMethods = helper },
+            ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "FindResource") with { AllowedInMethods = helper },
+            ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "TryFindResource") with { AllowedInMethods = helper },
+            ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "TryGetResource") with { AllowedInMethods = helper },
+            ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "GetResourceObservable") with { AllowedInMethods = helper },
+            ConfinedUse.Member("Avalonia.Controls.IResourceNode", "TryGetResource") with
+            {
+                IncludingSubtypes = true,
+                AllowedInMethods = helper,
+            },
+        ]);
+        AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseReading reading = rule.Read(scan);
+
+        AssertNoFindings("BNAQ1010 over lookups", result);
+        Assert.True(result.Inspected > 0, "BNAQ1010 read no method body of the Avalonia package.");
+        AssertNothingSkipped("BNAQ1010 over lookups", result);
+        AssertReads(reading,
+            (UseKind.Construction, "Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension::.ctor", Palette));
+    }
+
+    /// <summary>
+    /// Every key <c>DialogColors.Brush</c> is given is one of <c>DialogColors</c>' constants, and every
+    /// constant is given to it somewhere (<c>plans/00007</c>, decision 8): BNAQ1011, from the mark on the
+    /// helper's parameter, follows each key through locals and private methods to where it arises.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The positive controls: the reading lists the one marked parameter, naming every <c>const string</c>
+    /// field <c>DialogColors</c> declares, and its calls give it each of them. ⚠ A literal equal to a key's
+    /// value reads as that key, since a constant is compiled into each use, so a key spelt as a literal cannot
+    /// be told apart here.
+    /// </para>
+    /// <para>
+    /// That each key is declared for Light, Dark and Default is
+    /// <c>DialogColorTests.The_dictionary_declares_every_key_for_Light_Dark_and_Default_and_nothing_else</c>'s
+    /// to hold, from the dictionary itself: one table builds all three at run time, which the IL does not show
+    /// key by key.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void BNAQ1011_every_key_DialogColors_Brush_is_given_is_one_of_its_constants_and_every_constant_is_given()
+    {
+        HelperKeyRule rule = new();
+        AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        HelperKeyReading reading = rule.Read(scan);
+
+        AssertNoFindings("BNAQ1011", result);
+        Assert.True(result.Inspected > 0, "BNAQ1011 read no call to a marked parameter, as a misspelt attribute leaves.");
+        AssertNothingSkipped("BNAQ1011", result);
+
+        string[] constants = [.. typeof(DialogColors)
+            .GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .Select(field => field.Name)
+            .Order(StringComparer.Ordinal)];
+        MarkedParameter marked = Assert.Single(reading.Parameters);
+        Assert.Equal($"{Palette}::{nameof(DialogColors.Brush)}", marked.Method);
+        Assert.Equal(Palette, marked.KeyClass);
+        Assert.Equal(constants, marked.Fields.Order(StringComparer.Ordinal));
+
+        string[] given = [.. reading.Calls
+            .SelectMany(call => call.Values)
+            .Where(value => value.Kind == KeyValueKind.Field)
+            .Select(value => value.Text[(value.Text.LastIndexOf("::", StringComparison.Ordinal) + 2)..])
+            .Distinct()
+            .Order(StringComparer.Ordinal)];
+        Assert.Equal(constants, given);
+    }
+
+    /// <summary>
     /// Fails when a rule could not load part of what it was given, naming each part in full: a clean
     /// result says nothing about what the rule never saw.
     /// </summary>
@@ -149,6 +361,40 @@ public sealed class AssemblyQualityTests
             result.Skipped.Count == 0,
             $"{rule} could not examine everything it was given, so its clean result is partial:\n  "
             + string.Join("\n  ", result.Skipped));
+
+    /// <summary>Fails with each finding written out whole, its source line included.</summary>
+    private static void AssertNoFindings(string rule, AssemblyRuleResult result) =>
+        Assert.True(
+            result.Findings.Count == 0,
+            $"{rule} reported {result.Findings.Count}:\n  " + string.Join("\n  ", result.Findings));
+
+    /// <summary>
+    /// Fails unless <paramref name="reading"/> lists, as allowed, each use a sweep is known to meet: a kind of
+    /// use of a member, inside a type. No findings and an inspected count cannot tell a clean package from a
+    /// matcher that no longer matches.
+    /// </summary>
+    private static void AssertReads(ConfinedUseReading reading, params (UseKind Kind, string Member, string InType)[] expected)
+    {
+        (UseKind Kind, string Member, string InType)[] allowed = [.. reading.Uses
+            .Where(use => use.Allowed)
+            .Select(use => (use.Kind, use.Member, DeclaringType(use.Method)))];
+
+        foreach ((UseKind Kind, string Member, string InType) use in expected)
+        {
+            Assert.True(allowed.Contains(use),
+                $"BNAQ1010's reading lists no allowed {use.Kind} of {use.Member} in {use.InType}. It reads:\n  "
+                + Describe(reading));
+        }
+    }
+
+    /// <summary>Every use <paramref name="reading"/> lists, one to a line, with where it is.</summary>
+    private static string Describe(ConfinedUseReading reading) =>
+        string.Join("\n  ", reading.Uses.Select(use =>
+            $"{(use.Allowed ? "allowed" : "NOT allowed")} {use.Kind} {use.Member} in {use.Method} at {use.Source}"));
+
+    /// <summary>The type of a method AssemblyQuality names as <c>Type::Method</c>.</summary>
+    private static string DeclaringType(string method) =>
+        method[..method.IndexOf("::", StringComparison.Ordinal)];
 
     /// <summary>The names a grant file at the repository root grants to, comment lines left out.</summary>
     private static IEnumerable<string> GrantedNames(string file) =>
