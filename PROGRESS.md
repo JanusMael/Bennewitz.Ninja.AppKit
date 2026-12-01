@@ -266,8 +266,9 @@ so does the first with the line set to false.
 see Published), built as one body of work so that every breaking change came in one release, by the
 maintainer's word: "if we are gonna break things lets do them all at once". ClaudeForge's session was
 told the same day, `plans/00007` step 8 and `plans/00008` step 5, and XamlQuality given ten Avalonia
-findings from these and `plans/00009`, each in a text the maintainer approved. ClaudeForge took it in
-JanusMael/ClaudeForge#191, open on 2026-12-01. `plans/00007` step 5, which
+findings from these and `plans/00009`, each in a text the maintainer approved. Inspections put all ten in
+its `docs/avalonia-gotchas.md` (JanusMael/Bennewitz.Ninja.Inspections#163, merged 2026-12-01). ClaudeForge
+took it in JanusMael/ClaudeForge#191, open on 2026-12-01. `plans/00007` step 5, which
 adds tests and rules and changes no public API, came after the release, on AssemblyQuality `2026.4.1126`
 (below).
 - `plans/00007` makes `AvaloniaDialogService`'s six dialogs window classes a test builds. It then gives
@@ -954,6 +955,23 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   through a subtype and an extension method's call have none in the package, so on this pin the plants are
   their only evidence.
 
+**The colour sweep holds every brush and the HSV and HSL conversions**, by the maintainer's choice of
+2026-12-01, through `choices`, after the step's judge planted a `LinearGradientBrush` and an
+`HsvColor.ToRgb` that decision 8's list let through.
+- `BNAQ1010_the_colour_members_decision_8_names_are_used_only_in_DialogColors` becomes
+  `BNAQ1010_no_colour_or_brush_is_made_outside_DialogColors`. Its confinements of `SolidColorBrush` and
+  `ImmutableSolidColorBrush` become one of `IBrush` with its subtypes, and it gains `HsvColor.ToRgb` and
+  `HslColor.ToRgb`, each by its name, the instance and the static overloads alike. Its positive controls are
+  unchanged and still read; both new names resolve, nothing skipped.
+- Planted alone, each of these turned that sweep red, and nothing else: a `LinearGradientBrush`, an
+  `HsvColor.ToRgb`, an `HslColor.ToRgb`, and a `SolidColorBrush`, which the `IBrush` confinement holds in
+  place of the two it replaced. Restored, the tree was green.
+- A dictionary read by its indexer or `TryGetValue` still passes the lookups sweep unseen; no confinement for
+  it was measured. The rows in `src/AGENTS.md`, the root `AGENTS.md` and `tests/AGENTS.md` say so.
+- **Verified.** The Release build from clean, with warnings as errors, has 0 warnings. Every test of both
+  families ran, 1186, of which 1170 passed and 16 skipped, the skips those of before. The docs check finds
+  every test the changed rows cite, and `repo-conventions check` conforms.
+
 **Next, in order:**
 1. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
    Templates sync, on the maintainer's word; Templates' own pin is still 2026.4.1113. BNCQ1012 is then
@@ -1243,6 +1261,9 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   and the rows say what they hold. In that measurement, `ConfinedUse.Constructing("Avalonia.Media.IBrush")`
   with `IncludingSubtypes` caught the gradient brush, and the two `ToRgb` members the HSV colour; no
   widening was measured for the lookups. Widening the sweeps is the maintainer's to choose.
+- **The colour sweep holds more than decision 8 lists**, by the maintainer's choice of 2026-12-01: every brush
+  type, through `IBrush` and its subtypes, in place of the two solid brushes, and `HsvColor.ToRgb` and
+  `HslColor.ToRgb`. A dictionary's indexer and `TryGetValue` still pass the lookups sweep unseen.
 
 ## Drift from `plans/00008`
 
