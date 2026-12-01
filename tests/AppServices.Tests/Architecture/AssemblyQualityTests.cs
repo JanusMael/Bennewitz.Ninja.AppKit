@@ -202,12 +202,12 @@ public sealed class AssemblyQualityTests
     }
 
     /// <summary>
-    /// No member that <c>plans/00007</c>'s decision 8 names for making a colour or a brush is used in the
-    /// Avalonia package outside <c>DialogColors</c>, read from its IL: no <c>Color</c>,
-    /// <c>SolidColorBrush</c> or <c>ImmutableSolidColorBrush</c> constructed; no <c>Color.Parse</c>,
-    /// <c>TryParse</c>, <c>FromRgb</c>, <c>FromArgb</c> or <c>FromUInt32</c>, and no <c>Brush.Parse</c>,
-    /// called; and no member of <c>Colors</c>, <c>Brushes</c> or <c>KnownColors</c> read, however the source
-    /// spells the use.
+    /// Nothing in the Avalonia package outside <c>DialogColors</c> makes a colour or a brush, read from its
+    /// IL: no <c>Color</c> constructed, and no brush of any type, anything that implements <c>IBrush</c>; no
+    /// <c>Color.Parse</c>, <c>TryParse</c>, <c>FromRgb</c>, <c>FromArgb</c> or <c>FromUInt32</c>, no
+    /// <c>Brush.Parse</c>, and no <c>ToRgb</c> of <c>HsvColor</c> or <c>HslColor</c> called; and no member of
+    /// <c>Colors</c>, <c>Brushes</c> or <c>KnownColors</c> read, however the source spells the use
+    /// (<c>plans/00007</c>, decision 8).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -218,19 +218,24 @@ public sealed class AssemblyQualityTests
     /// nothing.
     /// </para>
     /// <para>
-    /// ⚠ It holds those members and no others: another brush type, such as a <c>LinearGradientBrush</c>, or a
-    /// colour from <c>HsvColor.ToRgb</c> or <c>HslColor.ToRgb</c>, passes unseen (measured 2026-11-30).
+    /// Decision 8 lists <c>SolidColorBrush</c> and <c>ImmutableSolidColorBrush</c> and no conversion. Every
+    /// brush type and the two <c>ToRgb</c> conversions are held by the maintainer's choice of 2026-12-01,
+    /// after the step's judge planted a <c>LinearGradientBrush</c> and an <c>HsvColor.ToRgb</c> that the list
+    /// let through.
     /// </para>
     /// </remarks>
     [Fact]
-    public void BNAQ1010_the_colour_members_decision_8_names_are_used_only_in_DialogColors()
+    public void BNAQ1010_no_colour_or_brush_is_made_outside_DialogColors()
     {
         string[] palette = [Palette];
         ConfinedUseRule rule = new(
         [
             ConfinedUse.Constructing("Avalonia.Media.Color") with { AllowedInTypes = palette },
-            ConfinedUse.Constructing("Avalonia.Media.SolidColorBrush") with { AllowedInTypes = palette },
-            ConfinedUse.Constructing("Avalonia.Media.Immutable.ImmutableSolidColorBrush") with { AllowedInTypes = palette },
+            ConfinedUse.Constructing("Avalonia.Media.IBrush") with
+            {
+                IncludingSubtypes = true,
+                AllowedInTypes = palette,
+            },
             ConfinedUse.AnyMemberOf("Avalonia.Media.Colors") with { AllowedInTypes = palette },
             ConfinedUse.AnyMemberOf("Avalonia.Media.Brushes") with { AllowedInTypes = palette },
             ConfinedUse.AnyMemberOf("Avalonia.Media.KnownColors") with { AllowedInTypes = palette },
@@ -240,6 +245,8 @@ public sealed class AssemblyQualityTests
             ConfinedUse.Member("Avalonia.Media.Color", "FromArgb") with { AllowedInTypes = palette },
             ConfinedUse.Member("Avalonia.Media.Color", "FromUInt32") with { AllowedInTypes = palette },
             ConfinedUse.Member("Avalonia.Media.Brush", "Parse") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.HsvColor", "ToRgb") with { AllowedInTypes = palette },
+            ConfinedUse.Member("Avalonia.Media.HslColor", "ToRgb") with { AllowedInTypes = palette },
         ]);
         AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
 
