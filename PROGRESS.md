@@ -266,8 +266,9 @@ so does the first with the line set to false.
 see Published), built as one body of work so that every breaking change came in one release, by the
 maintainer's word: "if we are gonna break things lets do them all at once". ClaudeForge's session was
 told the same day, `plans/00007` step 8 and `plans/00008` step 5, and XamlQuality given ten Avalonia
-findings from these and `plans/00009`, each in a text the maintainer approved. Left: `plans/00007` step 5, which
-adds tests and rules and changes no package (Next).
+findings from these and `plans/00009`, each in a text the maintainer approved. `plans/00007` step 5, which
+adds tests and rules and changes no public API, came after the release, on AssemblyQuality `2026.4.1126`
+(below).
 - `plans/00007` makes `AvaloniaDialogService`'s six dialogs window classes a test builds. It then gives
   every window the package builds names, tooltips, automation ids, and colours from `AppServices.*`
   keys for Light and Dark, and renames the code pane's keys to `AppServices.CodeBlock*`.
@@ -898,30 +899,76 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   .NET 10 provides, so nothing else is restored. `BNAQ1001` to `BNAQ1005` and the layering tests pass
   on it unchanged, 14 in AppServices and 13 in ScopedEditors, and the `AssemblyQuality.dll` they load is
   the package's own by its hash.
+- **The attribute.** `Bennewitz.Ninja.ResourceKeyAttribute`, internal, in the Avalonia project, the lowest
+  that needs it, as Inspections' `plans/00011` has it; `DialogColors.Brush`'s key is marked
+  `[ResourceKey(typeof(DialogColors))]`. Its namespace is `Bennewitz.Ninja`, where `BNAQ1011` finds it by its
+  full name, outside the family's `Bennewitz.Ninja.<AssemblyName>`.
+- **The sweeps**, four tests in `AssemblyQualityTests` over the Avalonia package alone. Each asserts no
+  findings, `Inspected` above zero, an empty `Skipped`, and its positive controls through the rule's
+  reading:
+  - `BNAQ1010_no_method_constructs_a_window_but_one_of_the_package_s_own_classes`, decision 3: no
+    construction of a `Window`, or of a subtype the package does not declare. Its control is a chain to
+    `Window`'s constructor from each window class the package declares, abstract or not.
+  - `BNAQ1010_the_colour_members_decision_8_names_are_used_only_in_DialogColors`: outside `DialogColors`, no `Color`,
+    `SolidColorBrush` or `ImmutableSolidColorBrush` constructed; no `Color.Parse`, `TryParse`, `FromRgb`,
+    `FromArgb` or `FromUInt32`, and no `Brush.Parse`; and no member of `Colors`, `Brushes` or `KnownColors`
+    read. Its controls are `Color.Parse`, the brush's constructor and `Brushes.Transparent`, each in
+    `DialogColors`.
+  - `BNAQ1010_the_lookups_decision_8_names_are_called_only_in_DialogColors_Brush`: outside `DialogColors.Brush`, no
+    `DynamicResourceExtension` constructed, and no `FindResource`, `TryFindResource`, `TryGetResource` or
+    `GetResourceObservable` called. Its control is the helper's own dynamic resource.
+  - `BNAQ1011_every_key_DialogColors_Brush_is_given_is_one_of_its_constants_and_every_constant_is_given`,
+    decision 8. Its controls are the one marked parameter, naming `DialogColors`' ten constants, and the
+    calls that give it each of them.
+- **What the reading shows.** The rule read 391 method bodies and skipped nothing. It found eight chains,
+  one for each window class; three colour uses, all in `DialogColors`; one lookup, the helper's; and eleven
+  calls to the helper giving all ten keys. Two of them, in `DialogChrome.PaintedWhen` and
+  `DialogMessageContent.GlyphButton`, take their key from a parameter, which the rule followed to their
+  callers.
+- **Each defect the step names turned its guard red**, planted alone in a build of its own, and the tree,
+  restored, was green again, the 63 tests of the two classes run:
+  - a plain `Window` constructed in `AvaloniaDialogService`: the windows sweep, alone;
+  - a `Color.Parse` in `DialogChrome`: the colours sweep, alone, its finding at the planted line;
+  - a key left out of the Dark dictionary:
+    `DialogColorTests.The_dictionary_declares_every_key_for_Light_Dark_and_Default_and_nothing_else`, with
+    the five tests that read that key in Dark;
+  - a constant of `DialogColors` passed to the helper nowhere: the keys sweep, alone;
+  - a `FindResource` in `DialogChrome`: the lookups sweep, alone, its finding at the planted line.
+- **The rule for windows** is a row of `src/AGENTS.md`, decision 3, beside one for the colours' sweeps. The
+  root `AGENTS.md` gains an invariant for the sweeps, and `tests/AGENTS.md` a rule: a sweep asserts its
+  positive controls through the reading.
+- **Verified.** The Release build from clean, with warnings as errors, has 0 warnings. Every test of both
+  families ran, 1186, of which 1170 passed and 16 skipped, the skips those of before. The docs check finds
+  every test the changed `AGENTS.md` rows cite, and `repo-conventions check` conforms.
+- **Judged by an agent of its own**, which re-ran all of the above and planted nine defects of its own
+  choosing, each red on its sweep alone: `Brushes.Red` read, a `SolidColorBrush` and a `default(Color)`
+  made, a window built in a lambda, `TryGetResource` called on a control and in `DialogColors` outside
+  `Brush`, a literal key that is no constant, a constant given nowhere, and `KnownColors` misspelt in the
+  test, which `Skipped` named. It found the windows sweep red on an abstract window base class, which the
+  sweep now counts as a window class, and the wording here broader than the sweeps, now narrowed (Drift).
+  The positive controls cover a call, a construction, a read and a chain. An `initobj`, a member matched
+  through a subtype and an extension method's call have none in the package, so on this pin the plants are
+  their only evidence.
 
 **Next, in order:**
-1. **`plans/00007` step 5**: raise AssemblyQuality's pin to 2026.4.1126, build the sweeps on it, and add
-   `src/AGENTS.md`'s rule for windows. That release is the IL reader the step waits for, Inspections'
-   `plans/00011`, whose session gave this repository its version and API on 2026-11-30: `ConfinedUseRule`
-   (BNAQ1010) and `HelperKeyRule` (BNAQ1011), the positive controls asserted through their `Read`. The
-   step adds tests and rules and changes no package.
-2. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
+1. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
    Templates sync, on the maintainer's word; Templates' own pin is still 2026.4.1113. BNCQ1012 is then
    suppressed at `BucketedRollingFileSink.cs` 196's `{RawLine}` alone, with `plans/00009` decision 8's
    reason.
-3. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
+2. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
    build on all three, then put to the maintainer. Inspections measured on 2026-11-24 what its
    `plans/00011` will report in ScopedEditors: markup's `{DynamicResource}` compiles to
    `new DynamicResourceExtension`, `ScopeToBrushConverter.Convert` calls `IResourceNode.TryGetResource`
-   itself, and `TipCell`'s static constructor reads `Brushes.Transparent`.
-4. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
+   itself, and `TipCell`'s static constructor reads `Brushes.Transparent`. `plans/00007`'s sweeps now run
+   on AssemblyQuality `2026.4.1126` here, so the revision can extend them to ScopedEditors.
+3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
    come, goes its change of 2026-11-12 and 2026-11-13 (`plans/00002` step 6, `plans/00003` step 5): its
    classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
    rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
    same change.
-5. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
+4. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
    when the family next changes. The policy names this repository and covers all eight ids, each pushed:
    AppServices' five last at `2026.4.1130`, ScopedEditors' three at `2026.4.1116`.
 
@@ -1174,6 +1221,24 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
 - **Package validation against `2026.4.1116` reports one break, not none**: `CP0002` for
   `FatalErrorDialog.DefaultMessage`, which `plans/00008` removes by its decision 8 as approved, in the same
   release. The commit that removed it is marked `!`, as is the one that stopped reading the old keys.
+- **A key declared in one dictionary only is `DialogColorTests`' to catch, not a sweep's.** Decision 8 lists
+  it among what the sweeps hold, but the three theme dictionaries are built at run time from one table,
+  which the IL does not show key by key. Planted, it turned the dictionary's test red, and the sweeps stayed
+  green.
+- **The lookups are confined to `DialogColors.Brush` by place**, as decision 8 reads, not by
+  AssemblyQuality's `KeyParameter`, which would allow a lookup anywhere whose key traces to the marked
+  parameter; `BNAQ1011` follows the keys.
+- **Decision 8's names, as Avalonia 12.1.3 has them.** `TryGetResource` is both `IResourceNode`'s, which a
+  control, a style and the application each implement, and an extension method of `ResourceNodeExtensions`,
+  so the sweep names both. `KnownColors` is internal to Avalonia, reached by its name. The sweep counts a
+  `default(Color)` as a construction, an `initobj`, which decision 8 does not name.
+- **The sweeps hold the members decision 8 lists, not its headline.** "Nothing outside the dictionary's own
+  type constructs a colour or a brush" reads wider than the list after it. Another brush type, such as a
+  `LinearGradientBrush`, a colour from `HsvColor.ToRgb` or `HslColor.ToRgb`, and a dictionary read by its
+  indexer or `TryGetValue` pass unseen, planted on 2026-11-30 by the step's judge. The tests, their names
+  and the rows say what they hold. In that measurement, `ConfinedUse.Constructing("Avalonia.Media.IBrush")`
+  with `IncludingSubtypes` caught the gradient brush, and the two `ToRgb` members the HSV colour; no
+  widening was measured for the lookups. Widening the sweeps is the maintainer's to choose.
 
 ## Drift from `plans/00008`
 
