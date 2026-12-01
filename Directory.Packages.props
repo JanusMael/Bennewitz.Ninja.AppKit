@@ -48,7 +48,7 @@
     <!-- The family's own rules, run as tests over what this repository ships. Test-only: nothing
          shipped references them. A rule's reading here is a measurement against these versions, so
          a move re-opens every rule. -->
-    <PackageVersion Include="Bennewitz.Ninja.AssemblyQuality" Version="2026.4.1031" />
+    <PackageVersion Include="Bennewitz.Ninja.AssemblyQuality" Version="2026.4.1126" />
     <PackageVersion Include="Bennewitz.Ninja.XamlQuality" Version="2026.4.1111" />
   </ItemGroup>
 
