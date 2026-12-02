@@ -39,6 +39,7 @@ development stays in Bennewitz.Ninja.DiffView, which is not archived.
   until the sync's judge refuted it: a restore lists versions from the flat container, as the SDK's NuGet
   7.9.0 orders its providers, and as this machine's HTTP cache showed on 2026-12-01, where a restore had
   written each id's flat-container list and left its registration entry untouched since 2026-11-10.
+  Templates was told on 2026-12-02, in a text the maintainer approved.
 - **The scripts are unchanged.** `scripts/release-target.cs`, `scripts/repo-conventions.cs`,
   `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and its three MSBuild shields match
   Templates' at `v2026.4.1201` by SHA-256.
