@@ -456,7 +456,11 @@ internal static class UiThreadExceptions
     {
         try
         {
+            // BNCQ1012: passes on its callers' templates, each a constant in the form that the tests hold
+            // through PackageLogLines and LogLineFormTests; every one of those writes needs this guard.
+#pragma warning disable BNCQ1012
             Log.Write(level, exception, template, values);
+#pragma warning restore BNCQ1012
         }
         catch (Exception)
         {

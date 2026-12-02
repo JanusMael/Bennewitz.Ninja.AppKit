@@ -569,7 +569,11 @@ public static class AvaloniaDiagnostics
             UiThreadExceptions.WritePendingRepeats();
         }
 
+        // BNCQ1012: passes on the lines AppMain hands it, constants in EntryRun that
+        // AppMainTests.Each_of_the_entry_point_s_lines_holds_the_family_s_form holds to the form.
+#pragma warning disable BNCQ1012
         Log.Information(messageTemplate, propertyValues);
+#pragma warning restore BNCQ1012
     }
 
     // ConfigureLogging's, once Log.Logger is the log it made: the held start line is that log's first.
@@ -582,7 +586,10 @@ public static class AvaloniaDiagnostics
             if (_heldStartLine is { } held)
             {
                 _heldStartLine = null;
+                // BNCQ1012: passes on the entry point's start line, held as WriteEntryPointLine took it.
+#pragma warning disable BNCQ1012
                 Log.Information(held.MessageTemplate, held.PropertyValues);
+#pragma warning restore BNCQ1012
             }
         }
     }

@@ -13,36 +13,40 @@ one solution, one set of pins and one CI. Both families first released from here
 DiffView does not live here. The plan brought it too, and the maintainer took it out on 2026-11-06:
 development stays in Bennewitz.Ninja.DiffView, which is not archived.
 
-**Synced to Bennewitz.Ninja.Templates `2026.4.1114`** on 2026-11-16, on the maintainer's word.
+**Synced to Bennewitz.Ninja.Templates `2026.4.1201`** on 2026-12-01, on the maintainer's word that day.
 
-- **`Bennewitz.Ninja.CodeQuality` rises from `2026.4.1111` to `2026.4.1113`**, every rule at its
-  default, the family's decision of 2026-11-10. Its one change: `BNCQ1009` and `BNCQ3001` follow a
-  delegate held in a local to its body, up to eight locals. It reports nothing new here. The two
-  `BNCQ1009` findings of the `2026.4.1111` sync stay suppressed where they stand, each with its
-  reason:
-  - `EntryPointProbe`'s `background` thread throws on purpose;
-  - `EntryPointWebProbeTests`' thread catches the one exception its invoke can throw.
-- **The scripts are unchanged.** `scripts/release-target.cs` and `scripts/repo-conventions.cs` match
-  the template's at `v2026.4.1114` by SHA-256; neither changed since `2026.4.1113`.
-- **`docs/publishing.md` already describes the version floor**, since 2026-11-13, beside the quarter
-  rule and in two rows of its failure table. Templates' runbook gained the same in `2026.4.1114`, in
-  its own words; this one keeps its wording, which says the same.
-- **No other pin moved.**
-  - AutoVersioning `2026.4.1031` and xunit.v3 `4.0.3`.
-  - In the tests, AssemblyQuality `2026.4.1031` and XamlQuality `2026.4.1109`. XamlQuality
-    `2026.4.1111` came after the sync, as a change of its own: `plans/00005`, below.
-  - Avalonia stays `12.1.3`, the floor every consumer inherits.
+- **`Bennewitz.Ninja.CodeQuality` rises from `2026.4.1113` to `2026.4.1126`**, every rule at its
+  default, the family's decision of 2026-11-10. It brings `BNCQ1012`, which holds a log template to the
+  family's form (Templates' `plans/00014`), and `BNCQ3002`, which reports a wait that blocks on a headless
+  dispatch. Built over `main` before it landed, it reported twelve `BNCQ1012` and no `BNCQ3002`:
+  - four in the packages, each a place that passes on a line already written, now suppressed where it is
+    with its reason: the rolling file's rendered `{RawLine}`, the entry point's two relays in
+    `AvaloniaDiagnostics` and `UiThreadExceptions`' guarded `Write` (Drift from `plans/00009`);
+  - seven sample lines the tests log, in `AvaloniaDiagnosticsHookTests` and
+    `UiThreadExceptionHandlerTests`, now in the form;
+  - `LogLineFormTests`' helper, which writes the malformed templates those tests hold `LogLineForm` to
+    refusing, suppressed with that reason.
+
+  The two `BNCQ1009` suppressions of the `2026.4.1111` sync stand: `EntryPointProbe`'s `background`
+  thread throws on purpose, and `EntryPointWebProbeTests`' thread catches the one exception its invoke
+  can throw.
+- **The scripts are unchanged.** `scripts/release-target.cs`, `scripts/repo-conventions.cs`,
+  `scripts/assert-packages.cs` and the reference kit match Templates' at `v2026.4.1201` by SHA-256.
+- **No other pin moved**: AutoVersioning `2026.4.1031` and xunit.v3 `4.0.3`; in the tests, AssemblyQuality
+  `2026.4.1126` and XamlQuality `2026.4.1111`; Avalonia `12.1.3`.
 - **Verified on Windows, CI's jobs step by step:**
-  - every project restored CodeQuality `2026.4.1113`;
-  - the build passed with warnings as errors, 0 warnings;
-  - 649 tests, 634 passed and 15 skipped as before;
+  - every project restored CodeQuality `2026.4.1126`, none `2026.4.1113`;
+  - the build from clean with warnings as errors, 0 warnings;
+  - a sentence logged in the Avalonia package, and one in a test, each failed the build with `BNCQ1012`
+    at its line, planted one at a time and restored;
+  - 1186 tests, 1170 passed and 16 skipped as before;
   - pack and `assert-packages` passed, 8 packages;
   - `check` conforms;
-  - the native AOT probe published on win-x64 without a warning and passed its contract, 18 tests
-    with 4 skipped for Windows' signals;
+  - the native AOT probe published on win-x64 without a warning and passed its contract, 20 tests with
+    4 skipped for Windows' signals;
   - the trimmed publish matched its baseline, 3 expected warnings and none new.
 
-Neither family's packages changed, so the sync released nothing.
+No package changed in what it does, so the sync released nothing.
 
 **`reference/` holds read-only checkouts of the upstream sources at the pinned versions** from
 2026-11-16, by the maintainer's choice: every repository that reads upstream library sources keeps
@@ -973,16 +977,25 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   every test the changed rows cite, and `repo-conventions check` conforms.
 
 **Next, in order:**
-1. **CodeQuality 2026.4.1126**, which brings BNCQ1012 and BNCQ3002, reaches this repository through a
-   Templates sync, on the maintainer's word; Templates' own pin is still 2026.4.1113. BNCQ1012 is then
-   suppressed at `BucketedRollingFileSink.cs` 196's `{RawLine}` alone, with `plans/00009` decision 8's
-   reason.
-2. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
+1. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
    build on all three, then put to the maintainer. Inspections measured on 2026-11-24 what its
    `plans/00011` will report in ScopedEditors: markup's `{DynamicResource}` compiles to
    `new DynamicResourceExtension`, `ScopeToBrushConverter.Convert` calls `IResourceNode.TryGetResource`
    itself, and `TipCell`'s static constructor reads `Brushes.Transparent`. `plans/00007`'s sweeps now run
    on AssemblyQuality `2026.4.1126` here, so the revision can extend them to ScopedEditors.
+2. **CodeQuality's next release brings three warnings**, on by default, by Inspections' `plans/00015`,
+   which supersedes its `plans/00012`; its session told this one on 2026-12-01. Each runs only where the
+   compilation references its Avalonia stack:
+   - `BNCQ3004`: a headless test assembly states its isolation;
+   - `BNCQ3005`: whether an application exists does not decide whether work runs on the UI thread;
+   - `BNCQ3006`: a converter reads neither the application's theme nor its resources.
+
+   Read at Inspections' `main` on 2026-11-30, it expects two `BNCQ3004` here, `AppServices.Tests` and
+   `ScopedEditors.Tests`, which state no isolation, and one `BNCQ3006`, ScopedEditors'
+   `ScopeToBrushConverter` through `BrushHelper`, which item 1's revision reaches too. Its session gives the
+   fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
+   ordinary tests share the assembly, as they do in both. It reaches this repository through a Templates
+   sync, on the maintainer's word.
 3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
@@ -1387,6 +1400,15 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   `Credentials__User`, name the same section as `credentials.user`, so everything under a sensitive segment
   is redacted in all three; a single underscore still separates nothing. The two lists and the two passes
   are ClaudeForge's as before, and ClaudeForge's own `SensitiveKeys` is untouched.
+- **`BNCQ1012` is suppressed at four places in the packages, not at the rolling file's `{RawLine}`
+  alone**, in the sync of 2026-12-01. The rule reads Serilog's and Microsoft.Extensions.Logging's calls by
+  their template parameter, and reports a template that is not a constant as well as one out of the form.
+  So it reported the entry point's two relays in `AvaloniaDiagnostics`, `WriteEntryPointLine` and
+  `WriteHeldStartLine`, and `UiThreadExceptions`' guarded `Write`, each of which hands Serilog a template it
+  was given. Each passes on a line already written, so each is suppressed where it is with that reason, as
+  the rule's documentation prescribes. The rule reads no call through `WriteLogLine`, so the entry point's
+  two templates were never its to hold, as two rows of `src/AGENTS.md` had it: `AppMainTests` holds them, as
+  `LogLineFormTests` holds the templates behind the guarded `Write`, this plan's own answer for those.
 
 ## What the merge changed for consumers
 

@@ -108,7 +108,11 @@ public sealed class LogLineFormTests
     {
         Capture capture = new();
         using Logger logger = new LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(capture).CreateLogger();
+        // BNCQ1012: writes the template each test hands it, the malformed ones among them, which these
+        // tests hold LogLineForm to refusing.
+#pragma warning disable BNCQ1012
         logger.Write(level, template, values);
+#pragma warning restore BNCQ1012
         return Assert.Single(capture.Events);
     }
 
