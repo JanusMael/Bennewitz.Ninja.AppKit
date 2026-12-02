@@ -39,7 +39,8 @@ development stays in Bennewitz.Ninja.DiffView, which is not archived.
   until the sync's judge refuted it: a restore lists versions from the flat container, as the SDK's NuGet
   7.9.0 orders its providers, and as this machine's HTTP cache showed on 2026-12-01, where a restore had
   written each id's flat-container list and left its registration entry untouched since 2026-11-10.
-  Templates was told on 2026-12-02, in a text the maintainer approved.
+  Templates was told on 2026-12-02, in a text the maintainer approved, and took it in
+  JanusMael/Bennewitz.Ninja.Templates#132 the same day.
 - **The scripts are unchanged.** `scripts/release-target.cs`, `scripts/repo-conventions.cs`,
   `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and its three MSBuild shields match
   Templates' at `v2026.4.1201` by SHA-256.
@@ -988,25 +989,38 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   every test the changed rows cite, and `repo-conventions check` conforms.
 
 **Next, in order:**
-1. **`plans/00006`** is revised now that `plans/00009` is built, the maintainer's choice of 2026-11-23, to
-   build on all three, then put to the maintainer. Inspections measured on 2026-11-24 what its
-   `plans/00011` will report in ScopedEditors: markup's `{DynamicResource}` compiles to
-   `new DynamicResourceExtension`, `ScopeToBrushConverter.Convert` calls `IResourceNode.TryGetResource`
-   itself, and `TipCell`'s static constructor reads `Brushes.Transparent`. `plans/00007`'s sweeps now run
-   on AssemblyQuality `2026.4.1126` here, so the revision can extend them to ScopedEditors.
-2. **CodeQuality's next release brings three warnings**, on by default, by Inspections' `plans/00015`,
-   which supersedes its `plans/00012`; its session told this one on 2026-12-01. Each runs only where the
-   compilation references its Avalonia stack:
+1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
+   its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
+   and put to the maintainer through a step back. Its step 2 is next: `ThemeMode`, `ThemeModes` and
+   `IThemeService` in `.Abstractions`, and `AvaloniaThemeService` in `.Avalonia`. His choices of 2026-12-02
+   are recorded in it:
+   - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
+   - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
+     action, "Switch to dark theme";
+   - the package puts its template in the application itself, as it merges its colours;
+   - `AppServices.Tests` opts into Avalonia's private APIs, so that a test can change the headless
+     platform's colours.
+2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
+   `plans/00012`. Its session told this one on 2026-12-01, and again on 2026-12-02. Its three warnings are
+   on by default, and each runs only where the compilation references its Avalonia stack:
    - `BNCQ3004`: a headless test assembly states its isolation;
    - `BNCQ3005`: whether an application exists does not decide whether work runs on the UI thread;
-   - `BNCQ3006`: a converter reads neither the application's theme nor its resources.
+   - `BNCQ3006`: a converter reads neither the application's `ActualThemeVariant` nor its
+     `RequestedThemeVariant`, itself or through a call it hands the application to. Inspections measured
+     those two as the only members of `Application` that throw off the UI thread; its resources and styles
+     read there without one.
 
-   Read at this repository's `main` on 2026-11-30, it expects two `BNCQ3004` here, `AppServices.Tests` and
-   `ScopedEditors.Tests`, which state no isolation, and one `BNCQ3006`, ScopedEditors'
-   `ScopeToBrushConverter` through `BrushHelper`, which item 1's revision reaches too. Its session gives the
-   fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
-   ordinary tests share the assembly, as they do in both. It reaches this repository through a Templates
-   sync, on the maintainer's word.
+   Inspections measured it over this repository at `7a6b091`:
+   - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation;
+   - three `BNCQ3006`, all in ScopedEditors: `ScopeToBrushConverter` itself, and
+     `AppSeverityToBrushConverter` and `AppSeverityToTintBrushConverter` through `BrushHelper.ResolveThemed`
+     and `BrushHelper.ColorFor`.
+
+   With warnings as errors, each finding fails the build until it is fixed or suppressed. Its session gives
+   the fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
+   ordinary tests share the assembly, as they do in both. `plans/00006` leaves ScopedEditors' converters to
+   a plan of their own, designed against `BNCQ3006` as released. CodeQuality reaches this repository through
+   a Templates sync, on the maintainer's word.
 3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
@@ -1288,6 +1302,11 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
 - **The colour sweep holds more than decision 8 lists**, by the maintainer's choice of 2026-12-01: every brush
   type, through `IBrush` and its subtypes, in place of the two solid brushes, and `HsvColor.ToRgb` and
   `HslColor.ToRgb`. A dictionary's indexer and `TryGetValue` still pass the lookups sweep unseen.
+- **ScopedEditors is held to the sweeps by a plan of its own, not by `plans/00006`.** Decision 8 had
+  `plans/00006` extend the sweeps to ScopedEditors. Measured on 2026-12-02, ScopedEditors' fixes change
+  public converters that CodeQuality's `BNCQ3006` reports. So, by the maintainer's choice that day, those
+  fixes, its sweeps and its release go to a plan of their own, designed against `BNCQ3006` as released
+  (`plans/00006`, decision 11).
 
 ## Drift from `plans/00008`
 
@@ -1320,6 +1339,12 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
     📋's "Copied!" is read when its window is built;
   - step 3's `DialogTips` went into `DialogStrings`, and `DialogWindows` names each string its rows pass,
     listed as `Given`.
+- **`plans/00006`'s controls take their words from `DialogStrings`.** The plan's Dismissed (line 105) and
+  its Out (line 165) had them take their strings as properties. By the maintainer's choice of 2026-12-02 a
+  host instead translates every word the package shows in one place. The switch adds nine keys:
+  `LabelThemeLight`, `LabelThemeDark` and `LabelThemeSystem`; `NameThemeLight`, `NameThemeDark` and
+  `NameThemeSystem`; `NameThemeToggleLight` and `NameThemeToggleDark`; and `TipThemeToggle` (`plans/00006`,
+  decisions 5 and 6).
 
 ## Drift from `plans/00009`
 
