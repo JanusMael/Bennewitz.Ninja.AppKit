@@ -52,10 +52,10 @@ public sealed class AvaloniaDiagnosticsHookTests : IDisposable
         CollectingSink sink = new();
         AvaloniaDiagnostics.ConfigureLogging(Options(configure: c => c.WriteTo.Sink(sink)));
 
-        Log.Information("hello {Who}", "hook");
+        Log.Information("[Host.Hello] who={Who}", "hook");
 
         LogEvent logged = Assert.Single(sink.Events);
-        Assert.Equal("hello {Who}", logged.MessageTemplate.Text);
+        Assert.Equal("[Host.Hello] who={Who}", logged.MessageTemplate.Text);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class AvaloniaDiagnosticsHookTests : IDisposable
         CollectingSink sink = new();
         AvaloniaDiagnostics.ConfigureLogging(Options(configure: c => c.WriteTo.Sink(sink)));
 
-        Log.Information("to both");
+        Log.Information("[Host.Line] sinks=both");
 
         Assert.Single(sink.Events);
         Assert.NotNull(AvaloniaDiagnostics.CurrentLogFilePath);
@@ -82,20 +82,20 @@ public sealed class AvaloniaDiagnosticsHookTests : IDisposable
         AvaloniaDiagnostics.ConfigureLogging(Options(configure: c =>
             c.MinimumLevel.Override("Host.Interaction", LogEventLevel.Debug)));
 
-        Log.Information("the app's own line");
-        Log.ForContext(Constants.SourceContextPropertyName, "Host.Interaction").Debug("the user clicked");
-        Log.ForContext(Constants.SourceContextPropertyName, "Host.Other").Debug("another source");
-        Log.Debug("the app at debug");
+        Log.Information("[Host.Line] source=app");
+        Log.ForContext(Constants.SourceContextPropertyName, "Host.Interaction").Debug("[Host.Interaction] action=click");
+        Log.ForContext(Constants.SourceContextPropertyName, "Host.Other").Debug("[Host.Other] action=click");
+        Log.Debug("[Host.Debug] source=app");
 
         string? path = AvaloniaDiagnostics.CurrentLogFilePath;
         AvaloniaDiagnostics.ResetForTests(); // disposes the file sink, which flushes it
         Assert.NotNull(path);
         string written = File.ReadAllText(path);
 
-        Assert.Contains("[INF] the app's own line", written);
-        Assert.Contains("[DBG] the user clicked", written);
-        Assert.DoesNotContain("another source", written);
-        Assert.DoesNotContain("the app at debug", written);
+        Assert.Contains("[INF] [Host.Line] source=app", written);
+        Assert.Contains("[DBG] [Host.Interaction] action=click", written);
+        Assert.DoesNotContain("[Host.Other]", written);
+        Assert.DoesNotContain("[Host.Debug]", written);
     }
 
     [Fact]

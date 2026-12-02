@@ -193,7 +193,11 @@ public sealed class BucketedRollingFileSink : ILogEventSink, IDisposable
 
             StringWriter writer = new();
             _formatter.Format(logEvent, writer);
+            // BNCQ1012: the inner logger writes a line already rendered, as it came; a tag here would
+            // double every line (plans/00009, decision 8).
+#pragma warning disable BNCQ1012
             _currentLogger?.Information("{RawLine}", writer.ToString().TrimEnd());
+#pragma warning restore BNCQ1012
         }
     }
 

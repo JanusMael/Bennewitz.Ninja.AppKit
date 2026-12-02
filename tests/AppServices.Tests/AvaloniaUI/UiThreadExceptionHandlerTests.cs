@@ -335,7 +335,7 @@ public sealed class UiThreadExceptionHandlerTests : IDisposable
         InvalidOperationException thrown = new("logged by a broken logger");
 
         // The control: the logger really does throw.
-        Assert.Throws<InvalidOperationException>(() => Log.Error(thrown, "the control"));
+        Assert.Throws<InvalidOperationException>(() => Log.Error(thrown, "[Host.Failure] reason=control"));
 
         Throw(thrown);
 
