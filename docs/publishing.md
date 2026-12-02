@@ -157,9 +157,10 @@ Indexing takes minutes, so a miss soon after the run means "not yet", not "faile
 ids took about 8 minutes on 2026-11-13 and about 25 on 2026-11-30, and the ids of one release listed
 minutes apart, so wait for every one of them.
 
-⛔ **A flat-container listing is not an installable package.** The client resolves a `PackageReference`
-through the registration index, which lags further behind, so for a while the package downloads and a
-restore still cannot find it. Ask the index the client reads:
+⛔ **A flat-container listing is not yet a version every client finds.** A restore lists versions from
+the flat container, but `dotnet add package` without a version, and an IDE's package manager, read the
+registration index, which lags further behind, so for a while a restore finds the version and those still
+cannot. Ask that index:
 
 ```bash
 curl -s --compressed https://api.nuget.org/v3/registration5-gz-semver2/<lowercase-id>/index.json
@@ -169,9 +170,9 @@ curl -s --compressed https://api.nuget.org/v3/registration5-gz-semver2/<lowercas
 the repository, with nuget.org as its only source, referencing every id of the family at the version,
 restored with `--no-http-cache`. The family's row in `PROGRESS.md`'s Published records it.
 
-⚠ A restore without `--no-http-cache`, as `dotnet add package` makes, can report `NU1102` with an older
-version as the nearest for an id the feed already lists: see the local HTTP cache's row in the table
-below.
+⚠ A restore without `--no-http-cache`, as a build or `dotnet add package` makes, can report `NU1102` with
+an older version as the nearest for a version the flat container already lists: see the local HTTP
+cache's row in the table below.
 
 ---
 
@@ -193,7 +194,7 @@ either dispatch the workflow by hand or cut the next day's version.
 | `already_exists` | Re-running a completed release | Expected — `--skip-duplicate` makes it a no-op |
 | GitHub Release **422** | A release already exists for that tag | Delete the conflicting release, then re-run |
 | One package pushed, another **403** | More than one policy, so one exchange reached only one of them | Collapse to a single policy whose patterns cover every id, then `gh run rerun` — `--skip-duplicate` no-ops the one already live |
-| `NU1102 … Nearest version:` an older one, for an id the registration index lists | NuGet's local HTTP cache replaying an older answer, for up to 30 minutes | Restore with `--no-http-cache`. It reads exactly like a feed that has not caught up, so read the registration index before suspecting the publish |
+| `NU1102 … Nearest version:` an older one, for a version the flat container lists | NuGet's local HTTP cache replaying the source's older list of versions, for up to 30 minutes | Restore with `--no-http-cache`. It reads exactly like a feed that has not caught up, so read the flat container before suspecting the publish |
 
 ⚠ **The `403` row is the one worth expecting**, because it is the only failure that leaves your
 packages at different versions. It is survivable only because the tag can be replayed: fix the

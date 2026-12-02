@@ -31,12 +31,17 @@ development stays in Bennewitz.Ninja.DiffView, which is not archived.
   thread throws on purpose, and `EntryPointWebProbeTests`' thread catches the one exception its invoke
   can throw.
 - **`docs/publishing.md`'s step 6 takes Templates' new account of verifying a release**, in this
-  repository's words and with its own measurements: a flat-container listing is not an installable
-  package, so it asks the registration index the client reads, then restores every id from nuget.org
-  alone with `--no-http-cache`. The failure table gains `NU1102`, which NuGet's local HTTP cache gives
-  for an id the feed already lists.
+  repository's words and with its own measurements. It asks the registration index, which
+  `dotnet add package` without a version and the IDEs read and which lags behind the flat container, then
+  restores every id from nuget.org alone with `--no-http-cache`. The failure table gains `NU1102`, which
+  NuGet's local HTTP cache gives for a version the flat container already lists. Templates' text has a
+  restore resolve a `PackageReference` through the registration index, and so did this one's first wording,
+  until the sync's judge refuted it: a restore lists versions from the flat container, as the SDK's NuGet
+  7.9.0 orders its providers, and as this machine's HTTP cache showed on 2026-12-01, where a restore had
+  written each id's flat-container list and left its registration entry untouched since 2026-11-10.
 - **The scripts are unchanged.** `scripts/release-target.cs`, `scripts/repo-conventions.cs`,
-  `scripts/assert-packages.cs` and the reference kit match Templates' at `v2026.4.1201` by SHA-256.
+  `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and its three MSBuild shields match
+  Templates' at `v2026.4.1201` by SHA-256.
 - **No other pin moved**: AutoVersioning `2026.4.1031` and xunit.v3 `4.0.3`; in the tests, AssemblyQuality
   `2026.4.1126` and XamlQuality `2026.4.1111`; Avalonia `12.1.3`.
 - **Verified on Windows, CI's jobs step by step:**
@@ -995,7 +1000,7 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
    - `BNCQ3005`: whether an application exists does not decide whether work runs on the UI thread;
    - `BNCQ3006`: a converter reads neither the application's theme nor its resources.
 
-   Read at Inspections' `main` on 2026-11-30, it expects two `BNCQ3004` here, `AppServices.Tests` and
+   Read at this repository's `main` on 2026-11-30, it expects two `BNCQ3004` here, `AppServices.Tests` and
    `ScopedEditors.Tests`, which state no isolation, and one `BNCQ3006`, ScopedEditors'
    `ScopeToBrushConverter` through `BrushHelper`, which item 1's revision reaches too. Its session gives the
    fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
@@ -1396,9 +1401,10 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   `AvaloniaDiagnostics` a value of a line in the form. Inspections' `PROGRESS.md` records, beside its note
   that this plan suppressed both lines, that he chose the latter on 2026-11-24, and its session told this
   one on 2026-11-26 that he chose it there. `EnqueueEvent` writes `[Avalonia.Event] text="{Text}"`, and
-  `EventListener` still gets the text as it came. When BNCQ1012 reaches this repository it is suppressed at
-  the rolling file's `{RawLine}` alone. A host whose text is itself a line in the form gets it nested, its
-  quotes inside the value's, which the form does not escape.
+  `EventListener` still gets the text as it came. BNCQ1012 reached this repository on 2026-12-01, and is
+  suppressed at the rolling file's `{RawLine}` and at three relays besides (the last bullet below). A host
+  whose text is itself a line in the form gets it nested, its quotes inside the value's, which the form
+  does not escape.
 - **`LogRedaction` splits a key on a colon and a double underscore as well as a dot**, by the maintainer's
   choice of 2026-11-30, through `choices`, where decision 6 took ClaudeForge's rule whole, its segments
   split on a dot alone. A configuration key, `Credentials:User`, and an environment variable's name,
