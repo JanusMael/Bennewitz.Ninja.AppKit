@@ -30,6 +30,11 @@ development stays in Bennewitz.Ninja.DiffView, which is not archived.
   The two `BNCQ1009` suppressions of the `2026.4.1111` sync stand: `EntryPointProbe`'s `background`
   thread throws on purpose, and `EntryPointWebProbeTests`' thread catches the one exception its invoke
   can throw.
+- **`docs/publishing.md`'s step 6 takes Templates' new account of verifying a release**, in this
+  repository's words and with its own measurements: a flat-container listing is not an installable
+  package, so it asks the registration index the client reads, then restores every id from nuget.org
+  alone with `--no-http-cache`. The failure table gains `NU1102`, which NuGet's local HTTP cache gives
+  for an id the feed already lists.
 - **The scripts are unchanged.** `scripts/release-target.cs`, `scripts/repo-conventions.cs`,
   `scripts/assert-packages.cs` and the reference kit match Templates' at `v2026.4.1201` by SHA-256.
 - **No other pin moved**: AutoVersioning `2026.4.1031` and xunit.v3 `4.0.3`; in the tests, AssemblyQuality

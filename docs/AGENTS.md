@@ -11,7 +11,7 @@ else here is packed.
 
 | Document | What it is | Kept in step with |
 |---|---|---|
-| `publishing.md` | The release runbook: one-time trusted-publishing setup, the `YYYY.Q.MMDD` version rule, releasing, verifying against the nuget.org flat-container, and the failure table | `.github/workflows/release.yml`. A step renamed or reordered there is renamed or reordered here in the same change |
+| `publishing.md` | The release runbook: one-time trusted-publishing setup, the `YYYY.Q.MMDD` version rule, releasing, verifying against the nuget.org flat-container, the registration index and a restore from nuget.org alone, and the failure table | `.github/workflows/release.yml`. A step renamed or reordered there is renamed or reordered here in the same change |
 
 ### Rules
 
