@@ -1035,15 +1035,51 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   as a tooltip and a flyout do, each way, and opened inside a scope that requests Dark it turns both rows red.
   A variant test's expected values no longer read the service it checks.
 - **Verified on Windows**, after the judge's fixes. The solution's Release build, not incremental, with
-  warnings as errors, has 0 warnings. Every test of both families ran, 1216, of which 1200 passed and 16 skipped, the skips those of
+  warnings as errors, has 0 warnings. Every test of both families ran, 1216, of which 1200 passed and 16
+  skipped, the skips those of before. `repo-conventions check` conforms, and the docs check finds every class
+  the changed rows cite.
+
+**`plans/00006` step 3: `ThemeModeTemplate`, its six `DialogStrings` keys, and the service putting it in the
+application.**
+- **Measured first, under Semi on the headless platform.** With the template in the application, a button's
+  content, a menu item's header, a toggle switch's off content, a list box's items and a closed combo box's
+  selection box each show a mode's glyph and label. A button and a list box's item are named by the panel's
+  name; a menu item and a toggle switch report no name, as the plan's Limits say. A closed combo box's value
+  is the selected mode's `ToString()`, `Dark` under a resolver that marks every key, whether or not it has
+  been opened; only while it is open is it the item's name, the Limit that has `docs/appservices.md` show a
+  selector as a list box. Semi hides a switch's on content until the switch is checked, and builds nothing
+  for it until then. UI Automation's toggle of a switch clicks it, so it runs a command bound to the switch
+  (`ToggleButtonAutomationPeer.cs`), and Avalonia binds a method as a command through a compiled binding, and
+  through a reflection binding outside native AOT (`BindingPlugins.cs`, 33 to 37).
+- **The template**, in `.Avalonia`: `ThemeModeTemplate`, an `IDataTemplate` matching the three modes. Each
+  mode's content is a panel named by the mode's name, holding the glyph's text block, of the class
+  `ThemeModeGlyph`, and then the label's, of the class `ThemeModeLabel`, both public constants. Each value gets
+  content of its own, recycling none. `Names` converts a mode to its name.
+- **The keys**, in `DialogStrings`: `LabelThemeLight`, `LabelThemeDark` and `LabelThemeSystem`, "Light", "Dark"
+  and "System", and `NameThemeLight`, `NameThemeDark` and `NameThemeSystem`, "Light theme", "Dark theme" and
+  "System theme", each read when the content is built.
+- **The service** adds the template to its application's data templates when built, unless a template there
+  matches a mode, so a host's declared first wins and a second service adds none; a refused mode adds none.
+- **The tests**: `ThemeModeTemplateTests`, 15 cases in 11 methods, under Semi, a switch and a list box among
+  them wired to the service as a host's markup wires them: the switch's `IsChecked` bound one way to `IsDark`
+  and its `Command` to `Toggle`, its name through `Names`, and the list box's `SelectedItem` bound both ways to
+  `Mode`. `DialogStringsTests` gains the six keys in its tables and two tests of their own, 4 cases, and
+  `AvaloniaThemeServiceTests`' refused-mode test asserts that no template was added.
+- **Seen red.** 19 planted breaks, one at a time, each turned red the tests aimed at it: every one of the 13 new
+  test methods at least once, and the refused-mode test's new line; restored, the tree was green. They include
+  the service adding no template, adding one where one matched, or looking for its own type alone; a class
+  dropped; the glyph after the label; the panel unnamed, or named by its label; a template that recycles; and
+  the words read once, through another mode's key, or past the resolver's fallback.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0
+  warnings. Every test of both families ran, 1235, of which 1219 passed and 16 skipped, the skips those of
   before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
-   and put to the maintainer through a step back. Its step 2 is above. Step 3 is next: `ThemeModeTemplate`,
-   its six `DialogStrings` keys, and the service putting it in the application. His choices of 2026-12-02
-   are recorded in it:
+   and put to the maintainer through a step back. Its steps 2 and 3 are above. Step 4 is next:
+   `ThemeToggleButton`, `TipThemeToggle`, `NameThemeToggleLight` and `NameThemeToggleDark`. His choices of
+   2026-12-02 are recorded in it:
    - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
    - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
      action, "Switch to dark theme";
@@ -1227,9 +1263,14 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
 - **`HeadlessTestApp` exposes the headless platform's options**, as `PlatformOptions`, so that the popup test
   can open its popups in top levels of their own, as a desktop does, and restore the option after it.
   `tests/AGENTS.md` holds the rule.
-- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what step 2 adds changed with it**, ahead of step 6,
-  which does the rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder, and the
-  rules for Avalonia's private APIs and for the overlay option.
+- **What the template does beyond the plan.** Step 3 settled two things the plan left open, each in the doc
+  comments and held by a test of its own:
+  - the template matches the three modes alone, so a value that is none of them shows as Avalonia shows a
+    value with no template, its own text, and `Names` gives that text too;
+  - a refused mode adds no template, as it requests no theme.
+- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what steps 2 and 3 add changed with them**, ahead of
+  step 6, which does the rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder
+  and the strings' tests, and the rules for Avalonia's private APIs and for the overlay option.
 
 ## Drift from `plans/00007`
 

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Controls.Templates;
 using Avalonia.Styling;
 using Bennewitz.Ninja.AppServices.Abstractions;
 using Serilog;
@@ -26,6 +27,12 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI;
 /// value changed. <see cref="Toggle"/> writes one line, <c>[Theme.Toggle] from=… to=…</c>, at Information.
 /// </para>
 /// <para>
+/// Built, it adds a <see cref="ThemeModeTemplate"/> to the application's data templates, unless a template
+/// there already matches a mode, so every control that presents a mode shows its glyph and its label. A host's
+/// own template replaces it only when the host adds it to the application before the service is built, or to a
+/// window or a control: Avalonia takes the first template that matches.
+/// </para>
+/// <para>
 /// ⚠ It belongs to the UI thread, as the application does, and is built once the framework has initialised. It
 /// is the one type in the package that requests a theme: a host that sets the application's
 /// <see cref="Application.RequestedThemeVariant"/> itself, or builds a second service on one application,
@@ -47,14 +54,16 @@ public sealed class AvaloniaThemeService : IThemeService, IDisposable
     private bool _disposed;
 
     /// <summary>
-    /// Applies <paramref name="mode"/> to <paramref name="application"/>, and follows the application's theme in
-    /// effect until disposed.
+    /// Applies <paramref name="mode"/> to <paramref name="application"/>, adds a <see cref="ThemeModeTemplate"/>
+    /// to its data templates unless one there matches a mode, and follows the application's theme in effect until
+    /// disposed.
     /// </summary>
     /// <param name="application">The application whose theme the service requests and reads.</param>
     /// <param name="mode">The mode to apply, usually the one the host stored.</param>
     /// <exception cref="ArgumentNullException"><paramref name="application"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="mode"/> is none of <see cref="ThemeModes.All"/>.
+    /// <paramref name="mode"/> is none of <see cref="ThemeModes.All"/>. Nothing is requested, and no template
+    /// added.
     /// </exception>
     public AvaloniaThemeService(Application application, ThemeMode mode)
     {
@@ -63,6 +72,7 @@ public sealed class AvaloniaThemeService : IThemeService, IDisposable
 
         _application = application;
         _mode = mode;
+        AddTemplateUnlessOneMatches(application);
         Request(mode);
         _wasDark = IsDark;
         _application.ActualThemeVariantChanged += OnActualThemeVariantChanged;
@@ -119,6 +129,26 @@ public sealed class AvaloniaThemeService : IThemeService, IDisposable
 
         _disposed = true;
         _application.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+    }
+
+    /// <summary>
+    /// Adds a <see cref="ThemeModeTemplate"/> to <paramref name="application"/>'s data templates, unless a
+    /// template there already matches a mode: a host's, or a service's built before.
+    /// </summary>
+    private static void AddTemplateUnlessOneMatches(Application application)
+    {
+        foreach (IDataTemplate template in application.DataTemplates)
+        {
+            foreach (ThemeMode mode in ThemeModes.All)
+            {
+                if (template.Match(mode))
+                {
+                    return;
+                }
+            }
+        }
+
+        application.DataTemplates.Add(new ThemeModeTemplate());
     }
 
     private void Request(ThemeMode mode)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using AppServices.Tests.Logging;
@@ -20,9 +21,9 @@ using Serilog.Events;
 namespace AppServices.Tests.Dialogs;
 
 /// <summary>
-/// <see cref="DialogStrings"/> (<c>plans/00008</c>): every string the package gives, in a window and outside
-/// one, is the host's once its resolver gives it, and the package's English until then; and a resolver that
-/// fails never fails a window.
+/// <see cref="DialogStrings"/> (<c>plans/00008</c>, and <c>plans/00006</c> for the theme modes): every string the
+/// package gives, in a window and outside one, is the host's once its resolver gives it, and the package's
+/// English until then; and a resolver that fails never fails a window.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -35,7 +36,8 @@ namespace AppServices.Tests.Dialogs;
 /// <para>
 /// A string outside a window is held by a test of its own: the pickers' titles, read from the options each
 /// picker opens with, since on the headless platform a window has no picker a test can watch; the fatal
-/// dialogs' titles and message; and a confirmation's two labels when its caller passes none.
+/// dialogs' titles and message; a confirmation's two labels when its caller passes none; and the labels and
+/// names <see cref="ThemeModeTemplate"/> builds.
 /// </para>
 /// <para>
 /// The resolver and the logger are static, so each test starts from the defaults and puts both back in
@@ -44,7 +46,10 @@ namespace AppServices.Tests.Dialogs;
 /// </remarks>
 public sealed class DialogStringsTests : IDisposable
 {
-    /// <summary><c>plans/00008</c>'s table of strings: every key, with its default.</summary>
+    /// <summary>
+    /// <c>plans/00008</c>'s table of strings, and <c>plans/00006</c>'s six for the theme modes: every key, with
+    /// its default.
+    /// </summary>
     private static readonly (string Key, string Default)[] Declared =
     [
         ("LabelOk", "OK"),
@@ -81,6 +86,20 @@ public sealed class DialogStringsTests : IDisposable
         ("TipInput", "Type here; Enter accepts it and Escape cancels"),
         ("TipSelectText", "Select text here to copy it"),
         ("TipSelectCode", "Select code here to copy it"),
+        ("LabelThemeLight", "Light"),
+        ("LabelThemeDark", "Dark"),
+        ("LabelThemeSystem", "System"),
+        ("NameThemeLight", "Light theme"),
+        ("NameThemeDark", "Dark theme"),
+        ("NameThemeSystem", "System theme"),
+    ];
+
+    /// <summary>Each theme mode, with the keys of the label and the name its template's content shows.</summary>
+    private static readonly (ThemeMode Mode, string Label, string Name)[] ThemeModeKeys =
+    [
+        (ThemeMode.System, nameof(DialogStrings.LabelThemeSystem), nameof(DialogStrings.NameThemeSystem)),
+        (ThemeMode.Light, nameof(DialogStrings.LabelThemeLight), nameof(DialogStrings.NameThemeLight)),
+        (ThemeMode.Dark, nameof(DialogStrings.LabelThemeDark), nameof(DialogStrings.NameThemeDark)),
     ];
 
     /// <summary>The keys whose text carries a value as <c>{0}</c> (<c>plans/00008</c>, decision 5).</summary>
@@ -117,7 +136,8 @@ public sealed class DialogStringsTests : IDisposable
     private static readonly string[] KeysOutsideWindows =
     [
         "TitleSelectFolder", "TitleSelectFile", "TitleSaveAs", "LabelConfirm", "LabelCancel", "TextFatalError",
-        "TitleFatalError", "TitleFatalErrorNoApp", "TitleNativeFatalError",
+        "TitleFatalError", "TitleFatalErrorNoApp", "TitleNativeFatalError", "LabelThemeLight", "LabelThemeDark",
+        "LabelThemeSystem", "NameThemeLight", "NameThemeDark", "NameThemeSystem",
     ];
 
     /// <summary>
@@ -428,6 +448,32 @@ public sealed class DialogStringsTests : IDisposable
             Assert.True(second.IsCompletedSuccessfully);
         }, CancellationToken.None);
 
+    /// <summary>
+    /// The content <see cref="ThemeModeTemplate"/> builds for each mode shows the host's label and carries the
+    /// host's name, and so does <see cref="ThemeModeTemplate.Names"/>; the glyph is outside the words, and
+    /// nothing else is left.
+    /// </summary>
+    [Fact]
+    public Task The_words_each_theme_mode_shows_are_the_host_s_and_its_glyph_is_outside_them() => Session.Dispatch(() =>
+    {
+        DialogStrings.Resolver = Marker;
+        ThemeModeTemplate template = new();
+
+        foreach ((ThemeMode mode, string label, string name) in ThemeModeKeys)
+        {
+            Panel panel = Assert.IsAssignableFrom<Panel>(template.Build(mode));
+            TextBlock glyph = Assert.IsType<TextBlock>(panel.Children[0]);
+            TextBlock shown = Assert.IsType<TextBlock>(panel.Children[1]);
+
+            Assert.Equal(Marked(label), shown.Text);
+            Assert.Equal(Marked(name), AutomationProperties.GetName(panel));
+            Assert.Equal(Marked(name), ThemeModeTemplate.Names.Convert(mode, typeof(string), null, CultureInfo.InvariantCulture));
+            Assert.True(glyph.Text is { Length: > 0 } text && Unmarked(text).Length == 0 && !MarkedKeys(text).Any(),
+                $"{mode}'s glyph is \"{glyph.Text}\", which is not a glyph alone.");
+            Assert.Equal(2, panel.Children.Count);
+        }
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // A host's strings that fail
     // -----------------------------------------------------------------------
@@ -468,6 +514,50 @@ public sealed class DialogStringsTests : IDisposable
                 LogLineForm.Is(warning, LogEventLevel.Warning, PackageLogLines.DialogStrings, warning.Exception);
                 Assert.Equal(reason, LogLineForm.ValueOf(warning, "Reason"));
                 Assert.Equal(failure == "throws", warning.Exception is InvalidOperationException);
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Under a resolver that fails, the content <see cref="ThemeModeTemplate"/> builds for each mode, built twice,
+    /// shows each label's and each name's default, with one Warning for each of the six keys.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Failures))]
+    public Task A_resolver_that_fails_gives_each_theme_mode_word_its_default_and_one_Warning_for_its_key(string failure) =>
+        Session.Dispatch(() =>
+        {
+            DialogStrings.Resolver = failure switch
+            {
+                "throws" => key => throw new InvalidOperationException($"no text for {key}"),
+                "gives null" => _ => null!,
+                _ => _ => "  ",
+            };
+            ThemeModeTemplate template = new();
+
+            for (int built = 0; built < 2; built++)
+            {
+                foreach ((ThemeMode mode, string label, string name) in ThemeModeKeys)
+                {
+                    Panel panel = Assert.IsAssignableFrom<Panel>(template.Build(mode));
+                    Assert.Equal(Declared.Single(declared => declared.Key == label).Default, Assert.IsType<TextBlock>(panel.Children[1]).Text);
+                    Assert.Equal(Declared.Single(declared => declared.Key == name).Default, AutomationProperties.GetName(panel));
+                }
+            }
+
+            LogEvent[] warnings = Warnings();
+            Assert.Equal(
+                ThemeModeKeys.SelectMany(keys => new[] { keys.Label, keys.Name }).Order(StringComparer.Ordinal),
+                warnings.Select(KeyOf).Order(StringComparer.Ordinal));
+            string reason = failure switch
+            {
+                "throws" => "threw",
+                "gives null" => "gaveNull",
+                _ => "gaveBlank",
+            };
+            Assert.All(warnings, warning =>
+            {
+                LogLineForm.Is(warning, LogEventLevel.Warning, PackageLogLines.DialogStrings, warning.Exception);
+                Assert.Equal(reason, LogLineForm.ValueOf(warning, "Reason"));
             });
         }, CancellationToken.None);
 

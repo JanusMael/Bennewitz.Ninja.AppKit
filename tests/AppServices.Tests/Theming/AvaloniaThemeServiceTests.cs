@@ -148,6 +148,7 @@ public sealed class AvaloniaThemeServiceTests : IDisposable
             Assert.Throws<ArgumentNullException>("application", () => new AvaloniaThemeService(null!, ThemeMode.Light));
             Assert.Throws<ArgumentOutOfRangeException>("mode", () => new AvaloniaThemeService(application, (ThemeMode)3));
             Assert.Same(ThemeVariant.Dark, application.RequestedThemeVariant);
+            Assert.Empty(application.DataTemplates);
 
             using AvaloniaThemeService service = new(application, ThemeMode.Light);
             List<Raised> raised = Record(service);

@@ -6,9 +6,10 @@ using Serilog.Events;
 namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
 
 /// <summary>
-/// Every string the package's windows show that no caller passes, each one a host replaces through
-/// <see cref="Resolver"/>: labels, titles, tooltips, names and help text (<c>plans/00008</c>). What the host
-/// does not replace reads in English.
+/// Every string the package's windows and the content its templates build show that no caller passes, each one
+/// a host replaces through <see cref="Resolver"/>: labels, titles, tooltips, names and help text
+/// (<c>plans/00008</c>, and <c>plans/00006</c> for the theme modes). What the host does not replace reads in
+/// English.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,8 +26,9 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
 /// };
 /// </code>
 /// <para>
-/// A string is read each time a window is built, and never kept: a culture the host changes reaches the next
-/// window, and an open one keeps what it was built with.
+/// A string is read each time a window or a template's content is built, and never kept: a culture the host
+/// changes reaches the next window and the next content built, and what is already shown keeps what it was
+/// built with.
 /// </para>
 /// <para>
 /// Four strings carry a value as <c>{0}</c>: <see cref="TipCopyPath"/>, <see cref="TipOpenLink"/>,
@@ -41,8 +43,8 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
 /// </para>
 /// <para>
 /// The glyphs the package shows stay its own, outside the words: ⚠ and ⛔ before a title, the 📋 after a
-/// path and before Copy to Clipboard, and the ↗ after a link. A label, a title or a message a caller passes
-/// is shown as given.
+/// path and before Copy to Clipboard, the ↗ after a link, and ☀, ☾ and ◐ before a theme mode's label. A
+/// label, a title or a message a caller passes is shown as given.
 /// </para>
 /// </remarks>
 public static class DialogStrings
@@ -208,6 +210,33 @@ public static class DialogStrings
     /// <summary>The tooltip of a message's code: "Select code here to copy it".</summary>
     public static string TipSelectCode => Text(nameof(TipSelectCode));
 
+    /// <summary>The label <see cref="ThemeModeTemplate"/> shows for the Light mode, after its ☀: "Light".</summary>
+    public static string LabelThemeLight => Text(nameof(LabelThemeLight));
+
+    /// <summary>The label <see cref="ThemeModeTemplate"/> shows for the Dark mode, after its ☾: "Dark".</summary>
+    public static string LabelThemeDark => Text(nameof(LabelThemeDark));
+
+    /// <summary>The label <see cref="ThemeModeTemplate"/> shows for the System mode, after its ◐: "System".</summary>
+    public static string LabelThemeSystem => Text(nameof(LabelThemeSystem));
+
+    /// <summary>
+    /// The name of the content <see cref="ThemeModeTemplate"/> builds for the Light mode, and of the mode
+    /// through <see cref="ThemeModeTemplate.Names"/>: "Light theme".
+    /// </summary>
+    public static string NameThemeLight => Text(nameof(NameThemeLight));
+
+    /// <summary>
+    /// The name of the content <see cref="ThemeModeTemplate"/> builds for the Dark mode, and of the mode through
+    /// <see cref="ThemeModeTemplate.Names"/>: "Dark theme".
+    /// </summary>
+    public static string NameThemeDark => Text(nameof(NameThemeDark));
+
+    /// <summary>
+    /// The name of the content <see cref="ThemeModeTemplate"/> builds for the System mode, and of the mode
+    /// through <see cref="ThemeModeTemplate.Names"/>: "System theme".
+    /// </summary>
+    public static string NameThemeSystem => Text(nameof(NameThemeSystem));
+
     /// <summary><see cref="TipCopyPath"/>, with <paramref name="path"/> put in.</summary>
     internal static string TipCopyPathFor(string path) => Filled(nameof(TipCopyPath), path);
 
@@ -342,6 +371,12 @@ public static class DialogStrings
             nameof(TipInput) => "Type here; Enter accepts it and Escape cancels",
             nameof(TipSelectText) => "Select text here to copy it",
             nameof(TipSelectCode) => "Select code here to copy it",
+            nameof(LabelThemeLight) => "Light",
+            nameof(LabelThemeDark) => "Dark",
+            nameof(LabelThemeSystem) => "System",
+            nameof(NameThemeLight) => "Light theme",
+            nameof(NameThemeDark) => "Dark theme",
+            nameof(NameThemeSystem) => "System theme",
             var _ => key,
         };
     }
