@@ -7,10 +7,10 @@ completing the same way whether or not anything did.
 
 | Package | What it is |
 |---|---|
-| `Bennewitz.Ninja.AppServices.Abstractions` | The contracts and the dialog vocabulary: shell launching, environment, sharing, dialogs and pickers; and `LogRedaction`, which keeps a secret out of a log line. Framework-free. |
+| `Bennewitz.Ninja.AppServices.Abstractions` | The contracts and the dialog vocabulary: shell launching, environment, sharing, dialogs, pickers and the theme; and `LogRedaction`, which keeps a secret out of a log line. Framework-free. |
 | `Bennewitz.Ninja.AppServices` | Default implementations: shell launching, environment probing, sharing and a native error dialog. Needs an operating system, not a UI framework, so it works from a CLI, a service or a test. |
 | `Bennewitz.Ninja.AppServices.Logging` | Serilog sinks for desktop applications, starting with a bucketed rolling file sink that keeps a bounded number of files per bucket. |
-| `Bennewitz.Ninja.AppServices.Avalonia` | Avalonia implementations — dialog service, file pickers, fatal and non-fatal dialogs — the bridge that routes Avalonia's logger and its binding errors into Serilog, and a handler for the exceptions the UI thread lets escape. Its `EntryPointOptions` gives an Avalonia app's entry point the fatal dialog, a dialog for a task exception nobody observed, and the log. |
+| `Bennewitz.Ninja.AppServices.Avalonia` | Avalonia implementations — dialog service, file pickers, fatal and non-fatal dialogs, and a theme service with a button that switches the theme — the bridge that routes Avalonia's logger and its binding errors into Serilog, and a handler for the exceptions the UI thread lets escape. Its `EntryPointOptions` gives an Avalonia app's entry point the fatal dialog, a dialog for a task exception nobody observed, and the log. |
 | `Bennewitz.Ninja.AppServices.EntryPoint` | One entry point for console, web and desktop apps: exit codes a script can read, a fatal report on stderr, Ctrl+C, `--version`, a start and an exit line in the app's log, and the log flushed on every exit. References nothing but the framework, and is native AOT compatible. |
 
 ## Install
@@ -192,6 +192,7 @@ is sensitive for merely holding `key`. A secret under a key that names none is w
 | `[App.Smoke] reason=noExitEvent lifetime=…` | Warning | When `FailOnUnobservedTaskExceptions` is set and the app's lifetime raises no `Exit` |
 | `[Dialog.Strings] key=LabelSave reason=threw` | Warning | The first time `DialogStrings.Resolver` fails for a key: `threw`, `gaveNull`, `gaveBlank` or `badPlaceholder` |
 | `[Dialog.Copy] reason=clipboardFailed path="…"` | Warning | When copying to the clipboard failed, with the exception: a path, or `what=errorDetails` or `what=notice` in place of `path` |
+| `[Theme.Toggle] from=System to=Dark` | Information | By `AvaloniaThemeService` at each toggle, each mode by its name |
 | `[Binding.Validation] reason=exception control="…" dataContext="…" context="…" type="…" stack="…"` | Warning | By the binding validation logger, for a binding's exception: its type and a stack, never its message, which can hold what a person typed, and a text box's text as its length; an error that is no exception is `reason=error`, with `error="…"` |
 | `[Avalonia.Log] area=Binding text="…"` | Avalonia's | For each message of Avalonia's that the bridge passes on, each value written as its own text; a failed conversion's text stops before the value it could not convert |
 | `[Avalonia.Event] text="…"` | Information | In the events file `EnableEventLogFile` adds, for each text a host passes to `EnqueueEvent`, which `EventListener` gets as it was passed |
@@ -387,13 +388,14 @@ its dialogs in the application's.
 
 ## Dialog strings
 
-Every word the package's windows show that no caller passes comes from `DialogStrings`, in the
+Every word the package shows that no caller passes comes from `DialogStrings`, in the
 `Bennewitz.Ninja.AppServices.AvaloniaUI.Localization` namespace: the labels, tooltips, names and help
 text of the dialogs `AvaloniaDialogService` shows and of `FatalErrorDialog` and `NonFatalNoticeDialog`,
-the pickers' titles when a caller passes none, and the fatal dialogs' titles and message. A host
-replaces any of them by assigning `DialogStrings.Resolver` once at start-up. The resolver is given a
-key, the name of one of `DialogStrings`' properties, and returns the host's text for it, or the key
-itself for a key the host does not translate, which then shows in English:
+the pickers' titles when a caller passes none, the fatal dialogs' titles and message, and the labels,
+names and tooltips of the controls under "Controls". A host replaces any of them by assigning
+`DialogStrings.Resolver` once at start-up. The resolver is given a key, the name of one of
+`DialogStrings`' properties, and returns the host's text for it, or the key itself for a key the host
+does not translate, which then shows in English:
 
 ```csharp
 DialogStrings.Resolver = key => key switch
@@ -441,26 +443,229 @@ DialogStrings.Resolver = key => key switch
 | `NameNoticeDetails` | The notice dialog's details box | Notice details |
 | `HelpNoticeDetails` | Its help text and tooltip | Read-only notice text; Copy to Clipboard copies all of it |
 | `HelpCopyNotice` | The notice dialog's copy button, its help text and tooltip | Copy the full notice text to the clipboard |
+| `LabelThemeSystem` | The label `ThemeModeTemplate` shows for System, after its ◐ | System |
+| `LabelThemeLight` | Its label for Light, after its ☀ | Light |
+| `LabelThemeDark` | Its label for Dark, after its ☾ | Dark |
+| `NameThemeSystem` | The name of what it shows for System, which a button or a list item showing System takes, and which `ThemeModeTemplate.Names` gives | System theme |
+| `NameThemeLight` | The name of what it shows for Light | Light theme |
+| `NameThemeDark` | The name of what it shows for Dark | Dark theme |
+| `NameThemeToggleLight` | `ThemeToggleButton`'s name while a click switches to Light | Switch to light theme |
+| `NameThemeToggleDark` | Its name while a click switches to Dark | Switch to dark theme |
+| `TipThemeToggle` | Its tooltip | Switch between light and dark theme |
 
 `TextFatalError`'s two sentences are on two lines. Four keys carry a value as `{0}`, and the package
 puts it in with the current culture: a text without `{0}` shows without the value, so two 📋 in one
 window would share a name, though never an id.
 
 A string is read each time a window is built, so a culture the host changes reaches the next dialog,
-and an open one keeps the words it was built with. The resolver may be called on any thread, the one
-that failed included, since the native fatal dialog's title is read there: it must return at once,
-and never wait on the UI thread. A resolver that throws, or returns null or blank text, or a text
-whose `{0}` cannot be filled, never fails a dialog: that string shows its default, and its first
-failure is logged at Warning.
+and an open one keeps the words it was built with. A control reads its tooltip when it is built and its
+name when the name is asked, and a template reads its words when it builds its content. The resolver
+may be called on any thread, the one that failed included, since the native fatal dialog's title is
+read there: it must return at once, and never wait on the UI thread. A resolver that throws, or returns
+null or blank text, or a text whose `{0}` cannot be filled, never fails a dialog or a control: that
+string shows its default, and its first failure is logged at Warning.
 
-The package's glyphs, ⚠, ⛔, 📋 and ↗, stay outside the words, and a label, title or message a caller
-passes is shown as given. A host's words go into names as given too, symbol and all. The windows lay
-out left to right whatever the language, and the button of macOS's native fatal-error dialog reads
+The package's glyphs, ⚠, ⛔, 📋, ↗, ◐, ☀ and ☾, stay outside the words, and a label, title or message a
+caller passes is shown as given. A host's words go into names as given too, symbol and all. The windows
+lay out left to right whatever the language, and the button of macOS's native fatal-error dialog reads
 "OK", whatever the host's words.
 
 Every key is public and permanent: a string the package stops showing keeps its key, and no key is
 renamed, so a resolver written for one version keeps working with every later one. A key a later
 version adds shows its default until the resolver maps it.
+
+## Controls
+
+The Avalonia package's controls are standard Avalonia controls underneath, built in C#: the host's theme
+for that control styles each one, and a host's style for it reaches it. A control that shows a state
+shows it as a value, through a data template the package puts in the application, so that a button, a
+menu item, a switch or a list shows it the same way. Their words are `DialogStrings` keys, under "Dialog
+strings". A host builds the service a control takes, and nothing more.
+
+| Control | What it does | Its template | Its keys | Its style classes | The host builds |
+|---|---|---|---|---|---|
+| `ThemeToggleButton` | Switches the application between light and dark | `ThemeModeTemplate`, which shows a `ThemeMode` | `NameThemeToggleLight`, `NameThemeToggleDark` and `TipThemeToggle`, and the template's six | `ThemeToggle`, and the template's `ThemeModeGlyph` and `ThemeModeLabel` | An `AvaloniaThemeService` |
+
+### The theme switch
+
+`IThemeService`, in `Bennewitz.Ninja.AppServices.Abstractions`, is the application's theme:
+
+| Member | What it is |
+|---|---|
+| `Mode` | The `ThemeMode` the host asks for: `System`, `Light` or `Dark`. Setting it applies it |
+| `IsDark` | Whether the theme in effect is dark |
+| `Next` | The theme a toggle switches to: `Light` while the theme in effect is dark, and `Dark` otherwise, never `System` |
+| `Toggle()` | Sets `Mode` to `Next`, so a toggle from `System` leaves it |
+
+Its `PropertyChanged` names `Mode` when it is set to another mode, and `IsDark` and `Next` when the theme
+in effect changes, which in `System` is when the operating system's does. A view model takes the
+interface without referencing Avalonia, and a test fakes it. `ThemeModes.All` lists the three modes, in
+that order.
+
+`AvaloniaThemeService`, in `Bennewitz.Ninja.AppServices.Avalonia`, implements it over the application it
+is given. A host builds one for its application, on the UI thread once the framework has initialised,
+with the mode it stored, and stores `Mode` again when `PropertyChanged` names it. A mode is stored by its
+name:
+
+```csharp
+public override void OnFrameworkInitializationCompleted()
+{
+    // settings: the host's own, which keeps the mode by its name
+    ThemeMode stored = Enum.TryParse(settings.Theme, out ThemeMode mode) && ThemeModes.All.Contains(mode)
+        ? mode
+        : ThemeMode.System;
+    AvaloniaThemeService theme = new(this, stored);
+    theme.PropertyChanged += (_, e) =>
+    {
+        if (e.PropertyName == nameof(IThemeService.Mode))
+        {
+            settings.Theme = theme.Mode.ToString();
+        }
+    };
+
+    // ... the main window's view model takes theme as its IThemeService Theme
+    base.OnFrameworkInitializationCompleted();
+}
+```
+
+`System` requests `ThemeVariant.Default`, under which Avalonia follows the operating system itself, and
+`Light` and `Dark` request their own variant; on a platform that reports no colour settings, `System` is
+light. Requested of the application, the theme reaches every window, a dialog shown modal or not
+included, and every popup opened from them, tooltips, flyouts and menus among them, each following a
+change while it is open. A window or a control that requests a theme of its own keeps it, and so does a
+popup opened from inside it. `IsDark` counts a theme variant that inherits Dark as dark.
+
+Each toggle writes `[Theme.Toggle] from=System to=Dark` at Information. A mode that is none of the three
+is refused with `ArgumentOutOfRangeException`, and changes nothing. Disposed, the service stops
+following the application's theme and refuses a mode and a toggle with `ObjectDisposedException`, and
+the theme it requested stays requested. One service owns the request: a host that sets the
+application's `RequestedThemeVariant` itself, or builds a second service on one application, leaves
+`Mode` stale, though setting `Mode` or toggling requests its theme again.
+
+### What each mode shows
+
+`ThemeModeTemplate` shows a `ThemeMode` wherever a control presents one: its glyph, in a `TextBlock` of
+the style class `ThemeModeGlyph`, then its label, in a `TextBlock` of the class `ThemeModeLabel`, side by
+side in a panel named for the mode. A button or a list item showing a mode is named by that name, never
+by its glyph:
+
+| Mode | Glyph | Label, and its key | Name, and its key |
+|---|---|---|---|
+| `System` | ◐ | System, `LabelThemeSystem` | System theme, `NameThemeSystem` |
+| `Light` | ☀ | Light, `LabelThemeLight` | Light theme, `NameThemeLight` |
+| `Dark` | ☾ | Dark, `LabelThemeDark` | Dark theme, `NameThemeDark` |
+
+The service adds a `ThemeModeTemplate` to its application's `DataTemplates` when it is built, unless a
+template there already matches a mode, so a host declares none. The template builds new content for
+each value, so a control follows each change of the mode it shows. It reads its words as it builds that
+content, so a menu or a list built once keeps its words until it is built again.
+`ThemeModeTemplate.Names` converts a mode to its name, for a property that takes a string.
+
+### The button
+
+`ThemeToggleButton` shows the theme a click switches to, and a click switches to it. A host gives it its
+service, and nothing else:
+
+```xml
+<Window xmlns:theme="using:Bennewitz.Ninja.AppServices.AvaloniaUI" ...>
+  <theme:ThemeToggleButton Service="{Binding Theme}" />
+</Window>
+```
+
+Here, as below, `Theme` is the view model's `IThemeService`. The button shows the service's `Next`
+through the first template for a mode that Avalonia finds from it, as any presenter does: ☾ Dark while
+the theme in effect is light, and ☀ Light while it is dark. Under a service of the host's own, which puts
+no template in the application, it takes the template's defaults as its own.
+
+It is named by its action, "Switch to dark theme" or "Switch to light theme", `NameThemeToggleDark` or
+`NameThemeToggleLight`, read when the name is asked, so its name holds the word its label shows. Its
+tooltip is "Switch between light and dark theme", `TipThemeToggle`, read when it is built, and its
+automation id `ThemeToggle`. A name, a label naming it, a tooltip and an automation id the host sets on
+it each win. It listens to its service only while it is in a visual tree, so a button removed from its
+window, or left in one that closed, follows no change and is collected once nothing else holds it.
+Without a service it shows nothing, and a click switches nothing.
+
+### A menu item, a switch and a selector
+
+Any control that presents content shows a mode through the template, so a host builds the rest from the
+template and the service:
+
+```xml
+<Window xmlns:abs="using:Bennewitz.Ninja.AppServices.Abstractions"
+        xmlns:theme="using:Bennewitz.Ninja.AppServices.AvaloniaUI" ...>
+  <StackPanel>
+    <!-- A menu item that switches the theme, as the button does -->
+    <Menu>
+      <MenuItem Header="{Binding Theme.Next}" Command="{Binding Theme.Toggle}"
+                AutomationProperties.Name="{Binding Theme.Next, Converter={x:Static theme:ThemeModeTemplate.Names}}" />
+    </Menu>
+
+    <!-- A switch, on while the theme in effect is dark -->
+    <ToggleSwitch OffContent="{x:Static abs:ThemeMode.Light}" OnContent="{x:Static abs:ThemeMode.Dark}"
+                  IsChecked="{Binding Theme.IsDark, Mode=OneWay}" Command="{Binding Theme.Toggle}"
+                  AutomationProperties.Name="{Binding Source={x:Static abs:ThemeMode.Dark}, Converter={x:Static theme:ThemeModeTemplate.Names}}" />
+
+    <!-- A selector of the three modes -->
+    <ListBox ItemsSource="{x:Static abs:ThemeModes.All}" SelectedItem="{Binding Theme.Mode, Mode=TwoWay}" />
+  </StackPanel>
+</Window>
+```
+
+A menu item takes a name from its header only when the header is a string, and a switch from its
+`Content` alone, never from its on and off content, so each is named through `Names`. A list box's items
+are named by the template: "System theme", "Light theme" and "Dark theme". A closed combo box reports
+its value as the selected mode's English name, which no resolver reaches, so the selector here is a list
+box.
+
+### Styling and replacing the template
+
+The button is a `Button` to Avalonia's styling, its style key: the host's theme for a button styles it,
+and a host's `Button` style reaches it. A host's style selects it alone as `Button.ThemeToggle`, by its
+style class, or by its name: a style naming `ThemeToggleButton`, `:is()` included, selects nothing,
+since a selector reads the style key. A host's style selects the glyph and the label as
+`TextBlock.ThemeModeGlyph` and `TextBlock.ThemeModeLabel`, which reach them past a theme that paints
+what a button presents, as Semi's does:
+
+```xml
+<Application.Styles>
+  <Style Selector="Button.ThemeToggle">
+    <Setter Property="Padding" Value="8,4" />
+  </Style>
+  <Style Selector="TextBlock.ThemeModeGlyph">
+    <Setter Property="FontSize" Value="16" />
+  </Style>
+</Application.Styles>
+```
+
+A host that wants another look declares a data template for `ThemeMode` of its own. Avalonia takes the
+first template that matches, so the host declares it on the application before it builds the service,
+which then adds none of its own, or on a window or a control, where Avalonia finds it before the
+application's. One added to the application after the service is built is never found. A template on
+the application stops the service adding its own even when it matches one mode alone, so a host's
+template should match all three: for a mode it does not match, the button takes the package's
+defaults, and any other control shows the mode's English name. A content template the host gives the
+button, on the instance or through a `Button.ThemeToggle` style, is left alone. A host that shows a
+mode with neither the service nor the button declares the package's template itself:
+
+```xml
+<Application.DataTemplates>
+  <theme:ThemeModeTemplate />
+</Application.DataTemplates>
+```
+
+## Upgrading from 2026.4.1130
+
+- **A theme switch, new.** `Bennewitz.Ninja.AppServices.Abstractions` adds `ThemeMode`, `ThemeModes` and
+  `IThemeService`, and `Bennewitz.Ninja.AppServices.Avalonia` adds `AvaloniaThemeService`,
+  `ThemeModeTemplate` and `ThemeToggleButton`, under "Controls". A host that builds no service sees
+  nothing change.
+- **Nine `DialogStrings` keys, new:** `LabelThemeSystem`, `LabelThemeLight`, `LabelThemeDark`,
+  `NameThemeSystem`, `NameThemeLight`, `NameThemeDark`, `NameThemeToggleLight`, `NameThemeToggleDark` and
+  `TipThemeToggle`, under "Dialog strings". A resolver written for `2026.4.1130` shows their English
+  defaults until it maps them.
+- **Three style classes, new:** `ThemeToggle` on the button, and `ThemeModeGlyph` and `ThemeModeLabel` on
+  the glyph and the label the template shows.
+- **One log line, new:** `[Theme.Toggle] from=… to=…`, at each toggle, under "Log lines".
 
 ## Upgrading from 2026.4.1116
 

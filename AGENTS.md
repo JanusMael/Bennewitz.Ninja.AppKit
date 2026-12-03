@@ -162,16 +162,18 @@ is what nuget.org shows.
 
 ## What AppServices is
 
-Application services for desktop apps — shell launching, environment probing, sharing, dialogs and
-logging — behind contracts a test can fake without referencing a UI toolkit. It ships packages to
-nuget.org, layered so a consumer takes only what it needs: `Bennewitz.Ninja.AppServices.Abstractions`
-(the contracts and the dialog vocabulary, referencing nothing), `Bennewitz.Ninja.AppServices` (default
-implementations that need an operating system but no UI framework), `Bennewitz.Ninja.AppServices.Logging`
-(Serilog sinks) and `Bennewitz.Ninja.AppServices.Avalonia` (Avalonia dialogs, each a window class a
-test builds, with colours for Light and Dark and words a host replaces, `plans/00007` and
-`plans/00008`, pickers, the bridge from Avalonia's logger into Serilog, and the handler for exceptions
-the UI thread lets escape, `plans/00002`, through which a task exception nobody observed is shown
-too, `plans/00003`, and the exit handler with which one fails a smoke run, `plans/00004`). The code
+Application services for desktop apps — shell launching, environment probing, sharing, dialogs, a
+theme switch and logging — behind contracts a test can fake without referencing a UI toolkit. It ships
+packages to nuget.org, layered so a consumer takes only what it needs:
+`Bennewitz.Ninja.AppServices.Abstractions` (the contracts, the theme's among them, and the dialog
+vocabulary, referencing nothing), `Bennewitz.Ninja.AppServices` (default implementations that need an
+operating system but no UI framework), `Bennewitz.Ninja.AppServices.Logging` (Serilog sinks) and
+`Bennewitz.Ninja.AppServices.Avalonia` (Avalonia dialogs, each a window class a test builds, with
+colours for Light and Dark and words a host replaces, `plans/00007` and `plans/00008`, pickers, the
+theme service with the template that shows a mode and the button that switches the theme, the first of
+its common controls, `plans/00006`, the bridge from Avalonia's logger into Serilog, and the handler for
+exceptions the UI thread lets escape, `plans/00002`, through which a task exception nobody observed is
+shown too, `plans/00003`, and the exit handler with which one fails a smoke run, `plans/00004`). The code
 moved here out of OpenForge2k, whose Avalonia applications are the consumers: they reference the
 Avalonia package, which brings its siblings through its project references. A test or a non-UI host
 references `.Abstractions` or `Bennewitz.Ninja.AppServices` alone.

@@ -10,6 +10,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -24,7 +25,7 @@ namespace AppServices.Tests.Theming;
 /// <see cref="ThemeModeTemplate"/> (<c>plans/00006</c>, decision 5, step 3): what each mode shows wherever a
 /// control presents it once <see cref="AvaloniaThemeService"/> has put the template in its application; a
 /// host's own template winning where the host declares it; the style classes a host's style selects; the
-/// names a control showing a mode takes; and a switch and a list box wired to the service.
+/// names a control showing a mode takes; and a menu item, a switch and a list box wired to the service.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -354,6 +355,35 @@ public sealed class ThemeModeTemplateTests
         window.Close();
     }, CancellationToken.None);
 
+    /// <summary>
+    /// A menu item wired to the service as a host's markup wires it shows the theme a click switches to, as
+    /// <see cref="ThemeToggleButton"/> does, and a click runs <see cref="IThemeService.Toggle"/>, its header following
+    /// each toggle. It is named through <see cref="ThemeModeTemplate.Names"/>, since a menu item takes a name from its
+    /// header only when the header is a string.
+    /// </summary>
+    [Fact]
+    public Task A_menu_item_wired_to_the_service_shows_the_theme_a_click_switches_to_and_a_click_toggles() => Session.Dispatch(() =>
+    {
+        using AvaloniaThemeService service = new(SemiApplication(), ThemeMode.Light);
+        MenuItem item = new() { DataContext = service };
+        item.Bind(HeaderedSelectingItemsControl.HeaderProperty, new Binding(nameof(IThemeService.Next)));
+        item.Bind(MenuItem.CommandProperty, new Binding(nameof(IThemeService.Toggle)));
+        item.Bind(AutomationProperties.NameProperty, new Binding(nameof(IThemeService.Next)) { Converter = ThemeModeTemplate.Names });
+        Window window = Show(new Menu { Items = { item } });
+
+        AssertMenuItem(service, item, ThemeMode.Light, Expected("☾", "Dark", "Dark theme"), "Dark theme", "as built");
+
+        // What the menu raises for a click on an item with no submenu, and for Enter on it.
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        AssertMenuItem(service, item, ThemeMode.Dark, Expected("☀", "Light", "Light theme"), "Light theme", "once clicked");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        AssertMenuItem(service, item, ThemeMode.Light, Expected("☾", "Dark", "Dark theme"), "Dark theme", "once clicked again");
+        window.Close();
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
@@ -420,5 +450,15 @@ public sealed class ThemeModeTemplateTests
         Assert.True(isDark == service.IsDark, $"The theme in effect is {(service.IsDark ? "dark" : "light")} {when}.");
         Assert.True(isDark == toggle.IsChecked, $"The switch is {(toggle.IsChecked is true ? "on" : "off")} {when}.");
         Assert.True(Equals(mode, list.SelectedItem), $"The list selects {list.SelectedItem ?? "nothing"} {when}, not {mode}.");
+    }
+
+    private static void AssertMenuItem(
+        AvaloniaThemeService service, MenuItem item, ThemeMode mode, string expected, string name, string when)
+    {
+        Assert.True(mode == service.Mode, $"The service's mode is {service.Mode} {when}, not {mode}.");
+        ContentPresenter? header = item.GetVisualDescendants().OfType<ContentPresenter>().SingleOrDefault(presenter => presenter.Content is ThemeMode);
+        AssertShows(expected, header, $"the menu item's header {when}");
+        string? named = PeerName(item);
+        Assert.True(name == named, $"The menu item is named '{named}' {when}, not '{name}'.");
     }
 }
