@@ -6,9 +6,9 @@ using Serilog.Events;
 namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
 
 /// <summary>
-/// Every string the package's windows and the content its templates build show that no caller passes, each one
-/// a host replaces through <see cref="Resolver"/>: labels, titles, tooltips, names and help text
-/// (<c>plans/00008</c>, and <c>plans/00006</c> for the theme modes). What the host does not replace reads in
+/// Every string the package's windows, its controls and the content its templates build show that no caller
+/// passes, each one a host replaces through <see cref="Resolver"/>: labels, titles, tooltips, names and help text
+/// (<c>plans/00008</c>, and <c>plans/00006</c> for the theme switch). What the host does not replace reads in
 /// English.
 /// </summary>
 /// <remarks>
@@ -26,9 +26,9 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
 /// };
 /// </code>
 /// <para>
-/// A string is read each time a window or a template's content is built, and never kept: a culture the host
-/// changes reaches the next window and the next content built, and what is already shown keeps what it was
-/// built with.
+/// A string is read each time a window, a control or a template's content is built, and a control's name each
+/// time it is asked, and none is kept: a culture the host changes reaches the next window, control and content
+/// built, and the next name asked, and what is already shown keeps what it was built with.
 /// </para>
 /// <para>
 /// Four strings carry a value as <c>{0}</c>: <see cref="TipCopyPath"/>, <see cref="TipOpenLink"/>,
@@ -36,10 +36,10 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
 /// the current culture, and a host's text without <c>{0}</c> shows without it.
 /// </para>
 /// <para>
-/// A host's strings never fail a window. A resolver that throws, or returns null or blank text, or a text
-/// whose <c>{0}</c> cannot be filled, gives that string its default, and the first such failure of each key
-/// is logged at Warning. A key returned unchanged has not been translated: its default shows, and nothing is
-/// logged.
+/// A host's strings never fail a window, a control or a name. A resolver that throws, or returns null or blank
+/// text, or a text whose <c>{0}</c> cannot be filled, gives that string its default, and the first such failure
+/// of each key is logged at Warning. A key returned unchanged has not been translated: its default shows, and
+/// nothing is logged.
 /// </para>
 /// <para>
 /// The glyphs the package shows stay its own, outside the words: ⚠ and ⛔ before a title, the 📋 after a
@@ -237,6 +237,21 @@ public static class DialogStrings
     /// </summary>
     public static string NameThemeSystem => Text(nameof(NameThemeSystem));
 
+    /// <summary>
+    /// The name of <see cref="ThemeToggleButton"/> while it shows Light, the theme a click switches to: "Switch to
+    /// light theme".
+    /// </summary>
+    public static string NameThemeToggleLight => Text(nameof(NameThemeToggleLight));
+
+    /// <summary>
+    /// The name of <see cref="ThemeToggleButton"/> while it shows Dark, the theme a click switches to: "Switch to
+    /// dark theme".
+    /// </summary>
+    public static string NameThemeToggleDark => Text(nameof(NameThemeToggleDark));
+
+    /// <summary>The tooltip of <see cref="ThemeToggleButton"/>: "Switch between light and dark theme".</summary>
+    public static string TipThemeToggle => Text(nameof(TipThemeToggle));
+
     /// <summary><see cref="TipCopyPath"/>, with <paramref name="path"/> put in.</summary>
     internal static string TipCopyPathFor(string path) => Filled(nameof(TipCopyPath), path);
 
@@ -377,6 +392,9 @@ public static class DialogStrings
             nameof(NameThemeLight) => "Light theme",
             nameof(NameThemeDark) => "Dark theme",
             nameof(NameThemeSystem) => "System theme",
+            nameof(NameThemeToggleLight) => "Switch to light theme",
+            nameof(NameThemeToggleDark) => "Switch to dark theme",
+            nameof(TipThemeToggle) => "Switch between light and dark theme",
             var _ => key,
         };
     }

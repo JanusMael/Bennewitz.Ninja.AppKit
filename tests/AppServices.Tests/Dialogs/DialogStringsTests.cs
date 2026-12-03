@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using AppServices.Tests.Logging;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
@@ -21,7 +22,7 @@ using Serilog.Events;
 namespace AppServices.Tests.Dialogs;
 
 /// <summary>
-/// <see cref="DialogStrings"/> (<c>plans/00008</c>, and <c>plans/00006</c> for the theme modes): every string the
+/// <see cref="DialogStrings"/> (<c>plans/00008</c>, and <c>plans/00006</c> for the theme switch): every string the
 /// package gives, in a window and outside one, is the host's once its resolver gives it, and the package's
 /// English until then; and a resolver that fails never fails a window.
 /// </summary>
@@ -36,8 +37,8 @@ namespace AppServices.Tests.Dialogs;
 /// <para>
 /// A string outside a window is held by a test of its own: the pickers' titles, read from the options each
 /// picker opens with, since on the headless platform a window has no picker a test can watch; the fatal
-/// dialogs' titles and message; a confirmation's two labels when its caller passes none; and the labels and
-/// names <see cref="ThemeModeTemplate"/> builds.
+/// dialogs' titles and message; a confirmation's two labels when its caller passes none; the labels and names
+/// <see cref="ThemeModeTemplate"/> builds; and <see cref="ThemeToggleButton"/>'s names and tooltip.
 /// </para>
 /// <para>
 /// The resolver and the logger are static, so each test starts from the defaults and puts both back in
@@ -47,8 +48,8 @@ namespace AppServices.Tests.Dialogs;
 public sealed class DialogStringsTests : IDisposable
 {
     /// <summary>
-    /// <c>plans/00008</c>'s table of strings, and <c>plans/00006</c>'s six for the theme modes: every key, with
-    /// its default.
+    /// <c>plans/00008</c>'s table of strings, and <c>plans/00006</c>'s nine for the theme switch, six for the
+    /// theme modes and three for the toggle: every key, with its default.
     /// </summary>
     private static readonly (string Key, string Default)[] Declared =
     [
@@ -92,6 +93,9 @@ public sealed class DialogStringsTests : IDisposable
         ("NameThemeLight", "Light theme"),
         ("NameThemeDark", "Dark theme"),
         ("NameThemeSystem", "System theme"),
+        ("NameThemeToggleLight", "Switch to light theme"),
+        ("NameThemeToggleDark", "Switch to dark theme"),
+        ("TipThemeToggle", "Switch between light and dark theme"),
     ];
 
     /// <summary>Each theme mode, with the keys of the label and the name its template's content shows.</summary>
@@ -137,7 +141,8 @@ public sealed class DialogStringsTests : IDisposable
     [
         "TitleSelectFolder", "TitleSelectFile", "TitleSaveAs", "LabelConfirm", "LabelCancel", "TextFatalError",
         "TitleFatalError", "TitleFatalErrorNoApp", "TitleNativeFatalError", "LabelThemeLight", "LabelThemeDark",
-        "LabelThemeSystem", "NameThemeLight", "NameThemeDark", "NameThemeSystem",
+        "LabelThemeSystem", "NameThemeLight", "NameThemeDark", "NameThemeSystem", "NameThemeToggleLight",
+        "NameThemeToggleDark", "TipThemeToggle",
     ];
 
     /// <summary>
@@ -474,6 +479,29 @@ public sealed class DialogStringsTests : IDisposable
         }
     }, CancellationToken.None);
 
+    /// <summary>
+    /// <see cref="ThemeToggleButton"/>'s name for each theme a click switches to, and its tooltip, are the host's:
+    /// a name is read each time it is asked, so a change of the host's words reaches a button already built, and
+    /// the tooltip when the button is built, so the change reaches the next button built.
+    /// </summary>
+    [Fact]
+    public Task The_theme_toggle_s_names_and_tooltip_are_the_host_s_a_name_read_when_asked_and_the_tooltip_when_built() =>
+        Session.Dispatch(() =>
+        {
+            using AvaloniaThemeService service = new(Application.Current!, ThemeMode.Light);
+            ThemeToggleButton toDark = new() { Service = service };
+            service.Mode = ThemeMode.Dark;
+            ThemeToggleButton toLight = new() { Service = service };
+
+            DialogStrings.Resolver = Marker;
+            ThemeToggleButton builtAfter = new() { Service = service };
+
+            Assert.Equal(Marked(nameof(DialogStrings.NameThemeToggleDark)), PeerName(toDark));
+            Assert.Equal(Marked(nameof(DialogStrings.NameThemeToggleLight)), PeerName(toLight));
+            Assert.Equal(DefaultOf(nameof(DialogStrings.TipThemeToggle)), ToolTip.GetTip(toDark));
+            Assert.Equal(Marked(nameof(DialogStrings.TipThemeToggle)), ToolTip.GetTip(builtAfter));
+        }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // A host's strings that fail
     // -----------------------------------------------------------------------
@@ -547,6 +575,52 @@ public sealed class DialogStringsTests : IDisposable
             LogEvent[] warnings = Warnings();
             Assert.Equal(
                 ThemeModeKeys.SelectMany(keys => new[] { keys.Label, keys.Name }).Order(StringComparer.Ordinal),
+                warnings.Select(KeyOf).Order(StringComparer.Ordinal));
+            string reason = failure switch
+            {
+                "throws" => "threw",
+                "gives null" => "gaveNull",
+                _ => "gaveBlank",
+            };
+            Assert.All(warnings, warning =>
+            {
+                LogLineForm.Is(warning, LogEventLevel.Warning, PackageLogLines.DialogStrings, warning.Exception);
+                Assert.Equal(reason, LogLineForm.ValueOf(warning, "Reason"));
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Under a resolver that fails, <see cref="ThemeToggleButton"/>'s tooltip and its name for each theme a click
+    /// switches to, each built or asked twice, are their defaults, with one Warning for each of the three keys.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Failures))]
+    public Task A_resolver_that_fails_gives_each_theme_toggle_word_its_default_and_one_Warning_for_its_key(string failure) =>
+        Session.Dispatch(() =>
+        {
+            DialogStrings.Resolver = failure switch
+            {
+                "throws" => key => throw new InvalidOperationException($"no text for {key}"),
+                "gives null" => _ => null!,
+                _ => _ => "  ",
+            };
+            using AvaloniaThemeService service = new(Application.Current!, ThemeMode.Light);
+
+            for (int built = 0; built < 2; built++)
+            {
+                service.Mode = ThemeMode.Light;
+                ThemeToggleButton toDark = new() { Service = service };
+                service.Mode = ThemeMode.Dark;
+                ThemeToggleButton toLight = new() { Service = service };
+
+                Assert.Equal(DefaultOf(nameof(DialogStrings.TipThemeToggle)), ToolTip.GetTip(toDark));
+                Assert.Equal(DefaultOf(nameof(DialogStrings.NameThemeToggleDark)), PeerName(toDark));
+                Assert.Equal(DefaultOf(nameof(DialogStrings.NameThemeToggleLight)), PeerName(toLight));
+            }
+
+            LogEvent[] warnings = Warnings();
+            Assert.Equal(
+                new[] { nameof(DialogStrings.NameThemeToggleDark), nameof(DialogStrings.NameThemeToggleLight), nameof(DialogStrings.TipThemeToggle) },
                 warnings.Select(KeyOf).Order(StringComparer.Ordinal));
             string reason = failure switch
             {
@@ -645,6 +719,17 @@ public sealed class DialogStringsTests : IDisposable
             .. typeof(DialogStrings).GetProperties(BindingFlags.Public | BindingFlags.Static)
                                     .Where(property => property.PropertyType == typeof(string)),
         ];
+    }
+
+    /// <summary>The default <see cref="Declared"/> gives <paramref name="key"/>.</summary>
+    private static string DefaultOf(string key)
+    {
+        return Declared.Single(declared => declared.Key == key).Default;
+    }
+
+    private static string? PeerName(Control control)
+    {
+        return ControlAutomationPeer.CreatePeerForElement(control).GetName();
     }
 
     private static string? Read(string key)

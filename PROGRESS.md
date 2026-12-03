@@ -1083,12 +1083,57 @@ application.**
   warnings as errors, has 0 warnings. Every test of both families ran, 1238, of which 1222 passed and 16
   skipped, the skips those of before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
 
+**`plans/00006` step 4: `ThemeToggleButton`, `TipThemeToggle`, `NameThemeToggleLight` and `NameThemeToggleDark`.**
+- **Measured first, under Semi on the headless platform.** A `Button` subclass whose style key is `Button`
+  takes Semi's button template, a host's `Button` style and, through its class, a host's `Button.ThemeToggle`
+  style; a style naming the subclass, `:is()` included, selects nothing. One that keeps its own style key takes
+  `ContentControl`'s default template alone, and no host's `Button` style. A plain button showing a mode is
+  named `Dark` before its template is applied and `Dark theme` after, which is why decision 6 gives the button
+  a peer of its own. From a button, Avalonia finds a template its window declares before the application's,
+  and the application's from a button with no parent.
+  - *Collection.* A control removed from a shown window, or left in one that closed, can stay alive until the
+    renderer's next tick, so the collection test forces one before each of its three rounds.
+  - *Closing a window* detaches its whole visual tree (`TopLevel.cs`, 714; `PresentationSource.cs`, 59;
+    `Visual.cs`, 820 to 831), and the listening test sees a button left in a closed window stop listening, as a
+    removed one does.
+  - *Moving a control.* A control moved at once between two shown windows, a plain text block among them,
+    throws in the layout pass of the window it left, that it is on the wrong layout manager; with the jobs run
+    between the two steps nothing throws. The tests move a button in two steps, and step 8 tells XamlQuality.
+- **The button**, in `.Avalonia`: `ThemeToggleButton`, a sealed `Button` whose style key is `Button`, with the
+  style class `ThemeToggle` and the automation id `ThemeToggle`, the public constants `StyleClass` and
+  `AutomationId`. Its `Service` is an Avalonia property. It shows the service's `Next` as its content, through
+  the first template for a mode in reach, and takes `ThemeModeTemplate`'s defaults as its own content template
+  only while attached with none in reach. A click runs `Toggle`. It listens to the service's `PropertyChanged`
+  only while attached to a visual tree. Its own peer names it by the theme it shows, read when the name is
+  asked, unless the host names it. Its tooltip is read when it is built, and a host's tooltip and id on the
+  instance win. What it does beyond the plan is under Drift.
+- **The keys**, in `DialogStrings`: `NameThemeToggleLight` and `NameThemeToggleDark`, "Switch to light theme"
+  and "Switch to dark theme", and `TipThemeToggle`, "Switch between light and dark theme". The class's doc
+  speaks of its controls beside its windows.
+- **The tests**: `ThemeToggleButtonTests`, 11 methods under Semi: the plan's six points and the drift's.
+  `HostThemeService`, a service of the host's own in the tests, puts no template in the application and counts
+  its listeners. The collection test asserts its two controls first: a button never attached is collected,
+  and a control the service holds is not. `DialogStringsTests` gains the three keys in its tables and two tests
+  of their own, 4 cases.
+- **Seen red.** 31 planted breaks, one at a time, each turned red the tests aimed at it: every one of the 11 new
+  test methods and both new strings tests at least once; restored, the tree was green. They include the button
+  keeping its own style key or losing its class; showing `Mode`, or following no change of `Next`; never taking
+  the template's defaults, taking them whatever is in reach, never giving them up, or looking only when attached;
+  replacing the host's content template, or taking it away; a click that does not toggle, or throws without a
+  service; a stock button's name, the two names swapped, a name kept from its first asking, read past the
+  resolver or from `Next` again; the host's name or label ignored; no tooltip or id, or both set again over the
+  host's; listening once detached, to a service set while detached, or to the old service once another is set;
+  and nothing new shown when attached again.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0
+  warnings. Every test of both families ran, 1253, of which 1237 passed and 16 skipped, the skips those of
+  before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
-   and put to the maintainer through a step back. Its steps 2 and 3 are above. Step 4 is next:
-   `ThemeToggleButton`, `TipThemeToggle`, `NameThemeToggleLight` and `NameThemeToggleDark`. His choices of
-   2026-12-02 are recorded in it:
+   and put to the maintainer through a step back. Its steps 2 to 4 are above. Step 5 is next: the three
+   sweeps of decision 9, and the root `AGENTS.md`'s section on common controls with `src/AGENTS.md`'s guards
+   (decision 8). His choices of 2026-12-02 are recorded in it:
    - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
    - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
      action, "Switch to dark theme";
@@ -1277,7 +1322,21 @@ application.**
   - the template matches the three modes alone, so any other value finds no template in it, and `Names` gives
     a mode that is none of the three its own text, held by a test of its own;
   - a refused mode adds no template, as it requests no theme, held by a line of the refused-mode test.
-- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what steps 2 and 3 add changed with them**, ahead of
+- **What the button does beyond the plan.** Step 4 settled six things the plan left open, each in the doc
+  comments:
+  - it reads its service's `Next` when it is given the service, attached or not, so a button not yet shown has
+    its content and its name, and it listens only once attached, held by the listening test;
+  - its peer names it by the mode its content shows rather than by reading `Next` again, so its name and its
+    label never disagree; while it is attached the two are one, and detached its name keeps the theme it
+    shows, held by a line of the listening test;
+  - it looks for a template again each time what it shows changes, as well as each time it is attached, so a
+    host's template for one mode alone shows that mode and the defaults the other, held by a test of its own;
+  - a content template the host sets on it is left alone, as a host's name, tooltip and id are, held by a test
+    of its own;
+  - a label the host names it by wins as a name does, as Avalonia names any control, held by a line of the
+    test of the host's name;
+  - without a service it shows nothing, and a click throws nothing, held by a test of its own.
+- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what steps 2 to 4 add changed with them**, ahead of
   step 6, which does the rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder
   and the strings' tests, and the rules for Avalonia's private APIs and for the overlay option.
 
