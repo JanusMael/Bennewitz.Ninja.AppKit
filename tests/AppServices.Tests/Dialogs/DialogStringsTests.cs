@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -28,11 +29,13 @@ namespace AppServices.Tests.Dialogs;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The walk builds every window in <see cref="DialogWindows"/> with a resolver that marks every key, presses
-/// each 📋, and reads every title, name, help text, tooltip, label and placeholder in it. Once the markers,
-/// the strings the table passes and the package's glyphs are taken out, nothing may be left: what is left is
-/// English a host cannot replace. Each window's keys are pinned in <see cref="KeysShown"/>, as its ids are in
-/// the table of windows.
+/// The walk builds every window in <see cref="DialogWindows"/>, and every control in <see cref="CommonControls"/>
+/// alone in a window of its own, with a resolver that marks every key, presses each 📋, and reads every title,
+/// name, help text, tooltip, label and placeholder in it. Once the markers, the strings the table passes and the
+/// package's glyphs are taken out, nothing may be left: what is left is English a host cannot replace. The
+/// content each template in <see cref="CommonTemplates"/> builds for each of its sample values is read the same
+/// way, by the maintainer's choice of 2026-12-03. Each row's keys are pinned in <see cref="KeysShown"/>, as its
+/// ids are in its table.
 /// </para>
 /// <para>
 /// A string outside a window is held by a test of its own: the pickers' titles, read from the options each
@@ -115,7 +118,11 @@ public sealed class DialogStringsTests : IDisposable
         nameof(DialogStrings.TitleNativeFatalError),
     ];
 
-    /// <summary>The keys each window in the table shows, once each 📋 in it has been pressed.</summary>
+    /// <summary>
+    /// The keys each row of the tables of windows, controls and templates shows: a window's once each 📋 in it has
+    /// been pressed, a control's alone in a window, and a template's in its content for every one of its sample
+    /// values.
+    /// </summary>
     private static readonly Dictionary<string, string[]> KeysShown = new()
     {
         [nameof(AlertDialog)] = ["LabelOk", "TipOk", "TipSelectText"],
@@ -134,6 +141,10 @@ public sealed class DialogStringsTests : IDisposable
         [nameof(NonFatalNoticeDialog)] =
             ["NameNoticeDetails", "HelpNoticeDetails", "LabelCopyToClipboard", "HelpCopyNotice", "LabelClose",
              "TipCloseWindow"],
+        [nameof(ThemeToggleButton)] = ["NameThemeToggleDark", "TipThemeToggle", "NameThemeDark", "LabelThemeDark"],
+        [nameof(ThemeModeTemplate)] =
+            ["LabelThemeSystem", "LabelThemeLight", "LabelThemeDark", "NameThemeSystem", "NameThemeLight",
+             "NameThemeDark"],
     };
 
     /// <summary>The keys read outside a window, each held by a test of its own below.</summary>
@@ -198,7 +209,9 @@ public sealed class DialogStringsTests : IDisposable
         Log.Logger = new LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(_log).CreateLogger();
     }
 
-    public static TheoryData<string> Windows => new(DialogWindows.All.Select(entry => entry.Type.Name));
+    public static TheoryData<string> WindowsAndControls => new(CommonControls.WalkedRows);
+
+    public static TheoryData<string> Templates => new(CommonTemplates.All.Select(entry => entry.Type.Name));
 
     public static TheoryData<string> PickerNames => new(Pickers.Keys);
 
@@ -281,15 +294,15 @@ public sealed class DialogStringsTests : IDisposable
     }
 
     [Fact]
-    public void Every_window_in_the_table_of_windows_has_its_strings_listed()
+    public void Every_row_of_the_tables_of_windows_controls_and_templates_has_its_strings_listed()
     {
         Assert.Equal(
-            DialogWindows.All.Select(entry => entry.Type.Name).Order(StringComparer.Ordinal),
+            CommonControls.WalkedRows.Concat(CommonTemplates.All.Select(entry => entry.Type.Name)).Order(StringComparer.Ordinal),
             KeysShown.Keys.Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void Every_key_is_shown_in_a_window_of_the_table_or_held_by_a_test_of_its_own()
+    public void Every_key_is_shown_in_a_row_of_the_tables_or_held_by_a_test_of_its_own()
     {
         Assert.Equal(
             StringProperties().Select(property => property.Name).Order(StringComparer.Ordinal),
@@ -301,11 +314,11 @@ public sealed class DialogStringsTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Theory]
-    [MemberData(nameof(Windows))]
+    [MemberData(nameof(WindowsAndControls))]
     public Task Every_string_the_package_gives_in_a_window_is_the_host_s(string window) => Session.Dispatch(() =>
     {
         DialogStrings.Resolver = Marker;
-        Window dialog = DialogWindows.Named(window).Build();
+        Window dialog = CommonControls.Walked(window).Window;
         dialog.Show();
         Dispatcher.UIThread.RunJobs();
 
@@ -334,6 +347,46 @@ public sealed class DialogStringsTests : IDisposable
             + string.Join("\n  ", english));
         Assert.Equal(KeysShown[window].Order(StringComparer.Ordinal), shown.Order(StringComparer.Ordinal));
     }, CancellationToken.None);
+
+    /// <summary>
+    /// The content each template in <see cref="CommonTemplates"/> builds for each of its sample values, under a
+    /// resolver that marks every key, shows no word but the host's, its glyphs outside them, so a template the
+    /// package adds is walked for its words the day it is added (the maintainer's choice of 2026-12-03, beyond
+    /// <c>plans/00006</c>'s decision 9).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public Task Every_string_a_template_shows_for_each_of_its_sample_values_is_the_host_s(string template) =>
+        Session.Dispatch(() =>
+        {
+            DialogStrings.Resolver = Marker;
+            CommonTemplates.Entry entry = CommonTemplates.Named(template);
+            IDataTemplate built = entry.Build();
+            List<string> english = [];
+            HashSet<string> shown = new(StringComparer.Ordinal);
+
+            foreach (object sample in entry.Samples)
+            {
+                Control content = built.Build(sample)
+                                  ?? throw new InvalidOperationException($"{template} builds nothing for {sample}.");
+                foreach (Control control in content.GetSelfAndLogicalDescendants().OfType<Control>())
+                {
+                    foreach ((string where, string text) in StringsOf(control))
+                    {
+                        shown.UnionWith(MarkedKeys(text));
+                        if (Unmarked(text) is { Length: > 0 } left)
+                        {
+                            english.Add($"{sample}, {where}: \"{text}\" leaves \"{left}\"");
+                        }
+                    }
+                }
+            }
+
+            Assert.True(english.Count == 0,
+                $"{template} shows words that are not the host's, so no host can replace them:\n  "
+                + string.Join("\n  ", english));
+            Assert.Equal(KeysShown[template].Order(StringComparer.Ordinal), shown.Order(StringComparer.Ordinal));
+        }, CancellationToken.None);
 
     [Fact]
     public Task A_change_of_the_host_s_words_reaches_the_next_window_and_an_open_one_keeps_its_own() =>
@@ -746,31 +799,43 @@ public sealed class DialogStringsTests : IDisposable
         yield return ("the window's title", window.Title ?? string.Empty);
         foreach (Control control in window.GetLogicalDescendants().OfType<Control>())
         {
-            string id = AutomationProperties.GetAutomationId(control) ?? control.GetType().Name;
-            if (ControlAutomationPeer.CreatePeerForElement(control).GetName() is { Length: > 0 } name)
+            foreach ((string Where, string Text) found in StringsOf(control))
             {
-                yield return ($"{id}'s name", name);
+                yield return found;
             }
+        }
+    }
 
-            if (AutomationProperties.GetHelpText(control) is { Length: > 0 } help)
-            {
-                yield return ($"{id}'s help text", help);
-            }
+    /// <summary>
+    /// The name, help text, tooltip, label and placeholder of <paramref name="control"/>, each with where it was
+    /// read.
+    /// </summary>
+    private static IEnumerable<(string Where, string Text)> StringsOf(Control control)
+    {
+        string id = AutomationProperties.GetAutomationId(control) ?? control.GetType().Name;
+        if (ControlAutomationPeer.CreatePeerForElement(control).GetName() is { Length: > 0 } name)
+        {
+            yield return ($"{id}'s name", name);
+        }
 
-            if (ToolTip.GetTip(control) is string tip)
-            {
-                yield return ($"{id}'s tooltip", tip);
-            }
+        if (AutomationProperties.GetHelpText(control) is { Length: > 0 } help)
+        {
+            yield return ($"{id}'s help text", help);
+        }
 
-            if (control is ContentControl { Content: string label })
-            {
-                yield return ($"{id}'s label", label);
-            }
+        if (ToolTip.GetTip(control) is string tip)
+        {
+            yield return ($"{id}'s tooltip", tip);
+        }
 
-            if (control is TextBox { PlaceholderText: { Length: > 0 } placeholder })
-            {
-                yield return ($"{id}'s placeholder", placeholder);
-            }
+        if (control is ContentControl { Content: string label })
+        {
+            yield return ($"{id}'s label", label);
+        }
+
+        if (control is TextBox { PlaceholderText: { Length: > 0 } placeholder })
+        {
+            yield return ($"{id}'s placeholder", placeholder);
         }
     }
 
