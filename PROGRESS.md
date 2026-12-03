@@ -1186,13 +1186,47 @@ application.**
   Every test of both families ran, 1264, of which 1248 passed and 16 skipped, the skips those of before.
   `repo-conventions check` conforms, and the docs check finds every test the changed rows cite.
 
+**`plans/00006` step 6: the controls in `docs/appservices.md`, and what each package ships.** Documents, and one
+test.
+- **`docs/appservices.md`**, the packages' nuget.org page, gains "Controls": a table of the package's controls, each
+  with what it does, its template, its keys, its style classes and the service the host builds, today
+  `ThemeToggleButton`; then the theme switch for hosts: the contract and the service, built once with the stored
+  mode and `Mode` stored again at each change; what each mode shows; the button; a menu item, a switch and a
+  selector, in markup that binds each as a test binds it; styling; and replacing the template, a host's template on
+  the application for one mode stopping the package's for all three while the button takes the package's defaults
+  for a mode it does not match. The Limits a host meets are said where they bear. "Dialog strings" gains the nine
+  keys, and says that a control reads its tooltip when it is built and its name when asked, and a template its words
+  when it builds its content; "Log lines" gains `[Theme.Toggle]`; the package table names the theme; and "Upgrading
+  from 2026.4.1130" names the six types, the nine keys, the three style classes and the line.
+- **What each package ships.** The root `AGENTS.md`'s "What AppServices is" names the theme's contract in
+  `.Abstractions` and the service, its template and its button in `.Avalonia`, and the root `README.md`'s row names a
+  theme switch. `src/AGENTS.md`'s table named the types with steps 2 to 4.
+- **A menu item wired to the service.**
+  `ThemeModeTemplateTests.A_menu_item_wired_to_the_service_shows_the_theme_a_click_switches_to_and_a_click_toggles`
+  wires a menu item as the docs show it: its header bound to `Next`, its command to `Toggle`, and its name through
+  `Names` (Drift). Each of five breaks planted alone turned it red: `Names` giving Dark's label, `Toggle` leaving the
+  mode, the service adding no template, and the test's header bound to `Mode` or its name bound without `Names`;
+  restored, its class was green, 19 tests.
+- **The markup, run.** A scratch Avalonia app outside the repository held the docs' markup and the service's code as
+  written, with compiled bindings on. Built against the five packages packed from this tree, it built with no
+  warning, and run on the headless platform under Semi, 48 checks passed: what the button, the menu item, the switch
+  and the list box show and are named, as built from a stored Light and after each of the four set the mode; the
+  host's settings following each change; and the two styles reaching the button and the glyph.
+- **Package validation** against `2026.4.1130`, each of the five packages packed with `EnablePackageValidation`: no
+  breaking change. A control that made `LogRedaction.IsSensitive`, public in `2026.4.1130`, internal failed the pack
+  with `CP0002`, so the baseline is compared.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1265, of which 1249 passed and 16 skipped, the skips those of before.
+  `repo-conventions check` conforms. The docs check holds every line "Log lines" quotes, `[Theme.Toggle]`'s among
+  them, to a template the packages write at the level its table gives, and finds every table and fence of the
+  changed files whole; no changed row cites a test.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
-   and put to the maintainer through a step back. Its steps 2 to 5 are above. Step 6 is next:
-   `docs/appservices.md`, with a section on controls for hosts and an upgrading note, the `AGENTS.md` rows that
-   list what each package ships, and package validation against `2026.4.1130`. His choices of 2026-12-02 are
-   recorded in it:
+   and put to the maintainer through a step back. Its steps 2 to 6 are above. Step 7, the AppServices release
+   that carries it, waits for the maintainer's word, and step 8 then tells DiffView and the XamlQuality session,
+   each in a text he approves. His choices of 2026-12-02 are recorded in it:
    - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
    - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
      action, "Switch to dark theme";
@@ -1427,6 +1461,11 @@ application.**
   template the package adds is walked for its words the day it is added, as its root's name is. Held by
   `DialogStringsTests.Every_string_a_template_shows_for_each_of_its_sample_values_is_the_host_s`, red with a word
   the resolver does not give planted in `ThemeModeTemplate`'s label.
+- **A test of step 6 wires a menu item to the service.** The plan's Scope has `docs/appservices.md` show a
+  menu item built and wired as a test of step 3 or 4 builds and wires it, and step 3's tests built a menu item
+  showing a mode but wired none to the service. So step 6 adds
+  `ThemeModeTemplateTests.A_menu_item_wired_to_the_service_shows_the_theme_a_click_switches_to_and_a_click_toggles`,
+  which wires one as the docs show it, red with each of five breaks planted alone.
 
 ## Drift from `plans/00007`
 
