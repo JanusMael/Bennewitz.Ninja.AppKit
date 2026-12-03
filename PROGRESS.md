@@ -1110,7 +1110,8 @@ application.**
 - **The keys**, in `DialogStrings`: `NameThemeToggleLight` and `NameThemeToggleDark`, "Switch to light theme"
   and "Switch to dark theme", and `TipThemeToggle`, "Switch between light and dark theme". The class's doc
   speaks of its controls beside its windows.
-- **The tests**: `ThemeToggleButtonTests`, 11 methods under Semi: the plan's six points and the drift's.
+- **The tests**: `ThemeToggleButtonTests`, 12 methods under Semi, one of them added after the judge: the plan's
+  six points and the drift's.
   `HostThemeService`, a service of the host's own in the tests, puts no template in the application and counts
   its listeners. The collection test asserts its two controls first: a button never attached is collected,
   and a control the service holds is not. `DialogStringsTests` gains the three keys in its tables and two tests
@@ -1124,9 +1125,23 @@ application.**
   resolver or from `Next` again; the host's name or label ignored; no tooltip or id, or both set again over the
   host's; listening once detached, to a service set while detached, or to the old service once another is set;
   and nothing new shown when attached again.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0
-  warnings. Every test of both families ran, 1253, of which 1237 passed and 16 skipped, the skips those of
-  before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check and the
+  measurements it re-ran, and found every claim held, with caveats. Three of its 33 planted breaks survived:
+  - the button left marked attached once detached, which let it listen to a service given it then;
+  - the template's defaults taken while detached, which let them beat a content template a host's
+    `Button.ThemeToggle` style sets;
+  - a change raised for every property at once ignored, which nothing claimed.
+
+  The listening test now gives a button left in a closed window a service and finds it unheard, and asserts
+  that a button not yet shown takes no template. The content-template test adds a template a host's style
+  sets. A test of its own raises one change for every property, under no name and under an empty one, which
+  the doc comments now claim. Each survivor then turned its own test red and no other, as did the empty name
+  alone. At its word the class's doc says that the button reads its service when given one, and a test's
+  summary is reflowed.
+- **Verified on Windows**, after the judge's fixes. The solution's Release build, not incremental, with
+  warnings as errors, has 0 warnings. Every test of both families ran, 1254, of which 1238 passed and 16
+  skipped, the skips those of before. `repo-conventions check` conforms, and the docs check finds every class
+  the changed rows cite.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -1336,7 +1351,7 @@ application.**
   - the template matches the three modes alone, so any other value finds no template in it, and `Names` gives
     a mode that is none of the three its own text, held by a test of its own;
   - a refused mode adds no template, as it requests no theme, held by a line of the refused-mode test.
-- **What the button does beyond the plan.** Step 4 settled six things the plan left open, each in the doc
+- **What the button does beyond the plan.** Step 4 settled seven things the plan left open, each in the doc
   comments:
   - it reads its service's `Next` when it is given the service, attached or not, so a button not yet shown has
     its content and its name, and it listens only once attached, held by the listening test;
@@ -1345,8 +1360,10 @@ application.**
     shows, held by a line of the listening test;
   - it looks for a template again each time what it shows changes, as well as each time it is attached, so a
     host's template for one mode alone shows that mode and the defaults the other, held by a test of its own;
-  - a content template the host sets on it is left alone, as a host's name, tooltip and id are, held by a test
-    of its own;
+  - a content template the host gives it, on the instance or through a style, is left alone, as a host's name,
+    tooltip and id are, held by a test of its own;
+  - it follows a change its service raises for every property at once, under no name or an empty one, as
+    `INotifyPropertyChanged` allows, held by a test of its own;
   - a label the host names it by wins as a name does, as Avalonia names any control, held by a line of the
     test of the host's name;
   - without a service it shows nothing, and a click throws nothing, held by a test of its own.

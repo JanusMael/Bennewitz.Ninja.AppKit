@@ -202,19 +202,28 @@ public sealed class ThemeToggleButtonTests
         }, CancellationToken.None);
 
     /// <summary>
-    /// A content template the host sets on the button is the one it shows, and the button neither replaces it nor
-    /// takes it away, whether no other template is in reach or its window declares one.
+    /// A content template the host gives the button, on the instance or through a style for
+    /// <c>Button.ThemeToggle</c>, is the one it shows, and the button neither replaces it nor takes it away, whether
+    /// no other template is in reach or its window declares one; given its service before it is shown, it takes no
+    /// template of its own that would beat the style's.
     /// </summary>
     [Fact]
-    public Task A_content_template_the_host_sets_on_it_is_left_alone() => Session.Dispatch(() =>
+    public Task A_content_template_the_host_gives_it_on_the_instance_or_through_a_style_is_left_alone() => Session.Dispatch(() =>
     {
-        SemiApplication();
+        Application application = SemiApplication();
+        FuncDataTemplate<ThemeMode> styled = new((mode, _) => new TextBlock { Text = $"its style's {mode}" });
+        application.Styles.Add(new Style(selector => selector.OfType<Button>().Class(ThemeToggleButton.StyleClass))
+        {
+            Setters = { new Setter(ContentControl.ContentTemplateProperty, styled) },
+        });
         HostThemeService service = new(ThemeMode.Light);
         FuncDataTemplate<ThemeMode> own = new((mode, _) => new TextBlock { Text = $"its own {mode}" });
         ThemeToggleButton alone = new() { Service = service, ContentTemplate = own };
         Window plain = Show(alone);
         ThemeToggleButton beside = new() { Service = service, ContentTemplate = own };
         Window declaring = ShowWith(new FuncDataTemplate<ThemeMode>((mode, _) => new TextBlock { Text = $"window's {mode}" }), beside);
+        ThemeToggleButton byStyle = new() { Service = service };
+        Window styledWindow = Show(byStyle);
 
         foreach (string next in new[] { "Dark", "Light" })
         {
@@ -222,12 +231,39 @@ public sealed class ThemeToggleButtonTests
             Assert.Equal($"its own {next}", HostText(alone));
             Assert.Same(own, beside.ContentTemplate);
             Assert.Equal($"its own {next}", HostText(beside));
+            Assert.Same(styled, byStyle.ContentTemplate);
+            Assert.Equal($"its style's {next}", HostText(byStyle));
             service.Toggle();
             Dispatcher.UIThread.RunJobs();
         }
 
         plain.Close();
         declaring.Close();
+        styledWindow.Close();
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// It follows a change its service raises for every property at once, under no name or an empty one, as
+    /// <see cref="INotifyPropertyChanged"/> allows.
+    /// </summary>
+    [Fact]
+    public Task It_follows_a_change_its_service_raises_for_every_property_at_once() => Session.Dispatch(() =>
+    {
+        SemiApplication();
+        HostThemeService service = new(ThemeMode.Light);
+        ThemeToggleButton toggle = new() { Service = service };
+        Window window = Show(toggle);
+
+        service.ChangeQuietly(ThemeMode.Dark);
+        service.RaiseForEveryProperty(null);
+        Dispatcher.UIThread.RunJobs();
+        AssertShows(ShowsLight, toggle, "after a change raised under no name");
+
+        service.ChangeQuietly(ThemeMode.Light);
+        service.RaiseForEveryProperty(string.Empty);
+        Dispatcher.UIThread.RunJobs();
+        AssertShows(ShowsDark, toggle, "after a change raised under an empty name");
+        window.Close();
     }, CancellationToken.None);
 
     /// <summary>
@@ -366,11 +402,11 @@ public sealed class ThemeToggleButtonTests
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// It listens to its service only while attached: built, it shows the service's Next and does not listen;
-    /// removed from its window, it no longer listens and follows no change, its name still saying the theme it
-    /// shows; attached again, it listens and shows
-    /// the service's Next as it is then; a service set while it is attached takes the place of the one it listened
-    /// to; and left in a window that closed, it no longer listens.
+    /// It listens to its service only while attached: built, it shows the service's Next, takes no template and
+    /// does not listen; removed from its window, it no longer listens and follows no change, its name still saying
+    /// the theme it shows; attached again, it listens and shows the service's Next as it is then; a service set
+    /// while it is attached takes the place of the one it listened to; and left in a window that closed, it no
+    /// longer listens, not even to a service it is given then.
     /// </summary>
     [Fact]
     public Task It_listens_to_its_service_only_while_attached_and_follows_no_change_while_detached() => Session.Dispatch(() =>
@@ -379,6 +415,7 @@ public sealed class ThemeToggleButtonTests
         HostThemeService service = new(ThemeMode.Light);
         ThemeToggleButton toggle = new() { Service = service };
         Assert.Equal(ThemeMode.Dark, toggle.Content);
+        Assert.Null(toggle.ContentTemplate);
         Assert.Equal(0, service.Listeners);
 
         Window window = Show(toggle);
@@ -412,6 +449,10 @@ public sealed class ThemeToggleButtonTests
         Assert.Equal(0, other.Listeners);
         other.Toggle();
         Assert.Equal(ThemeMode.Light, toggle.Content);
+
+        toggle.Service = service;
+        Assert.Equal(0, service.Listeners);
+        Assert.Equal(0, other.Listeners);
     }, CancellationToken.None);
 
     /// <summary>
@@ -631,6 +672,12 @@ public sealed class ThemeToggleButtonTests
         public ThemeMode Next => IsDark ? ThemeMode.Light : ThemeMode.Dark;
 
         public void Toggle() => Mode = Next;
+
+        /// <summary>Changes the mode and raises nothing, as a service that raises once for every property does first.</summary>
+        public void ChangeQuietly(ThemeMode mode) => _mode = mode;
+
+        /// <summary>Raises one change for every property at once, under <paramref name="name"/>: none, or an empty one.</summary>
+        public void RaiseForEveryProperty(string? name) => _changed?.Invoke(this, new PropertyChangedEventArgs(name));
 
         private void Raise(string property) => _changed?.Invoke(this, new PropertyChangedEventArgs(property));
     }

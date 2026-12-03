@@ -27,7 +27,8 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI;
 /// application, or one a host declares on a window or on the application. Only while it is attached and finds
 /// none, as under a service of the host's own, does it take <see cref="ThemeModeTemplate"/>'s defaults as its
 /// own content template, looking again each time it is attached and each time what it shows changes. A content
-/// template the host sets on it is left alone. A click runs <see cref="IThemeService.Toggle"/>.
+/// template the host gives it, on the instance or through a style, is left alone. A click runs
+/// <see cref="IThemeService.Toggle"/>.
 /// </para>
 /// <para>
 /// Its automation peer names it by the theme it shows, the theme a click switches to:
@@ -38,10 +39,13 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI;
 /// tooltip and an automation id the host sets on it each win.
 /// </para>
 /// <para>
-/// It listens to its service only while it is attached to a visual tree. Removed from its window, or left in one
-/// that closed, it follows no change of the service, which outlives it, and nothing of the service holds it;
-/// attached again, it shows the service's <see cref="IThemeService.Next"/> as it is then. Without a service it
-/// shows nothing, and a click switches nothing.
+/// It reads its service's <see cref="IThemeService.Next"/> when it is given the service, attached or not, so it
+/// has its content and its name before it is shown. It listens to the service only while it is attached to a
+/// visual tree, following each change the service raises for <see cref="IThemeService.Next"/>, or for every
+/// property at once, as <see cref="INotifyPropertyChanged"/> allows. Removed from its window, or left in one that
+/// closed, it follows no change of the service, which outlives it, and nothing of the service holds it; attached
+/// again, it shows the service's <see cref="IThemeService.Next"/> as it is then. Without a service it shows
+/// nothing, and a click switches nothing.
 /// </para>
 /// <para>
 /// ⚠ It belongs to the UI thread, as the application does, and its service raises its changes there.
