@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -27,7 +29,9 @@ namespace AppServices.Tests.Dialogs;
 /// table fails. Each control in <see cref="CommonControls"/> is walked the same way, alone in a window of its
 /// own, and each template in <see cref="CommonTemplates"/> builds content for each of its sample values, whose
 /// root is read. A control or a template class the package declares that is missing from its table fails, and
-/// so does a control built as another class or without its style class.
+/// so does a control built as another class, without its style class, with a style key other than that of the
+/// standard control it derives from, or with a template or a theme of its own, and a template that gives content
+/// it built before.
 /// </para>
 /// <para>
 /// The walk covers the logical tree of the UNSHOWN window, plus any <see cref="ContextMenu"/> hung off a
@@ -132,6 +136,35 @@ public sealed class DialogAccessibilityTests
         }, CancellationToken.None);
 
     /// <summary>
+    /// Each row of the table of controls is styled as the standard Avalonia control it derives from: its style key is
+    /// the nearest of its base types that the package does not declare, an Avalonia control, so the host's theme for
+    /// that control styles it and a host's style for it reaches it; and it sets no control template and no control
+    /// theme of its own (<c>plans/00006</c>, decision 7).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Controls))]
+    public Task Each_control_in_the_table_takes_the_style_key_of_the_standard_control_it_derives_from_and_sets_no_template_of_its_own(
+        string control) =>
+        Session.Dispatch(() =>
+        {
+            CommonControls.Entry entry = CommonControls.Named(control);
+            Control built = entry.Build();
+            Type standard = entry.Type;
+            while (standard.Assembly == entry.Type.Assembly && standard.BaseType is { } baseType)
+            {
+                standard = baseType;
+            }
+
+            Assert.True(standard.Namespace?.StartsWith("Avalonia.", StringComparison.Ordinal) is true,
+                $"{control} derives from {standard.FullName}, which is no standard Avalonia control.");
+            Assert.True(built.StyleKey == standard,
+                $"{control}'s style key is {built.StyleKey.FullName}, not {standard.FullName}, the standard control it "
+                + "derives from: its StyleKeyOverride returns that control's type, so that the host's theme for it styles it.");
+            Assert.False(built.IsSet(TemplatedControl.TemplateProperty), $"{control} sets a control template of its own.");
+            Assert.False(built.IsSet(StyledElement.ThemeProperty), $"{control} sets a control theme of its own.");
+        }, CancellationToken.None);
+
+    /// <summary>
     /// Every data template class the Avalonia package declares is in the table of templates, so that the content
     /// it builds is walked (<c>plans/00006</c>, decision 9).
     /// </summary>
@@ -193,6 +226,38 @@ public sealed class DialogAccessibilityTests
                 + "named for what it shows, with no symbol, since a button or a list item showing the value is named "
                 + "by it.\n\n" + string.Join('\n', failures)
                 + "\n\nFix: AutomationProperties.SetName on the content's root, from DialogStrings.");
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Each template in the table of templates builds new content each time it is asked, for each of its sample
+    /// values, and recycles none, so that content shown follows each change of the value it shows
+    /// (<c>plans/00006</c>, decisions 5 and 7).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public Task Each_template_builds_new_content_each_time_it_is_asked_and_recycles_none(string template) =>
+        Session.Dispatch(() =>
+        {
+            CommonTemplates.Entry entry = CommonTemplates.Named(template);
+            IDataTemplate built = entry.Build();
+            Control? previous = null;
+
+            Assert.NotEmpty(entry.Samples);
+            foreach (object sample in entry.Samples)
+            {
+                Control? first = built.Build(sample);
+                Control? second = built.Build(sample);
+                Assert.True(first is not null, $"{template} builds nothing for {sample}.");
+                Assert.False(ReferenceEquals(first, second), $"{template} gives {sample} the content it built for it before.");
+                Assert.False(ReferenceEquals(first, previous), $"{template} gives {sample} the content it built for another value.");
+                if (built is IRecyclingDataTemplate recycling && previous is not null)
+                {
+                    Assert.False(ReferenceEquals(previous, recycling.Build(sample, previous)),
+                        $"{template} recycles the content it built for another value when it is handed {sample}.");
+                }
+
+                previous = first;
+            }
         }, CancellationToken.None);
 
     [Theory]

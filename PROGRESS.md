@@ -1182,6 +1182,29 @@ application.**
     a blank tooltip, with a symbol in its name, and with a tooltip the resolver does not give;
   - the table of templates: a template class missing from it, a root with no name, a root named with a symbol, a word
     the resolver does not give, and a sample value the template does not match.
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check and the theme sweep's
+  measurement, found all 18 planted breaks red and every cited test present, and found every claim held, with
+  caveats. #69 had merged before it reported, so what it found is held with step 6, in a commit of its own:
+  - two rows of `src/AGENTS.md` named the tables' tests as guards of more than they check. Two tests now hold each
+    rule for every row:
+    `DialogAccessibilityTests.Each_control_in_the_table_takes_the_style_key_of_the_standard_control_it_derives_from_and_sets_no_template_of_its_own`,
+    red with the button keeping its own style key, taking `ContentControl`'s, or setting a control template or a
+    control theme of its own; and `Each_template_builds_new_content_each_time_it_is_asked_and_recycles_none`, red
+    with the template keeping the content it built for each mode, or recycling what it is handed. Each break turned
+    its test red alone, and restored, the class was green, 34 tests;
+  - a theme set through `ActualThemeVariantProperty`, the plan's Limit, or through a property looked up by its name
+    in Avalonia's registry passes the theme sweep, which its row in `src/AGENTS.md` now says;
+  - the walks read each window's and each control's logical tree, the names walk its context menus too and the
+    strings walk its tooltips that are strings, and of a template's content the root alone: the names and strings
+    rows of `src/AGENTS.md` now say so, and the root invariants say "class" where the tables hold classes, and a
+    root "with a name" where the sweep checks no more;
+  - renaming the walks' theory parameter from `window` to `row` changed the display names of 24 test cases, every
+    window still walked.
+
+  Three of its caveats go beyond the plan, and wait for the maintainer's word (Next). With the fixes, on Windows,
+  the solution's Release build, not incremental, with warnings as errors, has 0 warnings; every test of both
+  families ran, 1267, of which 1251 passed and 16 skipped, the skips those of before; `repo-conventions check`
+  conforms; and the docs check finds the 28 tests the changed rows cite.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
   Every test of both families ran, 1264, of which 1248 passed and 16 skipped, the skips those of before.
   `repo-conventions check` conforms, and the docs check finds every test the changed rows cite.
@@ -1238,6 +1261,15 @@ test.
    root `AGENTS.md` it fills exists, and is designed against CodeQuality's next release too if it is out by
    then (item 2), so that ScopedEditors' public converters change once. A Templates sync wanted before then
    waits for his word on suppressing what CodeQuality finds there.
+
+   Three of the step 5 judge's caveats go beyond the plan, and wait for his word:
+   - a type in the tests that uses each of the six members the theme sweep confines, so that an AssemblyQuality
+     release that stopped matching one, a field's read among them, turns the sweep red; today only the
+     application's property has a standing positive control;
+   - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
+     controls inside a template's content, for words and for names, tooltips and ids;
+   - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
+     class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
    `plans/00012`. Its session told this one on 2026-12-01, and again on 2026-12-02. Its three warnings are
    on by default, and each runs only where the compilation references its Avalonia stack:
