@@ -10,6 +10,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -321,10 +322,11 @@ public sealed class ThemeModeTemplateTests
 
     /// <summary>
     /// A switch and a list box wired to the service as a host's markup wires them follow each change of mode,
-    /// and set it: the switch is on while the theme in effect is dark, toggling it through UI Automation runs
-    /// <see cref="IThemeService.Toggle"/>, and the list box selects the mode and sets the one selected. The
-    /// switch is named through <see cref="ThemeModeTemplate.Names"/>, since a switch takes no name from what it
-    /// presents.
+    /// and set it: the switch is on while the theme in effect is dark, and a tap, a drag of its knob and UI
+    /// Automation's toggle each run <see cref="IThemeService.Toggle"/> through the handler of its
+    /// <see cref="ToggleButton.IsCheckedChanged"/>, since a drag turns it on or off without a click and so runs no
+    /// command; the list box selects the mode and sets the one selected. The switch is named through
+    /// <see cref="ThemeModeTemplate.Names"/>, since a switch takes no name from what it presents.
     /// </summary>
     [Fact]
     public Task A_switch_and_a_list_box_wired_to_the_service_follow_a_change_of_mode_and_set_it() => Session.Dispatch(() =>
@@ -332,11 +334,19 @@ public sealed class ThemeModeTemplateTests
         using AvaloniaThemeService service = new(SemiApplication(), ThemeMode.Light);
         ToggleSwitch toggle = new() { DataContext = service, OffContent = ThemeMode.Light, OnContent = ThemeMode.Dark };
         toggle.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(IThemeService.IsDark)) { Mode = BindingMode.OneWay });
-        toggle.Bind(Button.CommandProperty, new Binding(nameof(IThemeService.Toggle)));
+        toggle.IsCheckedChanged += (_, _) =>
+        {
+            // docs/appservices.md's handler: the theme follows the switch once the switch no longer shows it.
+            if (toggle.DataContext is IThemeService theme && toggle.IsChecked is bool on && on != theme.IsDark)
+            {
+                theme.Toggle();
+            }
+        };
         toggle.Bind(AutomationProperties.NameProperty, new Binding { Source = ThemeMode.Dark, Converter = ThemeModeTemplate.Names });
         ListBox list = new() { DataContext = service, ItemsSource = ThemeModes.All };
         list.Bind(SelectingItemsControl.SelectedItemProperty, new Binding(nameof(IThemeService.Mode)) { Mode = BindingMode.TwoWay });
         Window window = Show(toggle, list);
+        Control knob = toggle.GetVisualDescendants().OfType<Control>().Single(part => part.Name == "PART_MovingKnobs");
 
         Assert.Equal("Dark theme", PeerName(toggle));
         AssertWired(service, toggle, list, ThemeMode.Light, isDark: false, "as built");
@@ -347,7 +357,16 @@ public sealed class ThemeModeTemplateTests
 
         ControlAutomationPeer.CreatePeerForElement(toggle).GetProvider<IToggleProvider>()!.Toggle();
         Dispatcher.UIThread.RunJobs();
-        AssertWired(service, toggle, list, ThemeMode.Light, isDark: false, "once the switch is toggled");
+        AssertWired(service, toggle, list, ThemeMode.Light, isDark: false, "once UI Automation toggles the switch");
+
+        Drag(window, knob, 40);
+        AssertWired(service, toggle, list, ThemeMode.Dark, isDark: true, "once the switch's knob is dragged on");
+
+        Drag(window, knob, -40);
+        AssertWired(service, toggle, list, ThemeMode.Light, isDark: false, "once the switch's knob is dragged off");
+
+        Tap(window, knob);
+        AssertWired(service, toggle, list, ThemeMode.Dark, isDark: true, "once the switch is tapped");
 
         ControlAutomationPeer.CreatePeerForElement(list.ContainerFromIndex(0)!).GetProvider<ISelectionItemProvider>()!.Select();
         Dispatcher.UIThread.RunJobs();
@@ -436,6 +455,39 @@ public sealed class ThemeModeTemplateTests
     private static ContentPresenter Part(TemplatedControl control, string name)
     {
         return control.GetVisualDescendants().OfType<ContentPresenter>().Single(presenter => presenter.Name == name);
+    }
+
+    /// <summary>Presses and releases the headless mouse on the middle of <paramref name="part"/>, and runs the jobs.</summary>
+    private static void Tap(Window window, Control part)
+    {
+        Point middle = Middle(window, part);
+        window.MouseMove(middle);
+        window.MouseDown(middle, MouseButton.Left);
+        window.MouseUp(middle, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>
+    /// Presses the headless mouse on the middle of <paramref name="part"/>, moves it <paramref name="by"/> pixels
+    /// across in three steps, releases it there, and runs the jobs: a drag, as a person drags a switch's knob.
+    /// </summary>
+    private static void Drag(Window window, Control part, double by)
+    {
+        Point middle = Middle(window, part);
+        Point end = new(middle.X + by, middle.Y);
+        window.MouseMove(middle);
+        window.MouseDown(middle, MouseButton.Left);
+        window.MouseMove(new Point(middle.X + (by / 4), middle.Y));
+        window.MouseMove(new Point(middle.X + (by / 2), middle.Y));
+        window.MouseMove(end);
+        window.MouseUp(end, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static Point Middle(Window window, Control part)
+    {
+        return part.TranslatePoint(new Point(part.Bounds.Width / 2, part.Bounds.Height / 2), window)
+               ?? throw new InvalidOperationException($"{part.Name} is not in its window.");
     }
 
     private static string? PeerName(Control control)

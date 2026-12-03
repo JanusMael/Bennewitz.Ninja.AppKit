@@ -1238,6 +1238,25 @@ test.
 - **Package validation** against `2026.4.1130`, each of the five packages packed with `EnablePackageValidation`: no
   breaking change. A control that made `LogRedaction.IsSensitive`, public in `2026.4.1130`, internal failed the pack
   with `CP0002`, so the baseline is compared.
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check, package validation
+  with a control of its own, and the docs' markup and code, which a script copied into an app of its own and ran
+  with real pointer clicks, and refuted two claims:
+  - the switch the docs showed went out of step with the theme when its knob was dragged: a drag turns a switch on
+    or off without a click (`ToggleSwitch.cs`, 227 to 252), so its `Command` never ran, and step 3's test and the
+    scratch app had toggled it only through UI Automation, which clicks it. The docs now wire it through a handler
+    of `IsCheckedChanged`, which toggles the theme whenever the switch no longer shows it, and step 3's test wires
+    it so and drags its knob on and off and taps it; with the `Command` put back, the test is red at the drag
+    (Drift);
+  - CI was not green: GitHub gave the macOS job no runner, and the next run is the check.
+
+  At its word, the docs' opening sentence and the two packages' nuget.org descriptions and tags name the theme; the
+  docs say that the menu item's command binds a method, which a compiled binding does, and a reflection binding
+  outside native AOT; and that under a service of the host's own, any control but the button shows a mode by its
+  English name until the host declares the template. Rerun with the switch as the docs now wire it, the scratch app
+  passed 84 checks, a tap and a drag of the knob each way among them. With its fixes, on Windows, the solution's
+  Release build, not incremental, with warnings as errors, has 0 warnings; every test of both families ran, 1267,
+  of which 1251 passed and 16 skipped, the skips those of before; `repo-conventions check` conforms; and the docs
+  check finds the 28 tests the changed rows cite.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
   Every test of both families ran, 1265, of which 1249 passed and 16 skipped, the skips those of before.
   `repo-conventions check` conforms. The docs check holds every line "Log lines" quotes, `[Theme.Toggle]`'s among
@@ -1498,6 +1517,11 @@ test.
   showing a mode but wired none to the service. So step 6 adds
   `ThemeModeTemplateTests.A_menu_item_wired_to_the_service_shows_the_theme_a_click_switches_to_and_a_click_toggles`,
   which wires one as the docs show it, red with each of five breaks planted alone.
+- **The switch takes the theme from a handler, not a command.** Step 3 bound the switch's `Command` to `Toggle`, as
+  its record says, and step 6's docs showed it so. A drag of its knob turns the switch on or off without a click, so
+  the command never ran and the switch showed the theme not in effect, which step 6's judge found. The docs and
+  step 3's test now wire it through a handler of `IsCheckedChanged` that toggles the theme whenever the switch no
+  longer shows it, and the test drags the knob each way and taps it.
 
 ## Drift from `plans/00007`
 

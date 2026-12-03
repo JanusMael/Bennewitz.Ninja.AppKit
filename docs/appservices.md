@@ -1,9 +1,9 @@
 # Bennewitz.Ninja.AppServices
 
-Application services for desktop apps: shell launching, environment probing, sharing, dialogs and
-logging, behind contracts a test can fake without referencing a UI toolkit. The launcher and the
-share service report what actually happened, as a `LaunchResult` or a `ShareOutcome`, rather than
-completing the same way whether or not anything did.
+Application services for desktop apps: shell launching, environment probing, sharing, dialogs, a
+theme switch and logging, behind contracts a test can fake without referencing a UI toolkit. The
+launcher and the share service report what actually happened, as a `LaunchResult` or a
+`ShareOutcome`, rather than completing the same way whether or not anything did.
 
 | Package | What it is |
 |---|---|
@@ -575,7 +575,9 @@ service, and nothing else:
 Here, as below, `Theme` is the view model's `IThemeService`. The button shows the service's `Next`
 through the first template for a mode that Avalonia finds from it, as any presenter does: ☾ Dark while
 the theme in effect is light, and ☀ Light while it is dark. Under a service of the host's own, which puts
-no template in the application, it takes the template's defaults as its own.
+no template in the application, it takes the template's defaults as its own, and any other control shows a
+mode by its English name until the host declares the package's template, under "Styling and replacing the
+template".
 
 It is named by its action, "Switch to dark theme" or "Switch to light theme", `NameThemeToggleDark` or
 `NameThemeToggleLight`, read when the name is asked, so its name holds the word its label shows. Its
@@ -602,7 +604,7 @@ template and the service:
 
     <!-- A switch, on while the theme in effect is dark -->
     <ToggleSwitch OffContent="{x:Static abs:ThemeMode.Light}" OnContent="{x:Static abs:ThemeMode.Dark}"
-                  IsChecked="{Binding Theme.IsDark, Mode=OneWay}" Command="{Binding Theme.Toggle}"
+                  IsChecked="{Binding Theme.IsDark, Mode=OneWay}" IsCheckedChanged="OnThemeSwitchChanged"
                   AutomationProperties.Name="{Binding Source={x:Static abs:ThemeMode.Dark}, Converter={x:Static theme:ThemeModeTemplate.Names}}" />
 
     <!-- A selector of the three modes -->
@@ -611,11 +613,29 @@ template and the service:
 </Window>
 ```
 
-A menu item takes a name from its header only when the header is a string, and a switch from its
-`Content` alone, never from its on and off content, so each is named through `Names`. A list box's items
-are named by the template: "System theme", "Light theme" and "Dark theme". A closed combo box reports
-its value as the selected mode's English name, which no resolver reaches, so the selector here is a list
-box.
+The switch runs no command: a drag of its knob turns it on or off without a click, so a command bound to it
+would not run, and the switch would show the theme that is not in effect. Its handler, in the window's
+code-behind, toggles the theme whenever the switch no longer shows the theme in effect, whether it was
+tapped, dragged or toggled through UI Automation, and does nothing when a change of theme moved it:
+
+```csharp
+private void OnThemeSwitchChanged(object? sender, RoutedEventArgs e)
+{
+    // MainViewModel: the window's view model, whose Theme is the service
+    if (DataContext is MainViewModel { Theme: { } theme } && sender is ToggleSwitch { IsChecked: bool on }
+        && on != theme.IsDark)
+    {
+        theme.Toggle();
+    }
+}
+```
+
+The menu item's `Command` binds the service's `Toggle` method as a command, which Avalonia does through a
+compiled binding, and through a reflection binding outside native AOT. A menu item takes a name from its
+header only when the header is a string, and a switch from its `Content` alone, never from its on and off
+content, so each is named through `Names`. A list box's items are named by the template: "System theme",
+"Light theme" and "Dark theme". A closed combo box reports its value as the selected mode's English name,
+which no resolver reaches, so the selector here is a list box.
 
 ### Styling and replacing the template
 
