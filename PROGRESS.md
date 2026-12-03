@@ -1023,8 +1023,19 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   warnings as errors its build has no warning. Only `Headless/` uses them, a rule of `tests/AGENTS.md`.
 - **Seen red.** 22 planted breaks, one at a time, each turned red the tests aimed at it, and every one of the
   13 test methods at least once; restored, the tree was green.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0
-  warnings. Every test of both families ran, 1216, of which 1200 passed and 16 skipped, the skips those of
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check and each
+  measurement, and refuted one claim: two of the three behaviours under Drift were held by their tests only in
+  part. A fresh application already requests `Default`, so a refused constructor that requested a variant
+  before it checked the mode, and a `Dispose` that reset or changed the request, passed unseen; and the
+  disposed test requested Light itself before it asserted the request, so a disposed setter that requested
+  its variant before refusing it passed too. Four of its 20 planted breaks survived. The refused-mode test now
+  requests Dark first, and the disposed test builds and disposes a service in Dark and asserts the request
+  after each refusal: each of the four then turned its own test red, and no other. At its suggestion the popup
+  test opens a context menu as well, which the service's doc comment names: it opens and follows each toggle
+  as a tooltip and a flyout do, each way, and opened inside a scope that requests Dark it turns both rows red.
+  A variant test's expected values no longer read the service it checks.
+- **Verified on Windows**, after the judge's fixes. The solution's Release build, not incremental, with
+  warnings as errors, has 0 warnings. Every test of both families ran, 1216, of which 1200 passed and 16 skipped, the skips those of
   before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
 
 **Next, in order:**
