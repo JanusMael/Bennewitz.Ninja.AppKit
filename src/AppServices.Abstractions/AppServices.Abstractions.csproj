@@ -6,8 +6,8 @@
     <AssemblyProduct>AppServices</AssemblyProduct>
     <FamilyReadme>docs/appservices.md</FamilyReadme>
     <AssemblyName>AppServices.Abstractions</AssemblyName>
-    <Description>Application service contracts and the dialog vocabulary: shell launching, environment, sharing, dialogs and pickers. Framework-free, so a test can fake them without referencing a UI toolkit.</Description>
-    <PackageTags>abstractions;contracts;app-services;dialogs</PackageTags>
+    <Description>Application service contracts and the dialog vocabulary: shell launching, environment, sharing, dialogs, pickers and the theme. Framework-free, so a test can fake them without referencing a UI toolkit.</Description>
+    <PackageTags>abstractions;contracts;app-services;dialogs;theme</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 

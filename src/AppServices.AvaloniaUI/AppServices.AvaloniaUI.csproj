@@ -6,8 +6,8 @@
     <AssemblyProduct>AppServices</AssemblyProduct>
     <FamilyReadme>docs/appservices.md</FamilyReadme>
     <AssemblyName>AppServices.AvaloniaUI</AssemblyName>
-    <Description>Avalonia implementations of the application service contracts — dialog service, file pickers, fatal and non-fatal dialogs — plus the bridge that routes Avalonia's internal logger and its binding errors into Serilog.</Description>
-    <PackageTags>avalonia;dialogs;file-picker;serilog;diagnostics</PackageTags>
+    <Description>Avalonia implementations of the application service contracts — dialog service, file pickers, fatal and non-fatal dialogs, and a theme service with a button that switches the theme — plus the bridge that routes Avalonia's internal logger and its binding errors into Serilog.</Description>
+    <PackageTags>avalonia;dialogs;file-picker;serilog;diagnostics;theme</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
