@@ -1279,6 +1279,27 @@ test.
   maintainer approved, and neither asks for a reply. The XamlQuality session recorded the four the same evening,
   for a change to its docs of its own, and will say of each whether it landed, changed or was declined.
 
+**The theme sweep's canary, the first of the step 5 judge's three caveats.** By the maintainer's choice of
+2026-12-03.
+- **What it holds.** The theme sweep confines six members, `RequestedThemeVariant` and
+  `RequestedThemeVariantProperty` on `Application`, `ThemeVariantScope` and `TopLevel`, and its one standing
+  positive control was the member the package uses, the service's set of the application's property: a rule that
+  had stopped matching any of the other five would have read the package clean. `ThemeRequestCanary`, in the
+  tests, uses each of the six, by setting the property and by giving `SetValue` its field, on an application, a
+  theme variant scope and a window, whose uses bind to `TopLevel`'s own members.
+  `AssemblyQualityTests.BNAQ1010_the_theme_sweep_s_rule_reports_each_member_it_confines_where_ThemeRequestCanary_uses_it`
+  runs the sweep's rule, now one definition the two share, over the test assembly, and requires the reading to
+  list one use of each in the canary, none allowed, and a finding at each use's line. The tests' own theme
+  requests, which the rule reports there too, are not counted.
+- **Seen red.** Each of four defects planted alone turned the canary's test red, the sweep staying green under each:
+  the canary giving `SetValue` a window's title in place of `TopLevel`'s field; the rule without `TopLevel`'s field,
+  a confinement that matches nothing; the rule allowing the canary; and that again with the reading's assertion
+  taken out, which the findings' assertion caught alone. Restored, the class was green, 12 tests.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1268, of which 1252 passed and 16 skipped, the skips those of before.
+  `repo-conventions check` conforms, and the docs check finds the nine tests the changed rows cite.
+- The root `AGENTS.md`, `src/AGENTS.md` and `tests/AGENTS.md` name the test beside the sweep.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -1295,15 +1316,14 @@ test.
    By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
    `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
    ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must, with his
-   choices of 2026-12-03 in it. It has been through a step back and a fresh reviewer's read, and waits for his
-   approval of its text, then to be committed on its own. A Templates sync wanted before it lands waits for his
-   word on suppressing what CodeQuality finds there.
+   choices of 2026-12-03 in it. It has been through a step back and a fresh reviewer's read. Asked the same evening
+   to approve its text, the maintainer chose one more review round first: a fresh reviewer reads it against his
+   choices, what it finds goes into a third draft, and the text comes back to him. Once approved, it is committed on
+   its own. A Templates sync wanted before it lands waits for his word on suppressing what CodeQuality finds there.
 
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
-   each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same:
-   - a type in the tests that uses each of the six members the theme sweep confines, so that an AssemblyQuality
-     release that stopped matching one, a field's read among them, turns the sweep red; today only the
-     application's property has a standing positive control;
+   each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
+   first, a canary for the theme sweep, is done (above); two remain:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
      controls inside a template's content, for words and for names, tooltips and ids;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
