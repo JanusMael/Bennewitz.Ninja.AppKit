@@ -4,6 +4,7 @@ using System.Text;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
@@ -15,14 +16,18 @@ namespace AppServices.Tests.Dialogs;
 /// Every interactive control in every window the Avalonia package builds has a name a screen reader reads,
 /// a tooltip that is not blank, and an automation id unique in its window (<c>plans/00007</c>, decision 4):
 /// the six dialogs <c>AvaloniaDialogService</c> shows, and <see cref="FatalErrorDialog"/> and
-/// <see cref="NonFatalNoticeDialog"/>.
+/// <see cref="NonFatalNoticeDialog"/>. So has every control the package declares, and the content every data
+/// template it declares builds has a root named for what it shows (<c>plans/00006</c>, decision 9).
 /// </summary>
 /// <remarks>
 /// <para>
 /// Ported from ClaudeForge's <c>AccessibilityCoverageTests</c>, which guarded the two public dialogs. There
 /// is no markup to scan, so each window in <see cref="DialogWindows"/> is built for real on the headless UI
 /// thread and its logical tree is walked; a window class the package declares that is missing from that
-/// table fails.
+/// table fails. Each control in <see cref="CommonControls"/> is walked the same way, alone in a window of its
+/// own, and each template in <see cref="CommonTemplates"/> builds content for each of its sample values, whose
+/// root is read. A control or a template class the package declares that is missing from its table fails, and
+/// so does a control built as another class or without its style class.
 /// </para>
 /// <para>
 /// The walk covers the logical tree of the UNSHOWN window, plus any <see cref="ContextMenu"/> hung off a
@@ -42,9 +47,9 @@ namespace AppServices.Tests.Dialogs;
 /// none.
 /// </para>
 /// <para>
-/// Each test asserts the number of interactive controls first, from the window's row in the table. A new
-/// control must add its id there, and a count lower than expected means the walker can no longer reach
-/// something.
+/// Each test of a walk asserts the number of interactive controls first, from its row in the table of windows
+/// or of controls. A new control must add its id there, and a count lower than expected means the walker can no
+/// longer reach something.
 /// </para>
 /// <para>
 /// ⭐ <b>The tooltip test is XamlQuality's <c>BNXQ1011</c> for controls built in code</b>, which that
@@ -58,8 +63,14 @@ public sealed class DialogAccessibilityTests
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
 
-    /// <summary>The name of every window class in the table.</summary>
-    public static TheoryData<string> Windows => new(DialogWindows.All.Select(entry => entry.Type.Name));
+    /// <summary>The name of every window class in the table of windows and of every control class in the table of controls.</summary>
+    public static TheoryData<string> WindowsAndControls => new(CommonControls.WalkedRows);
+
+    /// <summary>The name of every control class in the table of controls.</summary>
+    public static TheoryData<string> Controls => new(CommonControls.All.Select(entry => entry.Type.Name));
+
+    /// <summary>The name of every data template class in the table of templates.</summary>
+    public static TheoryData<string> Templates => new(CommonTemplates.All.Select(entry => entry.Type.Name));
 
     [Fact]
     public void Every_window_class_the_package_declares_is_in_the_table()
@@ -78,11 +89,117 @@ public sealed class DialogAccessibilityTests
             + "\n\nIn the table:\n  " + string.Join("\n  ", tabled));
     }
 
-    [Theory]
-    [MemberData(nameof(Windows))]
-    public Task Every_interactive_control_is_named_by_its_peer(string window) => Session.Dispatch(() =>
+    /// <summary>
+    /// Every control class the Avalonia package declares, a window aside, is in the table of controls, so that the
+    /// walks reach it and its row holds it to its class and its style class (<c>plans/00006</c>, decision 9).
+    /// </summary>
+    [Fact]
+    public void Every_control_class_the_package_declares_is_in_the_table()
     {
-        (Window built, List<Control> interactive) = Walk(window);
+        string[] declared = typeof(FatalErrorDialog).Assembly.GetTypes()
+                                                    .Where(type => typeof(Control).IsAssignableFrom(type)
+                                                                   && !typeof(Window).IsAssignableFrom(type)
+                                                                   && !type.IsAbstract)
+                                                    .Select(type => type.FullName!)
+                                                    .Order(StringComparer.Ordinal)
+                                                    .ToArray();
+        string[] tabled = CommonControls.All.Select(entry => entry.Type.FullName!).Order(StringComparer.Ordinal).ToArray();
+
+        Assert.NotEmpty(declared);
+        Assert.True(declared.SequenceEqual(tabled),
+            "The table of controls in CommonControls must hold every control class the Avalonia package declares, "
+            + "a window aside, each with what builds it as a host does and its style class.\n\nDeclared:\n  "
+            + string.Join("\n  ", declared) + "\n\nIn the table:\n  " + string.Join("\n  ", tabled));
+    }
+
+    /// <summary>
+    /// Each row of the table of controls builds an instance of its own class, carrying its style class, by which
+    /// a host's style selects it: a selector naming its type selects nothing, since its style key is the standard
+    /// control's (<c>plans/00006</c>, decision 7).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Controls))]
+    public Task Each_control_in_the_table_is_built_as_its_class_and_carries_its_style_class(string control) =>
+        Session.Dispatch(() =>
+        {
+            CommonControls.Entry entry = CommonControls.Named(control);
+            Control built = entry.Build();
+
+            Assert.IsType(entry.Type, built);
+            Assert.True(built.Classes.Contains(entry.StyleClass),
+                $"{control} must carry the style class \"{entry.StyleClass}\", by which a host's style selects it, "
+                + $"since a selector naming its type selects nothing. It carries: {string.Join(", ", built.Classes)}.");
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Every data template class the Avalonia package declares is in the table of templates, so that the content
+    /// it builds is walked (<c>plans/00006</c>, decision 9).
+    /// </summary>
+    [Fact]
+    public void Every_data_template_class_the_package_declares_is_in_the_table()
+    {
+        string[] declared = typeof(FatalErrorDialog).Assembly.GetTypes()
+                                                    .Where(type => typeof(IDataTemplate).IsAssignableFrom(type)
+                                                                   && type is { IsAbstract: false, IsInterface: false })
+                                                    .Select(type => type.FullName!)
+                                                    .Order(StringComparer.Ordinal)
+                                                    .ToArray();
+        string[] tabled = CommonTemplates.All.Select(entry => entry.Type.FullName!).Order(StringComparer.Ordinal).ToArray();
+
+        Assert.NotEmpty(declared);
+        Assert.True(declared.SequenceEqual(tabled),
+            "The table of templates in CommonTemplates must hold every data template class the Avalonia package "
+            + "declares, each with what builds it and the values it is built for.\n\nDeclared:\n  "
+            + string.Join("\n  ", declared) + "\n\nIn the table:\n  " + string.Join("\n  ", tabled));
+    }
+
+    /// <summary>
+    /// Each template in the table of templates matches each of its sample values and builds for it content whose
+    /// root has a name its automation peer reports, not blank and with no symbol: a button or a list item showing
+    /// the value is named by that root (<c>plans/00006</c>, decisions 5 and 9).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public Task Each_template_builds_for_each_sample_value_content_whose_root_is_named_with_no_symbol(string template) =>
+        Session.Dispatch(() =>
+        {
+            CommonTemplates.Entry entry = CommonTemplates.Named(template);
+            IDataTemplate built = entry.Build();
+            List<string> failures = [];
+
+            Assert.NotEmpty(entry.Samples);
+            foreach (object sample in entry.Samples)
+            {
+                Control? root = built.Match(sample) ? built.Build(sample) : null;
+                if (root is null)
+                {
+                    failures.Add($"  • {sample}: the template {(built.Match(sample) ? "builds nothing for it" : "does not match it")}.");
+                    continue;
+                }
+
+                string name = ControlAutomationPeer.CreatePeerForElement(root).GetName();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    failures.Add($"  • {sample}: its root, a {root.GetType().Name}, has no name its automation peer reports.");
+                }
+                else if (FirstSymbol(name) is { } symbol)
+                {
+                    failures.Add($"  • {sample}: its root's name \"{name}\" holds the symbol U+{symbol.Value:X4}.");
+                }
+            }
+
+            Assert.True(failures.Count == 0,
+                $"Accessibility coverage regression in {template}: the content it builds for each value needs a root "
+                + "named for what it shows, with no symbol, since a button or a list item showing the value is named "
+                + "by it.\n\n" + string.Join('\n', failures)
+                + "\n\nFix: AutomationProperties.SetName on the content's root, from DialogStrings.");
+        }, CancellationToken.None);
+
+    [Theory]
+    [MemberData(nameof(WindowsAndControls))]
+    public Task Every_interactive_control_is_named_by_its_peer(string row) => Session.Dispatch(() =>
+    {
+        (Window built, _, List<Control> interactive) = Walk(row);
         List<string> failures = [];
 
         foreach (Control control in interactive)
@@ -101,7 +218,7 @@ public sealed class DialogAccessibilityTests
         }
 
         Assert.True(failures.Count == 0,
-            $"Accessibility coverage regression in {Owner(built)}: every interactive control needs a name its "
+            $"Accessibility coverage regression in {Owner(row, built)}: every interactive control needs a name its "
             + "automation peer reports, with no symbol in a name the package gives.\n\n" + string.Join('\n', failures)
             + "\n\nFix: a button is named by its label, or by AutomationProperties.SetName where its label is a "
             + "glyph; a text box by AutomationProperties.SetName.");
@@ -112,10 +229,10 @@ public sealed class DialogAccessibilityTests
     /// white space. Content other than a string counts as a tooltip.
     /// </summary>
     [Theory]
-    [MemberData(nameof(Windows))]
-    public Task Every_interactive_control_has_a_tooltip(string window) => Session.Dispatch(() =>
+    [MemberData(nameof(WindowsAndControls))]
+    public Task Every_interactive_control_has_a_tooltip(string row) => Session.Dispatch(() =>
     {
-        (Window built, List<Control> interactive) = Walk(window);
+        (Window built, _, List<Control> interactive) = Walk(row);
         List<string> failures = [];
 
         foreach (Control control in interactive)
@@ -133,22 +250,22 @@ public sealed class DialogAccessibilityTests
         }
 
         Assert.True(failures.Count == 0,
-            $"Tooltip coverage regression in {Owner(built)}: every interactive control needs a tooltip that says "
+            $"Tooltip coverage regression in {Owner(row, built)}: every interactive control needs a tooltip that says "
             + "what it does to the person pointing at it.\n\n" + string.Join('\n', failures)
             + "\n\nFix: call ToolTip.SetTip(control, \"...\") where the control is built; where it has help "
             + "text, the tooltip says the same.");
     }, CancellationToken.None);
 
     /// <summary>
-    /// Every control the walker finds carries an automation id, no two alike in the window, and the ids are
-    /// the ones the window's row in the table names: <c>Dialog</c> and each control's role, a role the window
-    /// repeats numbered from its second.
+    /// Every control the walker finds carries an automation id, no two alike in the window, and the ids are the
+    /// ones its row names: in a window, <c>Dialog</c> and each control's role, a role the window repeats numbered
+    /// from its second; for a control of the table of controls, its own constant.
     /// </summary>
     [Theory]
-    [MemberData(nameof(Windows))]
-    public Task Every_interactive_control_has_an_automation_id_unique_in_its_window(string window) => Session.Dispatch(() =>
+    [MemberData(nameof(WindowsAndControls))]
+    public Task Every_interactive_control_has_an_automation_id_unique_in_its_window(string row) => Session.Dispatch(() =>
     {
-        (Window built, List<Control> interactive) = Walk(window);
+        (Window built, string[] ids, List<Control> interactive) = Walk(row);
         List<string> failures = [];
         Dictionary<string, Control> seen = new(StringComparer.Ordinal);
 
@@ -167,14 +284,12 @@ public sealed class DialogAccessibilityTests
         }
 
         Assert.True(failures.Count == 0,
-            $"Automation id regression in {Owner(built)}: every interactive control needs an id no other control "
+            $"Automation id regression in {Owner(row, built)}: every interactive control needs an id no other control "
             + "in its window has, so a harness finds it whatever its label.\n\n" + string.Join('\n', failures)
             + "\n\nFix: call AutomationProperties.SetAutomationId(control, DialogAutomationIds.<Role>) where the "
-            + "control is built, numbering a role the window repeats.");
+            + "control is built, numbering a role the window repeats; a control of its own sets its constant.");
 
-        Assert.Equal(
-            DialogWindows.Named(window).Ids.Order(StringComparer.Ordinal),
-            seen.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(ids.Order(StringComparer.Ordinal), seen.Keys.Order(StringComparer.Ordinal));
     }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
@@ -182,22 +297,21 @@ public sealed class DialogAccessibilityTests
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// Builds <paramref name="window"/> as its row in the table says, walks it, and asserts the walker found
-    /// as many interactive controls as the row has ids.
+    /// Builds the window the row named <paramref name="row"/> walks, walks it, and asserts the walker found as
+    /// many interactive controls as the row has ids.
     /// </summary>
-    private static (Window Built, List<Control> Interactive) Walk(string window)
+    private static (Window Built, string[] Ids, List<Control> Interactive) Walk(string row)
     {
-        DialogWindows.Entry entry = DialogWindows.Named(window);
-        Window built = entry.Build();
+        (Window built, string[] ids) = CommonControls.Walked(row);
         List<Control> interactive = CollectInteractiveControls(built);
 
-        Assert.True(interactive.Count == entry.Ids.Length,
-            $"{Owner(built)}: the walker found {interactive.Count} interactive controls but the table of windows "
-            + $"names {entry.Ids.Length} ids for it. If you added or removed a control, update its ids in "
-            + "DialogWindows. If the count dropped without a removal, the walker no longer reaches a control (a "
+        Assert.True(interactive.Count == ids.Length,
+            $"{Owner(row, built)}: the walker found {interactive.Count} interactive controls but its row names "
+            + $"{ids.Length} ids for it. If you added or removed a control, update its ids in DialogWindows or "
+            + "CommonControls. If the count dropped without a removal, the walker no longer reaches a control (a "
             + "flyout or template root, for example) and needs a new root.");
 
-        return (built, interactive);
+        return (built, ids, interactive);
     }
 
     /// <summary>
@@ -312,9 +426,10 @@ public sealed class DialogAccessibilityTests
         return null;
     }
 
-    private static string Owner(Window window)
+    /// <summary>The row named <paramref name="row"/> as a failure names it: a window by its class and title, a control alone in a window by its class.</summary>
+    private static string Owner(string row, Window window)
     {
-        return $"{window.GetType().Name} \"{window.Title}\"";
+        return window.GetType().Name == row ? $"{row} \"{window.Title}\"" : $"{row}, alone in a window";
     }
 
     private static string Label(Control control)

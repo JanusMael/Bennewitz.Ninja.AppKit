@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
+using Bennewitz.Ninja.AppServices.AvaloniaUI;
 using Bennewitz.Ninja.AppServices.AvaloniaUI.Dialogs;
 using Bennewitz.Ninja.AssemblyQuality;
 using Bennewitz.Ninja.AssemblyQuality.Rules;
@@ -34,9 +35,10 @@ namespace AppServices.Tests.Architecture;
 /// <para>
 /// BNAQ1010 and BNAQ1011 sweep the Avalonia package alone, <c>plans/00007</c>'s decisions 3 and 8: no
 /// window but its own classes, no colour or brush outside <c>DialogColors</c>, no resource looked up outside
-/// its helper, and every key that helper is given one of its constants. Each sweep also asserts its positive
-/// controls through the rule's reading, since <c>Inspected</c> counts the method bodies read, which a
-/// matcher that had stopped matching would still read.
+/// its helper, and every key that helper is given one of its constants; and <c>plans/00006</c>'s decision 9:
+/// no theme requested outside <c>AvaloniaThemeService</c>. Each sweep also asserts its positive controls
+/// through the rule's reading, since <c>Inspected</c> counts the method bodies read, which a matcher that had
+/// stopped matching would still read.
 /// </para>
 /// </remarks>
 public sealed class AssemblyQualityTests
@@ -47,6 +49,9 @@ public sealed class AssemblyQualityTests
 
     /// <summary>The Avalonia package's colour dictionary, the one type allowed the colour members decision 8 names.</summary>
     private static readonly string Palette = typeof(DialogColors).FullName!;
+
+    /// <summary>The theme service, the one type allowed to request a theme (<c>plans/00006</c>, decision 9).</summary>
+    private static readonly string ThemeService = typeof(AvaloniaThemeService).FullName!;
 
     [Fact]
     public void Every_shipped_assembly_is_in_the_scan()
@@ -306,6 +311,60 @@ public sealed class AssemblyQualityTests
         AssertNothingSkipped("BNAQ1010 over lookups", result);
         AssertReads(reading,
             (UseKind.Construction, "Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension::.ctor", Palette));
+    }
+
+    /// <summary>
+    /// Nothing in the Avalonia package but <c>AvaloniaThemeService</c> requests a theme, read from its IL
+    /// (<c>plans/00006</c>, decision 9): no use of <c>RequestedThemeVariant</c> or of
+    /// <c>RequestedThemeVariantProperty</c>, on <c>Application</c>, on <c>ThemeVariantScope</c>, or on
+    /// <c>TopLevel</c> and every type that derives from it, a window among them, in any other type.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A window the package opens takes the application's theme in effect, and a popup the theme of the control it
+    /// opens from (<c>plans/00006</c>, decision 7), so no control the package adds requests the theme of what it
+    /// opens. A property is confined by its own name, which a read or a write of it matches; an accessor's name
+    /// would land in <c>Skipped</c>. The field a <c>SetValue</c> is given is read, which its own name matches, and
+    /// each of the three types declares a field of its own.
+    /// </para>
+    /// <para>
+    /// The positive control is the service's own request, its set of the application's
+    /// <c>RequestedThemeVariant</c>, which the reading lists as an allowed call.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void BNAQ1010_no_theme_is_requested_outside_AvaloniaThemeService()
+    {
+        string[] service = [ThemeService];
+        ConfinedUseRule rule = new(
+        [
+            ConfinedUse.Member("Avalonia.Application", "RequestedThemeVariant") with { AllowedInTypes = service },
+            ConfinedUse.Member("Avalonia.Application", "RequestedThemeVariantProperty") with { AllowedInTypes = service },
+            ConfinedUse.Member("Avalonia.Controls.ThemeVariantScope", "RequestedThemeVariant") with { AllowedInTypes = service },
+            ConfinedUse.Member("Avalonia.Controls.ThemeVariantScope", "RequestedThemeVariantProperty") with
+            {
+                AllowedInTypes = service,
+            },
+            ConfinedUse.Member("Avalonia.Controls.TopLevel", "RequestedThemeVariant") with
+            {
+                IncludingSubtypes = true,
+                AllowedInTypes = service,
+            },
+            ConfinedUse.Member("Avalonia.Controls.TopLevel", "RequestedThemeVariantProperty") with
+            {
+                IncludingSubtypes = true,
+                AllowedInTypes = service,
+            },
+        ]);
+        AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseReading reading = rule.Read(scan);
+
+        AssertNoFindings("BNAQ1010 over themes", result);
+        Assert.True(result.Inspected > 0, "BNAQ1010 read no method body of the Avalonia package.");
+        AssertNothingSkipped("BNAQ1010 over themes", result);
+        AssertReads(reading, (UseKind.Call, "Avalonia.Application::RequestedThemeVariant", ThemeService));
     }
 
     /// <summary>

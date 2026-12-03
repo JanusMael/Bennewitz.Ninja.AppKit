@@ -1143,18 +1143,67 @@ application.**
   skipped, the skips those of before. `repo-conventions check` conforms, and the docs check finds every class
   the changed rows cite.
 
+**`plans/00006` step 5: the three sweeps, and the rules for common controls.** Tests and documents only.
+- **The theme sweep.** `AssemblyQualityTests.BNAQ1010_no_theme_is_requested_outside_AvaloniaThemeService` confines
+  every use of `RequestedThemeVariant` and of `RequestedThemeVariantProperty`, on `Application`, on
+  `ThemeVariantScope`, and on `TopLevel` and every type that derives from it, to `AvaloniaThemeService`. Measured
+  first, at `b501135` on 2026-12-02: 442 method bodies read, nothing found or skipped, and one use, allowed, the
+  service's set of the application's `RequestedThemeVariant` in `Request`, which the test asserts as its positive
+  control.
+- **The table of controls.** `CommonControls`, beside `DialogWindows` in the tests' `Dialogs/`, holds every control
+  class the package declares, a window aside: today `ThemeToggleButton`, built with an `AvaloniaThemeService` over
+  the test's application, its style class `ThemeToggle` and its id spelt out. `DialogAccessibilityTests` holds the
+  table complete by reflection, as the table of windows is, and each row's control to its class and its style
+  class. Its three walks, and `DialogStringsTests`' walk, take each control alone in a window, whose title is empty,
+  since a window's own, "Window", is Avalonia's word, which the strings walk found on its first run. The toggle's row
+  pins four keys: its name and its tooltip, and the name and the label of the mode it shows.
+- **The table of templates.** `CommonTemplates` holds every data template class the package declares, held complete
+  the same way, with sample values: today `ThemeModeTemplate` with `ThemeModes.All`. For each value the template
+  must match it and build content whose root has a name its peer reports, not blank and with no symbol. By the
+  maintainer's choice of 2026-12-03 the strings walk reads that content too (Drift), pinning the six keys it shows.
+- **The rules.** The root `AGENTS.md` gains "Common controls": decision 7's twelve rules, stated without either
+  family's types, each beside what meets it in AppServices and in ScopedEditors, where `BNCQ1012` holds the lines
+  and the trimmed publish's baseline the trim analyser, and "not yet" stands elsewhere. Its invariants for names,
+  strings and the IL sweeps extend to the controls and templates, and so do `src/AGENTS.md`'s rows, which gain the
+  theme sweep, the standard control underneath with its style class, the state shown through a template the service
+  puts in the application, and listening only while attached, each citing its tests. `tests/AGENTS.md` gains the two
+  tables' rules.
+- **Two tests renamed**, since they now read three tables: `DialogStringsTests`'
+  `Every_window_in_the_table_of_windows_has_its_strings_listed` is
+  `Every_row_of_the_tables_of_windows_controls_and_templates_has_its_strings_listed`, and
+  `Every_key_is_shown_in_a_window_of_the_table_or_held_by_a_test_of_its_own` is
+  `Every_key_is_shown_in_a_row_of_the_tables_or_held_by_a_test_of_its_own`.
+- **Seen red.** Each of 18 planted breaks turned the tests aimed at it red, one at a time, the three classes run on
+  each and every file restored after:
+  - the theme sweep: a theme requested on a window and through a window's `SetValue`, on the application outside the
+    service and through its `SetValue`, and on a theme variant scope in a template's content and through its
+    `SetValue`, each a finding; and the service requesting nothing, which fails its positive control;
+  - the table of controls: a control class missing from it, a control without its style class, with a blank id, with
+    a blank tooltip, with a symbol in its name, and with a tooltip the resolver does not give;
+  - the table of templates: a template class missing from it, a root with no name, a root named with a symbol, a word
+    the resolver does not give, and a sample value the template does not match.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1264, of which 1248 passed and 16 skipped, the skips those of before.
+  `repo-conventions check` conforms, and the docs check finds every test the changed rows cite.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
-   and put to the maintainer through a step back. Its steps 2 to 4 are above. Step 5 is next: the three
-   sweeps of decision 9, and the root `AGENTS.md`'s section on common controls with `src/AGENTS.md`'s guards
-   (decision 8). His choices of 2026-12-02 are recorded in it:
+   and put to the maintainer through a step back. Its steps 2 to 5 are above. Step 6 is next:
+   `docs/appservices.md`, with a section on controls for hosts and an upgrading note, the `AGENTS.md` rows that
+   list what each package ships, and package validation against `2026.4.1130`. His choices of 2026-12-02 are
+   recorded in it:
    - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
    - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
      action, "Switch to dark theme";
    - the package puts its template in the application itself, as it merges its colours;
    - `AppServices.Tests` opts into Avalonia's private APIs, so that a test can change the headless
      platform's colours.
+
+   By his choice of 2026-12-03, ScopedEditors' plan starts once step 6 is merged, so that the column of the
+   root `AGENTS.md` it fills exists, and is designed against CodeQuality's next release too if it is out by
+   then (item 2), so that ScopedEditors' public converters change once. A Templates sync wanted before then
+   waits for his word on suppressing what CodeQuality finds there.
 2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
    `plans/00012`. Its session told this one on 2026-12-01, and again on 2026-12-02. Its three warnings are
    on by default, and each runs only where the compilation references its Avalonia stack:
@@ -1175,7 +1224,8 @@ application.**
    the fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
    ordinary tests share the assembly, as they do in both. `plans/00006` leaves ScopedEditors' converters to
    a plan of their own, designed against `BNCQ3006` as released. CodeQuality reaches this repository through
-   a Templates sync, on the maintainer's word.
+   a Templates sync, on the maintainer's word; Templates' newest release, `v2026.4.1201`, came before it (read
+   on 2026-12-03).
 
    On 2026-12-02 the XamlQuality session told this one that Inspections' `plans/00013` is approved, adding two
    rules to CodeQuality's next release, each on by default:
@@ -1189,7 +1239,8 @@ application.**
    `ScopedEditors.AvaloniaUI`, `BrushHelper`'s three `TryGetResource` and `ScopeToBrushConverter`'s one, which
    ScopedEditors' plan meets beside `BNCQ3006`. `AppServices.Tests` names `DialogColors.Brush` only in a
    `nameof`, so `BNCQ1011` finds nothing there either. Its version is to follow, and it reaches this
-   repository through a Templates sync, on the maintainer's word. The message has not been answered.
+   repository through a Templates sync, on the maintainer's word. The message asks nothing, so it needs no
+   answer.
 3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
@@ -1367,9 +1418,15 @@ application.**
   - a label the host names it by wins as a name does, as Avalonia names any control, held by a line of the
     test of the host's name;
   - without a service it shows nothing, and a click throws nothing, held by a test of its own.
-- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what steps 2 to 4 add changed with them**, ahead of
-  step 6, which does the rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder
-  and the strings' tests, and the rules for Avalonia's private APIs and for the overlay option.
+- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what steps 2 to 5 add changed with them**, and with
+  step 5 the root `AGENTS.md`'s invariants for names, strings and the IL sweeps, ahead of step 6, which does the
+  rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder and the strings' tests,
+  the rules for Avalonia's private APIs and for the overlay option, and step 5's guards and tables.
+- **The strings walk reads the table of templates too**, beyond decision 9, by the maintainer's choice of
+  2026-12-03: the content each template builds for each of its sample values shows no word but the host's, so a
+  template the package adds is walked for its words the day it is added, as its root's name is. Held by
+  `DialogStringsTests.Every_string_a_template_shows_for_each_of_its_sample_values_is_the_host_s`, red with a word
+  the resolver does not give planted in `ThemeModeTemplate`'s label.
 
 ## Drift from `plans/00007`
 
