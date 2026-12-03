@@ -1263,12 +1263,28 @@ test.
   them, to a template the packages write at the level its table gives, and finds every table and fence of the
   changed files whole; no changed row cites a test.
 
+**`plans/00006` step 7: AppServices `2026.4.1203`, and step 8's two messages.** On the maintainer's word of
+2026-12-03.
+- **Released.** Tag `appservices/v2026.4.1203` on `c789dfe`. Release run `47219692012` built, tested, packed,
+  checked the packs against `packages.push`, logged in through trusted publishing, pushed the five ids and made the
+  GitHub Release, marked Latest, with the five packages.
+- **Verified against the feed.** The flat container listed all five within about 17 minutes of the push,
+  `.Avalonia` last; each nuspec names AppKit at `c789dfe`; and a project with nuget.org as its only source restored
+  all five at `2026.4.1203` with no HTTP cache. The registration index, which `dotnet add package` and the IDEs
+  read, listed four of them at 22:57 UTC and `.Avalonia` by 22:59.
+- **Step 8.** DiffView was told the ids, the version and the API, and the XamlQuality session four Avalonia
+  findings its docs did not hold: `:is()` reaches no subclass that borrows its base's style key; a popup in a
+  window's overlay needs a theme; a control moved between two shown windows in one go throws in the layout pass
+  of the one it left; and a `ToggleSwitch`'s command misses a drag of its knob. Each text was the one the
+  maintainer approved, and neither asks for a reply. The XamlQuality session recorded the four the same evening,
+  for a change to its docs of its own, and will say of each whether it landed, changed or was declined.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
-   and put to the maintainer through a step back. Its steps 2 to 6 are above. Step 7, the AppServices release
-   that carries it, waits for the maintainer's word, and step 8 then tells DiffView and the XamlQuality session,
-   each in a text he approves. His choices of 2026-12-02 are recorded in it:
+   and put to the maintainer through a step back. Its steps 2 to 8 are above: step 7 released AppServices
+   `2026.4.1203` on his word of 2026-12-03, and step 8 told DiffView and the XamlQuality session, each in a text
+   he approved. His choices of 2026-12-02 are recorded in it:
    - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
    - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
      action, "Switch to dark theme";
@@ -1276,12 +1292,15 @@ test.
    - `AppServices.Tests` opts into Avalonia's private APIs, so that a test can change the headless
      platform's colours.
 
-   By his choice of 2026-12-03, ScopedEditors' plan starts once step 6 is merged, so that the column of the
-   root `AGENTS.md` it fills exists, and is designed against CodeQuality's next release too if it is out by
-   then (item 2), so that ScopedEditors' public converters change once. A Templates sync wanted before then
-   waits for his word on suppressing what CodeQuality finds there.
+   By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
+   `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
+   ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must, with his
+   choices of 2026-12-03 in it. It has been through a step back and a fresh reviewer's read, and waits for his
+   approval of its text, then to be committed on its own. A Templates sync wanted before it lands waits for his
+   word on suppressing what CodeQuality finds there.
 
-   Three of the step 5 judge's caveats go beyond the plan, and wait for his word:
+   Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
+   each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same:
    - a type in the tests that uses each of the six members the theme sweep confines, so that an AssemblyQuality
      release that stopped matching one, a field's read among them, turns the sweep red; today only the
      application's property has a standing positive control;
@@ -1840,6 +1859,7 @@ All five ids ship together at every version.
 
 | Version | Tag | Verified |
 |---|---|---|
+| `2026.4.1203` | `appservices/v2026.4.1203` | `plans/00006`, on the maintainer's word of 2026-12-03; release run `47219692012`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `c789dfe`, and a project with nuget.org as its only source restored them |
 | `2026.4.1130` | `appservices/v2026.4.1130` | `plans/00007`, `plans/00008` and `plans/00009`, and the maintainer's choices of 2026-11-30; release run `46533917639`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `ff863e4`, and a project with nuget.org as its only source restored them |
 | `2026.4.1116` | `appservices/v2026.4.1116` | `plans/00004` and `plans/00005`; release run `43931579532`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `31e9c7a`, and a project with nuget.org as its only source restored them |
 | `2026.4.1113` | `appservices/v2026.4.1113` | `plans/00003`; release run `43448071372`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `d14b1c5`, and a project with nuget.org as its only source restored them |
