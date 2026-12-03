@@ -1161,6 +1161,20 @@ application.**
    ordinary tests share the assembly, as they do in both. `plans/00006` leaves ScopedEditors' converters to
    a plan of their own, designed against `BNCQ3006` as released. CodeQuality reaches this repository through
    a Templates sync, on the maintainer's word.
+
+   On 2026-12-02 the XamlQuality session told this one that Inspections' `plans/00013` is approved, adding two
+   rules to CodeQuality's next release, each on by default:
+   - `BNCQ1011`: a key given to a parameter marked `[ResourceKey]` is a named constant of its key class, a
+     literal reported even when it equals one; it runs where the compilation can name the attribute;
+   - `BNCQ3003`: an Avalonia resource lookup, `TryGetResource`, `FindResource`, `TryFindResource`,
+     `GetResourceObservable` or a new `DynamicResourceExtension` or `StaticResourceExtension`, takes its key
+     from a marked parameter; it runs where the compilation references `Avalonia.Base` and no test framework.
+
+   Its reading of `origin/main`, outside the tests: nothing in `AppServices.AvaloniaUI`, and four `BNCQ3003` in
+   `ScopedEditors.AvaloniaUI`, `BrushHelper`'s three `TryGetResource` and `ScopeToBrushConverter`'s one, which
+   ScopedEditors' plan meets beside `BNCQ3006`. `AppServices.Tests` names `DialogColors.Brush` only in a
+   `nameof`, so `BNCQ1011` finds nothing there either. Its version is to follow, and it reaches this
+   repository through a Templates sync, on the maintainer's word. The message has not been answered.
 3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
