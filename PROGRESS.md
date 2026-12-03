@@ -1323,9 +1323,25 @@ test.
    Its reading of `origin/main`, outside the tests: nothing in `AppServices.AvaloniaUI`, and four `BNCQ3003` in
    `ScopedEditors.AvaloniaUI`, `BrushHelper`'s three `TryGetResource` and `ScopeToBrushConverter`'s one, which
    ScopedEditors' plan meets beside `BNCQ3006`. `AppServices.Tests` names `DialogColors.Brush` only in a
-   `nameof`, so `BNCQ1011` finds nothing there either. Its version is to follow, and it reaches this
-   repository through a Templates sync, on the maintainer's word. The message asks nothing, so it needs no
-   answer.
+   `nameof`, so `BNCQ1011` finds nothing there either.
+
+   On 2026-12-03 the XamlQuality session told this one that both rules shipped in CodeQuality `2026.4.1203`, on
+   nuget.org (read that day), each on by default, with four changes from its message of 2026-12-02:
+   - `BNCQ1011` follows a key through a tuple, as AssemblyQuality's `BNAQ1011` does in IL, which is what leaves
+     `AppServices.AvaloniaUI` clean: `DialogChrome.cs` 77 passes a colour deconstructed from a tuple of
+     `DialogColors`' constants;
+   - it follows no key out of an array or a table, so each call passes one named constant;
+   - a marked parameter of a method nothing in the compilation calls is reported;
+   - each finding names every value the key can take, and where each is written.
+
+   Its reading at `4c1a4b3`: nothing in `AppServices.AvaloniaUI`; in `ScopedEditors.AvaloniaUI` the four `BNCQ3003`,
+   `BrushHelper.cs` 26, 73 and 186 and `ScopeToBrushConverter.cs` 36. In a scratch copy with `BrushHelper`'s
+   `Resolve`, `ResolveThemed` and `ResolveThemedTint` marked, two `BNCQ3003` remain, `ColorFor`'s lookup and
+   `ScopeToBrushConverter`'s, and `BNCQ1011` reports eight: six literals passed in `BoolToStatusBrushConverter`
+   and `LinkifiedTextBlock`, and `KeyFor`'s computed key twice. ScopedEditors' plan is designed against it, beside
+   `BNCQ3006` (item 1). Both releases reach this repository through a Templates sync, on the maintainer's word;
+   Templates' newest release, `v2026.4.1201`, came before both (read on 2026-12-03). Neither message asks
+   anything, so neither needs an answer.
 3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
