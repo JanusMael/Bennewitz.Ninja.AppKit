@@ -329,33 +329,16 @@ public sealed class AssemblyQualityTests
     /// </para>
     /// <para>
     /// The positive control is the service's own request, its set of the application's
-    /// <c>RequestedThemeVariant</c>, which the reading lists as an allowed call.
+    /// <c>RequestedThemeVariant</c>, which the reading lists as an allowed call. The package uses none of the
+    /// other five members, so each has its positive control in
+    /// <see cref="BNAQ1010_the_theme_sweep_s_rule_reports_each_member_it_confines_where_ThemeRequestCanary_uses_it"/>,
+    /// which runs this rule over a use of each in the tests.
     /// </para>
     /// </remarks>
     [Fact]
     public void BNAQ1010_no_theme_is_requested_outside_AvaloniaThemeService()
     {
-        string[] service = [ThemeService];
-        ConfinedUseRule rule = new(
-        [
-            ConfinedUse.Member("Avalonia.Application", "RequestedThemeVariant") with { AllowedInTypes = service },
-            ConfinedUse.Member("Avalonia.Application", "RequestedThemeVariantProperty") with { AllowedInTypes = service },
-            ConfinedUse.Member("Avalonia.Controls.ThemeVariantScope", "RequestedThemeVariant") with { AllowedInTypes = service },
-            ConfinedUse.Member("Avalonia.Controls.ThemeVariantScope", "RequestedThemeVariantProperty") with
-            {
-                AllowedInTypes = service,
-            },
-            ConfinedUse.Member("Avalonia.Controls.TopLevel", "RequestedThemeVariant") with
-            {
-                IncludingSubtypes = true,
-                AllowedInTypes = service,
-            },
-            ConfinedUse.Member("Avalonia.Controls.TopLevel", "RequestedThemeVariantProperty") with
-            {
-                IncludingSubtypes = true,
-                AllowedInTypes = service,
-            },
-        ]);
+        ConfinedUseRule rule = ThemeRequestRule();
         AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
 
         AssemblyRuleResult result = rule.Analyze(scan);
@@ -365,6 +348,54 @@ public sealed class AssemblyQualityTests
         Assert.True(result.Inspected > 0, "BNAQ1010 read no method body of the Avalonia package.");
         AssertNothingSkipped("BNAQ1010 over themes", result);
         AssertReads(reading, (UseKind.Call, "Avalonia.Application::RequestedThemeVariant", ThemeService));
+    }
+
+    /// <summary>
+    /// The theme sweep's rule, run over this assembly, reports each of the six members it confines where
+    /// <see cref="ThemeRequestCanary"/> uses it: one use of each, none of them allowed, and a finding for each.
+    /// </summary>
+    /// <remarks>
+    /// The sweep's own positive control is the one member of the six the package uses, the application's property,
+    /// which the service sets. Without a use of the other five, a rule that had stopped matching one of them, the
+    /// field a <c>SetValue</c> is given among them, would read the package clean whether it requested a theme that
+    /// way or not. This assembly requests themes in tests of its own too, which the rule reports as well, so only the
+    /// canary's uses are counted.
+    /// </remarks>
+    [Fact]
+    public void BNAQ1010_the_theme_sweep_s_rule_reports_each_member_it_confines_where_ThemeRequestCanary_uses_it()
+    {
+        ConfinedUseRule rule = ThemeRequestRule();
+        AssemblyScanContext scan = AssemblyScanContext.Of(typeof(ThemeRequestCanary).Assembly);
+        string canary = typeof(ThemeRequestCanary).FullName!;
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseReading reading = rule.Read(scan);
+
+        AssertNothingSkipped("BNAQ1010 over the canary", result);
+
+        (UseKind Kind, string Member)[] expected =
+        [
+            (UseKind.Call, "Avalonia.Application::RequestedThemeVariant"),
+            (UseKind.Read, "Avalonia.Application::RequestedThemeVariantProperty"),
+            (UseKind.Call, "Avalonia.Controls.ThemeVariantScope::RequestedThemeVariant"),
+            (UseKind.Read, "Avalonia.Controls.ThemeVariantScope::RequestedThemeVariantProperty"),
+            (UseKind.Call, "Avalonia.Controls.TopLevel::RequestedThemeVariant"),
+            (UseKind.Read, "Avalonia.Controls.TopLevel::RequestedThemeVariantProperty"),
+        ];
+        ConfinedUseMatch[] uses = [.. reading.Uses.Where(use => DeclaringType(use.Method) == canary)];
+        Assert.True(
+            uses.Length == expected.Length
+                && expected.All(member => uses.Count(use => !use.Allowed && (use.Kind, use.Member) == member) == 1),
+            "BNAQ1010 must read one use of each member the theme sweep confines in the canary, none of them allowed.\n\n"
+            + "Expected:\n  " + string.Join("\n  ", expected) + "\n\nRead in the canary:\n  " + Describe(uses));
+
+        string[] unreported = [.. uses
+            .Where(use => use.Source is null || !result.Findings.Any(finding =>
+                finding.Source == use.Source && finding.Subject.Contains(use.Member, StringComparison.Ordinal)))
+            .Select(use => $"{use.Kind} {use.Member} in {use.Method} at {use.Source}")];
+        Assert.True(unreported.Length == 0,
+            "BNAQ1010 must report each of the canary's uses at its line, and reports none for:\n  "
+            + string.Join("\n  ", unreported));
     }
 
     /// <summary>
@@ -419,6 +450,37 @@ public sealed class AssemblyQualityTests
     }
 
     /// <summary>
+    /// The theme sweep's rule (<c>plans/00006</c>, decision 9): <c>RequestedThemeVariant</c> and
+    /// <c>RequestedThemeVariantProperty</c>, on <c>Application</c>, on <c>ThemeVariantScope</c>, and on
+    /// <c>TopLevel</c> and every type that derives from it, each allowed in <c>AvaloniaThemeService</c> alone. One
+    /// definition, which the sweep runs over the package and the canary's test over the tests.
+    /// </summary>
+    private static ConfinedUseRule ThemeRequestRule()
+    {
+        string[] service = [ThemeService];
+        return new(
+        [
+            ConfinedUse.Member("Avalonia.Application", "RequestedThemeVariant") with { AllowedInTypes = service },
+            ConfinedUse.Member("Avalonia.Application", "RequestedThemeVariantProperty") with { AllowedInTypes = service },
+            ConfinedUse.Member("Avalonia.Controls.ThemeVariantScope", "RequestedThemeVariant") with { AllowedInTypes = service },
+            ConfinedUse.Member("Avalonia.Controls.ThemeVariantScope", "RequestedThemeVariantProperty") with
+            {
+                AllowedInTypes = service,
+            },
+            ConfinedUse.Member("Avalonia.Controls.TopLevel", "RequestedThemeVariant") with
+            {
+                IncludingSubtypes = true,
+                AllowedInTypes = service,
+            },
+            ConfinedUse.Member("Avalonia.Controls.TopLevel", "RequestedThemeVariantProperty") with
+            {
+                IncludingSubtypes = true,
+                AllowedInTypes = service,
+            },
+        ]);
+    }
+
+    /// <summary>
     /// Fails when a rule could not load part of what it was given, naming each part in full: a clean
     /// result says nothing about what the rule never saw.
     /// </summary>
@@ -454,8 +516,11 @@ public sealed class AssemblyQualityTests
     }
 
     /// <summary>Every use <paramref name="reading"/> lists, one to a line, with where it is.</summary>
-    private static string Describe(ConfinedUseReading reading) =>
-        string.Join("\n  ", reading.Uses.Select(use =>
+    private static string Describe(ConfinedUseReading reading) => Describe(reading.Uses);
+
+    /// <summary>Each of <paramref name="uses"/>, one to a line, with where it is.</summary>
+    private static string Describe(IEnumerable<ConfinedUseMatch> uses) =>
+        string.Join("\n  ", uses.Select(use =>
             $"{(use.Allowed ? "allowed" : "NOT allowed")} {use.Kind} {use.Member} in {use.Method} at {use.Source}"));
 
     /// <summary>The type of a method AssemblyQuality names as <c>Type::Method</c>.</summary>
