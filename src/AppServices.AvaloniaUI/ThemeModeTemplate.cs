@@ -49,7 +49,7 @@ public sealed class ThemeModeTemplate : IDataTemplate
     /// <summary>
     /// Converts a mode to its name, <see cref="DialogStrings.NameThemeLight"/>,
     /// <see cref="DialogStrings.NameThemeDark"/> or <see cref="DialogStrings.NameThemeSystem"/>, for a property
-    /// that takes a string, such as the automation name of a menu item or a toggle switch. A value that is none
+    /// that takes a string, such as the automation name of a menu item or a toggle switch. A mode that is none
     /// of the three converts to its own text.
     /// </summary>
     public static IValueConverter Names { get; } = new FuncValueConverter<ThemeMode, string>(NameOf);

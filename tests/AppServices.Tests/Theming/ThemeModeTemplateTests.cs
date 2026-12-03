@@ -28,9 +28,9 @@ namespace AppServices.Tests.Theming;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each test runs under Semi, which it adds to its own application's styles: a theme's control templates
-/// decide where content is presented, and Semi is the family's theme. Each dispatch builds an application of
-/// its own, so a theme, a template or a style one test adds reaches no other.
+/// Each test that shows content runs under Semi, which it adds to its own application's styles: a theme's
+/// control templates decide where content is presented, and Semi is the family's theme. Each dispatch builds an
+/// application of its own, so a theme, a template or a style one test adds reaches no other.
 /// </para>
 /// <para>
 /// The words here are the package's defaults. <c>DialogStringsTests</c> holds them to a host's resolver, and to
@@ -123,12 +123,12 @@ public sealed class ThemeModeTemplateTests
     }, CancellationToken.None);
 
     /// <summary>
-    /// The template matches the three modes alone, and builds nothing for any other value: a value that is none
-    /// of the three shows as Avalonia shows a value with no template, and <see cref="ThemeModeTemplate.Names"/>
-    /// gives its own text.
+    /// The template matches the three modes alone, and builds nothing for any other value, a mode that is none
+    /// of the three or anything that is no mode; <see cref="ThemeModeTemplate.Names"/> gives a mode that is none
+    /// of the three its own text.
     /// </summary>
     [Fact]
-    public void The_template_matches_the_three_modes_alone_and_a_value_that_is_none_of_them_is_named_by_its_own_text()
+    public void The_template_matches_the_three_modes_alone_and_a_mode_that_is_none_of_them_is_named_by_its_own_text()
     {
         ThemeModeTemplate template = new();
 
@@ -198,6 +198,55 @@ public sealed class ThemeModeTemplateTests
 
         Assert.IsType<ThemeModeTemplate>(Assert.Single(application.DataTemplates));
     }, CancellationToken.None);
+
+    /// <summary>
+    /// A host's template for a mode stops the service adding one wherever it sits among the application's
+    /// templates, after a template for something else included.
+    /// </summary>
+    [Fact]
+    public Task A_host_s_template_for_a_mode_after_one_for_something_else_still_stops_the_service_adding_one() =>
+        Session.Dispatch(() =>
+        {
+            Application application = Application.Current!;
+            FuncDataTemplate<string> other = new((text, _) => new TextBlock { Text = text });
+            FuncDataTemplate<ThemeMode> host = new((mode, _) => new TextBlock { Text = $"host's {mode}" });
+            application.DataTemplates.Add(other);
+            application.DataTemplates.Add(host);
+            using AvaloniaThemeService service = new(application, ThemeMode.Light);
+
+            IDataTemplate[] expected = [other, host];
+            Assert.Equal(expected, application.DataTemplates);
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// A host's template that matches any one mode stops the service adding its own, so a host that replaces the
+    /// template replaces it for all three.
+    /// </summary>
+    [Fact]
+    public Task A_host_s_template_that_matches_one_mode_alone_stops_the_service_adding_one() => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        FuncDataTemplate<ThemeMode> host = new(mode => mode == ThemeMode.Dark, (mode, _) => new TextBlock { Text = $"host's {mode}" });
+        application.DataTemplates.Add(host);
+        using AvaloniaThemeService service = new(application, ThemeMode.Light);
+
+        Assert.Same(host, Assert.Single(application.DataTemplates));
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// The service puts its template in the application it is given, and none in the current one: it never reads
+    /// <see cref="Application.Current"/> (<c>plans/00006</c>, decision 2).
+    /// </summary>
+    [Fact]
+    public Task The_service_puts_its_template_in_the_application_it_is_given_and_none_in_the_current_one() =>
+        Session.Dispatch(() =>
+        {
+            Application given = new();
+            using AvaloniaThemeService service = new(given, ThemeMode.Light);
+
+            Assert.IsType<ThemeModeTemplate>(Assert.Single(given.DataTemplates));
+            Assert.Empty(Application.Current!.DataTemplates);
+        }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
     // What a host's style selects
