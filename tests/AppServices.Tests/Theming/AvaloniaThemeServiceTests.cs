@@ -117,30 +117,37 @@ public sealed class AvaloniaThemeServiceTests : IDisposable
                 "inherits Light" => new ThemeVariant("Sepia", ThemeVariant.Light),
                 _ => new ThemeVariant("Other", null),
             };
+            // Built in the other theme, so the request changes the theme in effect, after which Next names that
+            // theme again.
+            ThemeMode other = dark ? ThemeMode.Light : ThemeMode.Dark;
             Application application = Application.Current!;
-            using AvaloniaThemeService service = new(application, dark ? ThemeMode.Light : ThemeMode.Dark);
+            using AvaloniaThemeService service = new(application, other);
             List<Raised> raised = Record(service);
 
             application.RequestedThemeVariant = requested;
 
             Assert.Equal(requested, application.ActualThemeVariant);
             Assert.Equal(dark, service.IsDark);
-            Assert.Equal(dark ? ThemeMode.Light : ThemeMode.Dark, service.Next);
-            Assert.Equal(
-                [new Raised("IsDark", service.Mode, dark, service.Next), new Raised("Next", service.Mode, dark, service.Next)],
-                raised);
+            Assert.Equal(other, service.Next);
+            Assert.Equal([new Raised("IsDark", other, dark, other), new Raised("Next", other, dark, other)], raised);
         }, CancellationToken.None);
 
-    /// <summary>A mode that is none of the three is refused, and changes nothing.</summary>
+    /// <summary>
+    /// An application that is null, or a mode that is none of the three, is refused, and changes nothing: the
+    /// theme requested before stays requested, and nothing is raised.
+    /// </summary>
     [Fact]
     public Task An_application_that_is_null_or_a_mode_that_is_none_of_the_three_is_refused_and_changes_nothing() =>
         Session.Dispatch(() =>
         {
             Application application = Application.Current!;
 
-            Assert.Throws<ArgumentNullException>("application", () => new AvaloniaThemeService(null!, ThemeMode.Dark));
+            // A fresh application already requests Default, the variant a mode that is none of the three would
+            // request, so Dark is requested first.
+            application.RequestedThemeVariant = ThemeVariant.Dark;
+            Assert.Throws<ArgumentNullException>("application", () => new AvaloniaThemeService(null!, ThemeMode.Light));
             Assert.Throws<ArgumentOutOfRangeException>("mode", () => new AvaloniaThemeService(application, (ThemeMode)3));
-            Assert.Same(ThemeVariant.Default, application.RequestedThemeVariant);
+            Assert.Same(ThemeVariant.Dark, application.RequestedThemeVariant);
 
             using AvaloniaThemeService service = new(application, ThemeMode.Light);
             List<Raised> raised = Record(service);
@@ -323,23 +330,29 @@ public sealed class AvaloniaThemeServiceTests : IDisposable
         }, CancellationToken.None);
 
     /// <summary>
-    /// A disposed service raises nothing when the theme in effect changes, refuses a mode and a toggle, and
-    /// leaves the theme it requested.
+    /// A disposed service leaves the theme it requested, raises nothing when the theme in effect changes, and
+    /// refuses a mode and a toggle, requesting nothing.
     /// </summary>
     [Fact]
     public Task A_disposed_service_raises_nothing_and_refuses_a_mode_and_a_toggle() => Session.Dispatch(() =>
     {
         Application application = Application.Current!;
         HeadlessPlatformSettings platform = HeadlessPlatformSettings.Of(application);
+
+        // Built in Dark, since System requests Default, which a fresh application already requests.
+        AvaloniaThemeService dark = new(application, ThemeMode.Dark);
+        dark.Dispose();
+        Assert.Same(ThemeVariant.Dark, application.RequestedThemeVariant);
+
         AvaloniaThemeService service = new(application, ThemeMode.System);
         List<Raised> raised = Record(service);
-
         service.Dispose();
         platform.Change(PlatformThemeVariant.Dark);
         application.RequestedThemeVariant = ThemeVariant.Light;
-
         Assert.Empty(raised);
+
         Assert.Throws<ObjectDisposedException>(() => service.Mode = ThemeMode.Dark);
+        Assert.Same(ThemeVariant.Light, application.RequestedThemeVariant);
         Assert.Throws<ObjectDisposedException>(service.Toggle);
         Assert.Same(ThemeVariant.Light, application.RequestedThemeVariant);
         Assert.Empty(raised);
@@ -385,13 +398,13 @@ public sealed class AvaloniaThemeServiceTests : IDisposable
         }, CancellationToken.None);
 
     /// <summary>
-    /// A tooltip and a flyout opened from a control take the theme in effect and follow each toggle while open,
-    /// opened in the window's overlay layer and in a top level of their own.
+    /// A tooltip, a flyout and a context menu opened from a control take the theme in effect and follow each
+    /// toggle while open, opened in the window's overlay layer and in a top level of their own.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public Task A_tooltip_and_a_flyout_opened_from_a_control_take_the_theme_in_effect_and_follow_a_toggle_while_open(
+    public Task A_tooltip_a_flyout_and_a_context_menu_opened_from_a_control_take_the_theme_in_effect_and_follow_a_toggle_while_open(
         bool overlay) => Session.Dispatch(() =>
     {
         bool platformOverlay = HeadlessTestApp.PlatformOptions.OverlayPopups;
@@ -421,6 +434,16 @@ public sealed class AvaloniaThemeServiceTests : IDisposable
             Assert.True(flyout.IsOpen);
             AssertOpenedAndFollows(service, flyoutText, overlay, "The flyout");
             flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+
+            TextBlock menuText = new() { Text = "Menu item" };
+            ContextMenu menu = new() { Items = { new MenuItem { Header = menuText } } };
+            target.ContextMenu = menu;
+            menu.Open(target);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(menu.IsOpen);
+            AssertOpenedAndFollows(service, menuText, overlay, "The context menu");
+            menu.Close();
             window.Close();
             Dispatcher.UIThread.RunJobs();
         }
