@@ -1060,8 +1060,8 @@ application.**
   "System theme", each read when the content is built.
 - **The service** adds the template to its application's data templates when built, unless a template there
   matches a mode, so a host's declared first wins and a second service adds none; a refused mode adds none.
-- **The tests**: `ThemeModeTemplateTests`, 15 cases in 11 methods, under Semi, a switch and a list box among
-  them wired to the service as a host's markup wires them: the switch's `IsChecked` bound one way to `IsDark`
+- **The tests**: `ThemeModeTemplateTests`, 18 cases in 14 methods, under Semi where they show content, a switch
+  and a list box among them wired to the service as a host's markup wires them: the switch's `IsChecked` bound one way to `IsDark`
   and its `Command` to `Toggle`, its name through `Names`, and the list box's `SelectedItem` bound both ways to
   `Mode`. `DialogStringsTests` gains the six keys in its tables and two tests of their own, 4 cases, and
   `AvaloniaThemeServiceTests`' refused-mode test asserts that no template was added.
@@ -1070,9 +1070,18 @@ application.**
   the service adding no template, adding one where one matched, or looking for its own type alone; a class
   dropped; the glyph after the label; the panel unnamed, or named by its label; a template that recycles; and
   the words read once, through another mode's key, or past the resolver's fallback.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0
-  warnings. Every test of both families ran, 1235, of which 1219 passed and 16 skipped, the skips those of
-  before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check and each
+  measurement, and found every claim held, with caveats. Three of its eight planted breaks survived: the
+  service reading only the application's first template, asking a host's template about System alone, and
+  putting its template in `Application.Current` in place of the application it is given. Three tests now hold
+  them, each red with its break planted and green without. Three phrases claimed more than their tests held,
+  and now claim no more: `Names` gives its own text to a mode that is none of the three, not to any value; the
+  template's tests run under Semi where they show content; and the Drift's second behaviour is held by a line
+  of the refused-mode test, not a test of its own. A host's template that matches one mode stops the
+  package's for all three, which step 6's docs say.
+- **Verified on Windows**, after the judge's fixes. The solution's Release build, not incremental, with
+  warnings as errors, has 0 warnings. Every test of both families ran, 1238, of which 1222 passed and 16
+  skipped, the skips those of before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -1264,10 +1273,10 @@ application.**
   can open its popups in top levels of their own, as a desktop does, and restore the option after it.
   `tests/AGENTS.md` holds the rule.
 - **What the template does beyond the plan.** Step 3 settled two things the plan left open, each in the doc
-  comments and held by a test of its own:
-  - the template matches the three modes alone, so a value that is none of them shows as Avalonia shows a
-    value with no template, its own text, and `Names` gives that text too;
-  - a refused mode adds no template, as it requests no theme.
+  comments:
+  - the template matches the three modes alone, so any other value finds no template in it, and `Names` gives
+    a mode that is none of the three its own text, held by a test of its own;
+  - a refused mode adds no template, as it requests no theme, held by a line of the refused-mode test.
 - **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what steps 2 and 3 add changed with them**, ahead of
   step 6, which does the rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder
   and the strings' tests, and the rules for Avalonia's private APIs and for the overlay option.

@@ -236,7 +236,7 @@ public sealed class DialogStringsTests : IDisposable
 
         foreach ((string key, string expected) in Declared)
         {
-            Assert.True(expected == Read(key), $"{key} reads \"{Read(key)}\" by default, where plans/00008 gives \"{expected}\".");
+            Assert.True(expected == Read(key), $"{key} reads \"{Read(key)}\" by default, where its plan gives \"{expected}\".");
         }
     }
 
