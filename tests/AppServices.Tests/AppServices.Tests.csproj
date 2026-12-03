@@ -26,6 +26,17 @@
     <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>
 
+  <!-- Avalonia's private APIs, for the platform's colours alone. The headless platform's colours change
+       only through DefaultPlatformSettings and AvaloniaLocator, both private, so this is how a test shows
+       that System follows the operating system (plans/00006, decision 9, the maintainer's choice of
+       2026-12-02). The switch compiles this project against Avalonia's implementation assemblies in place
+       of its reference assemblies, and Avalonia's targets then warn AVA3001 on every build, suppressed
+       here for that reason. Only Headless/ uses them; tests/AGENTS.md holds the rule. -->
+  <PropertyGroup>
+    <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
+    <NoWarn>$(NoWarn);AVA3001</NoWarn>
+  </PropertyGroup>
+
   <!-- Semi, ClaudeForge's theme, for the tests that measure a dialog under a theme (plans/00007):
        a test adds it to its own application's styles, and HeadlessTestApp loads none. -->
   <ItemGroup>

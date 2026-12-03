@@ -988,11 +988,50 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
   families ran, 1186, of which 1170 passed and 16 skipped, the skips those of before. The docs check finds
   every test the changed rows cite, and `repo-conventions check` conforms.
 
+**`plans/00006` step 2: the theme contract, and `AvaloniaThemeService`.**
+- **Measured first, on Avalonia 12.1.3's headless platform.** Every path the step names could be driven, so
+  none rests on Avalonia's source alone.
+  - *The platform's colours.* An application subscribes to its platform's changes of colour in
+    `RegisterServices`, which `AppBuilder` calls after its `AfterPlatformServicesSetup` callback
+    (`AppBuilder.cs`, 376 to 380; `Application.cs`, 255 and 342), and reads the platform's variant from the
+    locator at each change (`ThemeVariant.cs`, 115 to 121). So `HeadlessTestApp` binds the tests' own
+    `HeadlessPlatformSettings`, a `DefaultPlatformSettings`, in that callback. A change it raises reaches the
+    application at once: with `Default` requested, the theme in effect follows it, raised once; with Light
+    requested, nothing changes. Each dispatch starts Light again.
+  - *Popups.* The headless platform opens a popup in its window's overlay layer unless `OverlayPopups` is
+    false, and a window has an overlay layer only under a theme: with none, a tooltip throws "Unable to
+    create IPopupImpl and no overlay layer is found for the target control". With `OverlayPopups` false it
+    opens each popup in a `PopupRoot`, a top level of its own, as the desktop platforms do. Either way, a
+    tooltip and a flyout take the application's theme and follow each change while open.
+  - *A scope's own theme*, the plan's first Limit. In a Light application, a tooltip and a flyout opened from
+    a control inside a `ThemeVariantScope` that requests Dark are Dark, and stay Dark through the
+    application's changes, in the overlay and in a top level alike.
+  - *Windows.* A window shown modal and one shown modeless, over an owner that requests Dark, take the
+    application's Light, and follow each of its changes while open.
+- **The contract**, in `.Abstractions`: `ThemeMode` (`System`, `Light` and `Dark`, valued 0 to 2),
+  `ThemeModes.All` (the three in that order, read-only) and `IThemeService`.
+- **The service**, in `.Avalonia`: `AvaloniaThemeService`, on the application it is given. It requests
+  `Default` for System and each other mode's own variant, reads `IsDark` and `Next` from the theme in effect
+  each time they are read, and raises each property whose value changed, each read by then as its new
+  value. A toggle sets `Mode` to `Next` and writes `[Theme.Toggle] from={From} to={To}` at Information.
+  Disposed, it stops listening. What it does beyond the plan is under Drift.
+- **The tests**, in `Theming/`: `AvaloniaThemeServiceTests`, 27 cases in 11 methods, the plan's eight points
+  and the drift's; `ThemeModeTests`, 2. `PackageLogLines` gains the toggle's template, and `LogLineFormTests`
+  pins 20.
+- **Avalonia's private APIs.** `AppServices.Tests` sets `AvaloniaAccessUnstablePrivateApis`, which compiles it
+  against Avalonia's implementation assemblies, and puts `AVA3001` in its `NoWarn` with the reason; with
+  warnings as errors its build has no warning. Only `Headless/` uses them, a rule of `tests/AGENTS.md`.
+- **Seen red.** 22 planted breaks, one at a time, each turned red the tests aimed at it, and every one of the
+  13 test methods at least once; restored, the tree was green.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0
+  warnings. Every test of both families ran, 1216, of which 1200 passed and 16 skipped, the skips those of
+  before. `repo-conventions check` conforms, and the docs check finds every class the changed rows cite.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
-   and put to the maintainer through a step back. Its step 2 is next: `ThemeMode`, `ThemeModes` and
-   `IThemeService` in `.Abstractions`, and `AvaloniaThemeService` in `.Avalonia`. His choices of 2026-12-02
+   and put to the maintainer through a step back. Its step 2 is above. Step 3 is next: `ThemeModeTemplate`,
+   its six `DialogStrings` keys, and the service putting it in the application. His choices of 2026-12-02
    are recorded in it:
    - ScopedEditors' fixes, sweeps and release are a plan of their own (Drift from `plans/00007`);
    - the switch's words are `DialogStrings` keys (Drift from `plans/00008`), and the button is named by its
@@ -1163,6 +1202,23 @@ JanusMael/Bennewitz.Ninja.Templates#128, open that day.
     tooltip that is not a string as one.
 - **`tests/AGENTS.md`'s ScopedEditors section** also said its project references all of `src/`; it
   names the family's three projects now.
+
+## Drift from `plans/00006`
+
+- **What the service does beyond the plan.** Step 2 settled three things the plan left open, each in the
+  service's doc comments and held by a test of its own:
+  - a mode that is none of the three is refused with `ArgumentOutOfRangeException`, by the constructor and by
+    `Mode`, and changes nothing;
+  - a disposed service refuses a mode and a toggle with `ObjectDisposedException`, and the theme it requested
+    stays requested;
+  - setting `Mode` requests its variant again even when the mode is unchanged, raising nothing for `Mode`, so
+    a toggle still switches the theme after a host requested one itself, the Limit that leaves `Mode` stale.
+- **`HeadlessTestApp` exposes the headless platform's options**, as `PlatformOptions`, so that the popup test
+  can open its popups in top levels of their own, as a desktop does, and restore the option after it.
+  `tests/AGENTS.md` holds the rule.
+- **The rows of `src/AGENTS.md` and `tests/AGENTS.md` for what step 2 adds changed with it**, ahead of step 6,
+  which does the rest with `docs/appservices.md`: the types each package ships, the `Theming/` folder, and the
+  rules for Avalonia's private APIs and for the overlay option.
 
 ## Drift from `plans/00007`
 

@@ -43,4 +43,6 @@ internal static class PackageLogLines
 
     public const string FailureRepeat =
         "[Failure.Repeat] reason=repeated count={Count} type=\"{Type}\" message=\"{Message}\" site=\"{Site}\"";
+
+    public const string ThemeToggle = "[Theme.Toggle] from={From} to={To}";
 }
