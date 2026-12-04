@@ -1299,6 +1299,14 @@ test.
   Every test of both families ran, 1268, of which 1252 passed and 16 skipped, the skips those of before.
   `repo-conventions check` conforms, and the docs check finds the nine tests the changed rows cite.
 - The root `AGENTS.md`, `src/AGENTS.md` and `tests/AGENTS.md` name the test beside the sweep.
+- **The judge**, in a clone of its own, reproduced the build, the suite's totals with `main`'s 16 skips by name, the
+  conventions check and the docs check, and 22 planted breaks: each of the canary's six uses taken out, and each of
+  the rule's six confinements dropped, turned the canary's test red, and the sweep only for the member the package
+  uses; a theme requested in the package four ways turned the sweep red; and the record's four plants reproduced.
+  At its word, the canary's remarks say "counts" where they said the canary's were the only uses of the other five
+  a test reads, since the rule reads the tests' own `TopLevel` call too, and say that nothing holds the rule's
+  widening of `TopLevel`'s two confinements to its subtypes, which no type Avalonia ships puts to use; and the
+  findings' check matches a member's name whole, since the property's name begins its field's.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -1325,7 +1333,11 @@ test.
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
    first, a canary for the theme sweep, is done (above); two remain:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
-     controls inside a template's content, for words and for names, tooltips and ids;
+     controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
+     for both families, a part a theme's template writes is held as fully as the package's own: the package gives
+     each it can reach a tooltip, an id and words as well as a name, through styles, as under Semi a text box's
+     clear and reveal buttons, and only a name a theme sets inside its own template, as Semi's scroll bars' are, is
+     left as a limit;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
