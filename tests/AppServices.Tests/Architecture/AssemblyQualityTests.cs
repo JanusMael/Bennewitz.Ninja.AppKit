@@ -391,7 +391,7 @@ public sealed class AssemblyQualityTests
 
         string[] unreported = [.. uses
             .Where(use => use.Source is null || !result.Findings.Any(finding =>
-                finding.Source == use.Source && finding.Subject.Contains(use.Member, StringComparison.Ordinal)))
+                finding.Source == use.Source && finding.Subject.Contains(use.Member + " ", StringComparison.Ordinal)))
             .Select(use => $"{use.Kind} {use.Member} in {use.Method} at {use.Source}")];
         Assert.True(unreported.Length == 0,
             "BNAQ1010 must report each of the canary's uses at its line, and reports none for:\n  "
