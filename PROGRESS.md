@@ -1276,8 +1276,12 @@ test.
   findings its docs did not hold: `:is()` reaches no subclass that borrows its base's style key; a popup in a
   window's overlay needs a theme; a control moved between two shown windows in one go throws in the layout pass
   of the one it left; and a `ToggleSwitch`'s command misses a drag of its knob. Each text was the one the
-  maintainer approved, and neither asks for a reply. The XamlQuality session recorded the four the same evening,
-  for a change to its docs of its own, and will say of each whether it landed, changed or was declined.
+  maintainer approved, and neither asks for a reply. The XamlQuality session reported on 2026-12-04 that all four
+  landed as measured, in JanusMael/Bennewitz.Ninja.Inspections#177. The first also showed a defect in its own
+  `BNXQ1009` and `BNXQ1010`, which read `:is()` against a control's own type rather than its style key, fixed in
+  JanusMael/Bennewitz.Ninja.Inspections#178 for its next release: stricter where a style picks such a type by
+  `:is()` of its own name. ScopedEditors runs both rules (`GeneratedRowRuleTests`), and its markup holds no `:is(`
+  (read on 2026-12-04).
 
 **The theme sweep's canary, the first of the step 5 judge's three caveats.** By the maintainer's choice of
 2026-12-03.
@@ -1324,10 +1328,23 @@ test.
    By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
    `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
    ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must, with his
-   choices of 2026-12-03 in it. It has been through a step back and a fresh reviewer's read. Asked the same evening
-   to approve its text, the maintainer chose one more review round first: a fresh reviewer reads it against his
-   choices, what it finds goes into a third draft, and the text comes back to him. Once approved, it is committed on
-   its own. A Templates sync wanted before it lands waits for his word on suppressing what CodeQuality finds there.
+   choices of 2026-12-03 and 2026-12-04 in it. It is still a draft, kept out of the repository until he approves its
+   text: each time he has been asked, he has chosen another fresh review first, the last on 2026-12-04 for its sixth
+   draft, and each review's findings make the next draft. Once approved, it is committed on its own. His choices of
+   2026-12-04:
+   - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
+     a change of theme. A binding runs its converter again only when the value it reads changes, never when a
+     property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
+     reaches every element holding it, as `BrushHelper`'s shared brushes do today.
+   - A Templates sync that brings CodeQuality `2026.4.1203` need not wait for the plan. It suppresses the seven
+     findings in `ScopedEditors.AvaloniaUI` where each is, with its reason, and states each test assembly's
+     isolation; the plan removes each suppression with what it suppresses. Templates' newest release,
+     `v2026.4.1201`, predates it (read on 2026-12-04).
+
+   On 2026-12-04 the XamlQuality session was sent two findings of the plan's measurement of Semi 12.1.0, in a text
+   the maintainer approved: a style replaces a value a control template sets only when its selector has an
+   activator, and the interactive parts Semi's templates write have no name, tooltip or id of their own. The text
+   asks for no reply; the session said it would report the outcome once they land.
 
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
