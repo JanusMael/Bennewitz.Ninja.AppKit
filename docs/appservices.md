@@ -69,7 +69,8 @@ the exception. A failure that ends the run is reported whatever the filter says.
 
 `--version`'s answer goes to `AppMainOptions.Out`, and a run's own reports to `AppMainOptions.Error`:
 a missing version, a usage error, a failure the work lets escape, one after Ctrl+C, `OnFatal`'s throw
-after it, and a callback's throw while the run begins or ends. Null, the default, is the process's
+after a failure, and a callback's throw as the run begins or ends, unless SIGTERM, another thread's
+exception or the process's exit ends it. Null, the default, is the process's
 `Console.Out` or `Console.Error`, read at each write, so a run given no writer writes where it always
 has. A writer the run is given is used as it is, never wrapped or disposed: each answer or report is one
 `WriteLine`, ending in the writer's own line break, flushed after it, so a report is out of it before
