@@ -1466,10 +1466,27 @@ test.
   and fence of the changed files whole. After the judge's fixes, which change markdown alone, the docs check and
   `repo-conventions check` ran again, with the same results.
 
+**`plans/00011` steps 5 and 6: the release, and the version to Templates**, on 2026-12-10, which complete the plan.
+- **Released.** AppServices `2026.4.1210`, on the maintainer's word of 2026-12-10: tag `appservices/v2026.4.1210` on
+  `6a0c3bd`. Release run `48592432450` built, tested, packed, checked the packs against `packages.push`, logged in
+  through trusted publishing, pushed the five ids and made the GitHub Release, marked Latest, with the five packages.
+  Since `2026.4.1203` it changes `Bennewitz.Ninja.AppServices.EntryPoint` alone, by the writers of steps 2 and 4; the
+  family's other four ids carry only the README step 4 rewrote. ScopedEditors, unchanged since `2026.4.1116`, was
+  not released.
+- **Verified against the feed.** The flat container listed the first id, `.EntryPoint`, about half an hour after the
+  push and the last, `Bennewitz.Ninja.AppServices`, nearly an hour after it, where `2026.4.1113`, `2026.4.1130` and
+  `2026.4.1203` took about 8, 25 and 17 minutes; each nuspec names AppKit at `6a0c3bd`; and a project with nuget.org
+  as its only source restored all five at `2026.4.1210` with no HTTP cache. The registration index, which
+  `dotnet add package` and the IDEs read, listed all five by 18:21 UTC.
+- **Step 6.** Templates was sent the version once the feed held it, in the text the maintainer approved, and adopted
+  it the same day in JanusMael/Bennewitz.Ninja.Templates#142, its `plans/00015` steps 2 to 4 (open when read on
+  2026-12-10). Its `bbconsole` template's run method passes its streams through `Out` and `Error`, and its parity
+  tests found a case run in-process and the same case run as a process to give the same exit code, stdout and
+  stderr, byte for byte on Windows, the exit-1 report's stack trace included, which `plans/00011` left to the runtime
+  and did not measure. Its message asks nothing, so it needs no answer.
+
 **Next, in order:**
-1. **`plans/00011`'s steps 5 and 6**: a release of the AppServices family, on the maintainer's word; and the version
-   sent to Templates, whose `plans/00015` step 2 starts then, in a text he approves.
-2. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
+1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
    and put to the maintainer through a step back. Its steps 2 to 8 are above: step 7 released AppServices
    `2026.4.1203` on his word of 2026-12-03, and step 8 told DiffView and the XamlQuality session, each in a text
@@ -1482,7 +1499,7 @@ test.
      platform's colours.
 
    By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
-   `2026.4.1203` (item 3), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
+   `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
    ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must, with his
    choices of 2026-12-03 to 2026-12-08 in its status line. It is still a draft, its eleventh, kept out of the
    repository until he approves its text: each time he has been asked, he has chosen another review first, the last
@@ -1491,9 +1508,13 @@ test.
    in a row, no style of the package's reaches a part, and the editor's wrapper gives a part a name, a tooltip, an id
    and words only where nothing has set them, so a value a theme's template writes, as a scroll bar's parts', stays
    the theme's, and a host's control theme stays the host's; the package's own rows and controls keep their styles.
-   The other two are next: how the package reads a button a host's own style puts in a Fluent text box, and ids in a
-   host's editor that move as their owners come and go. Then draft 12, then his approval; once approved, it is
-   committed on its own. His choices of 2026-12-04:
+   He answered the other two on 2026-12-10. A button in a Fluent text box is Fluent's clear or reveal button only when
+   it holds, by reference, the control theme Fluent gives that button, so a button a host's own style puts there stays
+   the host's: the package may leave one of Fluent's unnamed, where a host declares that theme's key itself, but never
+   gives a host's button Fluent's words. And the ids of a host's parts, numbered by their owners' places where nothing
+   above them has one, move as the items before them come and go, added, removed or scrolled out, which the plan
+   states as a limit, a host keeping them stable by giving its own controls ids. Then draft 12, then his approval;
+   once approved, it is committed on its own. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -1525,7 +1546,7 @@ test.
      `plans/00010`'s draft gives ScopedEditors' own;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
-3. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
+2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
    `plans/00012`. Its session told this one on 2026-12-01, and again on 2026-12-02. Its three warnings are
    on by default, and each runs only where the compilation references its Avalonia stack:
    - `BNCQ3004`: a headless test assembly states its isolation;
@@ -1575,7 +1596,7 @@ test.
    `Resolve`, `ResolveThemed` and `ResolveThemedTint` marked, two `BNCQ3003` remain, `ColorFor`'s lookup and
    `ScopeToBrushConverter`'s, and `BNCQ1011` reports eight: six literals passed in `BoolToStatusBrushConverter`
    and `LinkifiedTextBlock`, and `KeyFor`'s computed key twice. ScopedEditors' plan is designed against it, beside
-   `BNCQ3006` (item 2). Both releases reach this repository through a Templates sync, on the maintainer's word;
+   `BNCQ3006` (item 1). Both releases reach this repository through a Templates sync, on the maintainer's word;
    Templates' `v2026.4.1204`, released on 2026-12-04, pins `2026.4.1203` (read on 2026-12-09). Neither message asks
    anything, so neither needs an answer.
 
@@ -1584,17 +1605,17 @@ test.
    console and static state. No release of Templates pins it yet (read on 2026-12-09). Once this repository's pin
    reaches it, `plans/00011` expects it to report `tests/EntryPointProbe`'s writes to the console, which are on
    purpose, each then suppressed with that reason (its Scope).
-4. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
+3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
    come, goes its change of 2026-11-12 and 2026-11-13 (`plans/00002` step 6, `plans/00003` step 5): its
    classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
    rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
    same change.
-5. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
+4. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
    when the family next changes. The policy names this repository and covers all eight ids, each pushed:
-   AppServices' five last at `2026.4.1203`, ScopedEditors' three at `2026.4.1116`.
-6. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
+   AppServices' five last at `2026.4.1210`, ScopedEditors' three at `2026.4.1116`.
+5. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
 
@@ -2085,6 +2106,7 @@ All five ids ship together at every version.
 
 | Version | Tag | Verified |
 |---|---|---|
+| `2026.4.1210` | `appservices/v2026.4.1210` | `plans/00011`, on the maintainer's word of 2026-12-10; release run `48592432450`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `6a0c3bd`, and a project with nuget.org as its only source restored them |
 | `2026.4.1203` | `appservices/v2026.4.1203` | `plans/00006`, on the maintainer's word of 2026-12-03; release run `47219692012`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `c789dfe`, and a project with nuget.org as its only source restored them |
 | `2026.4.1130` | `appservices/v2026.4.1130` | `plans/00007`, `plans/00008` and `plans/00009`, and the maintainer's choices of 2026-11-30; release run `46533917639`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `ff863e4`, and a project with nuget.org as its only source restored them |
 | `2026.4.1116` | `appservices/v2026.4.1116` | `plans/00004` and `plans/00005`; release run `43931579532`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `31e9c7a`, and a project with nuget.org as its only source restored them |
