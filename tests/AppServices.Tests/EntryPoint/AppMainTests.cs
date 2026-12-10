@@ -48,9 +48,12 @@ namespace AppServices.Tests.EntryPoint;
 /// <para>
 /// ⭐ The tests of the writers (plans/00011) run each report of a run's own path twice, given no writer and
 /// given two, so that what the console gets is the text the given error writer must get. That writer holds
-/// what it is given until its flush, so the test reads each report flushed on its own. Each report a
-/// process-wide event raises is reached through the seams above, a task's exception through the real event
-/// and a collection.
+/// what it is given until its flush, so the test reads each report flushed on its own, and it records its
+/// disposal. The console's writers count their flushes, which a run never makes. The console's error writer
+/// and the given one both end a line with <see cref="LineBreak"/>, which no platform uses, so that a report
+/// ending in it on both shows each written through its writer's <c>WriteLine</c>. Each report a process-wide
+/// event raises is reached through the seams above, a task's exception through the real event and a
+/// collection.
 /// </para>
 /// </remarks>
 public sealed class AppMainTests : IDisposable
@@ -68,6 +71,10 @@ public sealed class AppMainTests : IDisposable
 
     // The fatal report's first line, which the tests of the writers read.
     private const string Fatal = "fatal: AppServices.Tests stopped on an unhandled exception";
+
+    // A line break no platform uses, given to the writers a test of the writers reads, so that a report
+    // whose line was ended by anything but its writer's WriteLine shows.
+    private const string LineBreak = "<EOL>\n";
 
     private readonly TextWriter _originalOut = Console.Out;
     private readonly TextWriter _originalError = Console.Error;
@@ -765,20 +772,25 @@ public sealed class AppMainTests : IDisposable
     [InlineData("desktop")]
     public async Task Version_prints_the_PublicVersion_on_the_given_Out_flushed_and_nothing_on_the_console(string kind)
     {
-        HoldingWriter output = new();
+        HoldingWriter output = new() { NewLine = LineBreak };
         HoldingWriter error = new();
 
         int code = await Run(kind, Versioned, ["--version"], options: new AppMainOptions { Out = output, Error = error });
 
         Assert.Equal(0, code);
-        Assert.Equal([PublicVersionOf(Versioned) + Environment.NewLine], output.Flushed);
+        Assert.Equal([PublicVersionOf(Versioned) + LineBreak], output.Flushed);
         Assert.Equal("", output.Held);
         Assert.Equal("", error.Text + error.Held);
+        Assert.False(output.Disposed);
+        Assert.False(error.Disposed);
         Assert.Equal("", _stdout.ToString());
         Assert.Equal("", _stderr.ToString());
     }
 
-    /// <summary>The reports a run makes on its own path (plans/00011, decision 2), in each kind that makes each.</summary>
+    /// <summary>
+    /// The reports a run makes on its own path (plans/00011, decision 2), in each kind that makes each. A
+    /// design-time stop's are this path's too, and have a test of their own, since that run returns no code.
+    /// </summary>
     public static TheoryData<string, string> OwnReports => new()
     {
         { "console", "a missing version" },
@@ -808,16 +820,20 @@ public sealed class AppMainTests : IDisposable
     public async Task Each_report_of_the_run_s_own_path_is_on_the_given_Error_flushed_as_the_text_the_console_gets(string kind, string report)
     {
         Reporting run = OwnReport(report);
+        FlushCountingWriter stdout = new();
+        FlushCountingWriter stderr = new() { NewLine = LineBreak };
+        Console.SetOut(stdout);
+        Console.SetError(stderr);
 
         // Given no writer, as before: on the console.
         int onTheConsole = await Run(kind, run.Program, run.Args, run.Work, run.Options);
-        string consoleText = _stderr.ToString();
-        Assert.Equal("", _stdout.ToString());
-        _stderr.GetStringBuilder().Clear();
+        string consoleText = stderr.ToString();
+        Assert.Equal("", stdout.ToString());
+        stderr.GetStringBuilder().Clear();
 
         // Given two: the same text on the error writer, each report flushed on its own, and nothing on the console.
         HoldingWriter output = new();
-        HoldingWriter error = new();
+        HoldingWriter error = new() { NewLine = LineBreak };
         int onTheWriters = await Run(kind, run.Program, run.Args, run.Work, run.Options with { Out = output, Error = error });
 
         Assert.Equal(onTheConsole, onTheWriters);
@@ -826,12 +842,58 @@ public sealed class AppMainTests : IDisposable
         for (int i = 0; i < run.Headlines.Length; i++)
         {
             Assert.StartsWith(run.Headlines[i], error.Flushed[i]);
+            Assert.EndsWith(LineBreak, error.Flushed[i]);
         }
 
         Assert.Equal("", error.Held);
         Assert.Equal("", output.Text + output.Held);
-        Assert.Equal("", _stdout.ToString());
-        Assert.Equal("", _stderr.ToString());
+        Assert.False(output.Disposed);
+        Assert.False(error.Disposed);
+        Assert.Equal("", stdout.ToString());
+        Assert.Equal("", stderr.ToString());
+
+        // Neither run flushed the console's writers.
+        Assert.Equal(0, stdout.Flushes + stderr.Flushes);
+    }
+
+    [Theory]
+    [InlineData("console")]
+    [InlineData("host")]
+    [InlineData("desktop")]
+    public async Task A_design_time_stop_reports_its_ending_callbacks_throws_on_the_given_Error_flushed_as_the_text_the_console_gets(string kind)
+    {
+        Microsoft.Extensions.Hosting.HostAbortedException stop = new();
+        FlushCountingWriter stdout = new();
+        FlushCountingWriter stderr = new() { NewLine = LineBreak };
+        Console.SetOut(stdout);
+        Console.SetError(stderr);
+
+        // Given no writer, as before: on the console.
+        Assert.Same(stop, await Assert.ThrowsAnyAsync<Exception>(() =>
+            Run(kind, Versioned, [], _ => throw stop, EndingCallbacksThatThrow())));
+        string consoleText = stderr.ToString();
+        stderr.GetStringBuilder().Clear();
+
+        // Given two: the same text on the error writer, each report flushed on its own, and nothing on the console.
+        HoldingWriter output = new();
+        HoldingWriter error = new() { NewLine = LineBreak };
+        Assert.Same(stop, await Assert.ThrowsAnyAsync<Exception>(() =>
+            Run(kind, Versioned, [], _ => throw stop, EndingCallbacksThatThrow() with { Out = output, Error = error })));
+
+        Assert.Equal(consoleText, error.Text);
+        Assert.Equal(2, error.Flushed.Count);
+        Assert.StartsWith(Threw(nameof(AppMainOptions.WriteLogLine)), error.Flushed[0]);
+        Assert.StartsWith(Threw(nameof(AppMainOptions.FlushLog)), error.Flushed[1]);
+        Assert.All(error.Flushed, flushed => Assert.EndsWith(LineBreak, flushed));
+        Assert.Equal("", error.Held);
+        Assert.Equal("", output.Text + output.Held);
+        Assert.False(output.Disposed);
+        Assert.False(error.Disposed);
+        Assert.Equal("", stdout.ToString());
+        Assert.Equal("", stderr.ToString());
+
+        // Neither run flushed the console's writers.
+        Assert.Equal(0, stdout.Flushes + stderr.Flushes);
     }
 
     [Theory]
@@ -903,17 +965,25 @@ public sealed class AppMainTests : IDisposable
     public async Task Each_report_a_process_wide_event_raises_is_on_the_console_and_nothing_on_the_given_writers(string kind, string raised)
     {
         Reporting run = ProcessWideReport(raised);
-        StringWriter output = new();
-        StringWriter error = new();
+        FlushCountingWriter stdout = new();
+        FlushCountingWriter stderr = new();
+        Console.SetOut(stdout);
+        Console.SetError(stderr);
+        FlushCountingWriter output = new();
+        FlushCountingWriter error = new();
 
         // Whatever an earlier test abandoned is collected now, before this run hooks in.
         CollectGarbage();
         await Run(kind, run.Program, run.Args, run.Work, run.Options with { Out = output, Error = error });
 
-        AssertInOrder(run.Headlines, _stderr.ToString());
+        // On the console, never flushed. The given writers are neither written nor flushed: an event comes on a
+        // thread of the runtime's, and a writer given to one run need not be safe across threads.
+        AssertInOrder(run.Headlines, stderr.ToString());
+        Assert.Equal("", stdout.ToString());
+        Assert.Equal(0, stdout.Flushes + stderr.Flushes);
         Assert.Equal("", output.ToString());
         Assert.Equal("", error.ToString());
-        Assert.Equal("", _stdout.ToString());
+        Assert.Equal(0, output.Flushes + error.Flushes);
     }
 
     [Theory]
@@ -1277,6 +1347,9 @@ public sealed class AppMainTests : IDisposable
         /// <summary>Everything its flushes let out.</summary>
         public string Text => string.Concat(Flushed);
 
+        /// <summary>Whether it was disposed, which a run never does to a writer it is given.</summary>
+        public bool Disposed { get; private set; }
+
         public override void Write(char value) => _held.Append(value);
 
         public override void Write(string? value) => _held.Append(value);
@@ -1288,6 +1361,12 @@ public sealed class AppMainTests : IDisposable
                 Flushed.Add(_held.ToString());
                 _held.Clear();
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
         }
     }
 
