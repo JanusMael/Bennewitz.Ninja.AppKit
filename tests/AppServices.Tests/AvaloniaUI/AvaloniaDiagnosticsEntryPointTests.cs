@@ -81,6 +81,17 @@ public sealed class AvaloniaDiagnosticsEntryPointTests : IDisposable
     }
 
     [Fact]
+    public void The_options_set_neither_writer()
+    {
+        // A desktop app has no console of its own to hand a run (plans/00011, decision 6), so its run answers
+        // and reports on the process's, and its reports reach its log and its dialog through the callbacks.
+        AppMainOptions options = AvaloniaDiagnostics.EntryPointOptions();
+
+        Assert.Null(options.Out);
+        Assert.Null(options.Error);
+    }
+
+    [Fact]
     public void A_task_exception_nobody_observed_is_logged_at_Error()
     {
         InvalidOperationException unobserved = new("nobody awaited this");

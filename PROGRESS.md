@@ -1313,22 +1313,80 @@ test.
   widening of `TopLevel`'s two confinements to its subtypes, which no type Avalonia ships puts to use; and the
   findings' check matches a member's name whole, since the property's name begins its field's.
 
-**Next, in order:**
-1. **`plans/00011`, the entry point's output and error writers, was approved on 2026-12-08** and committed on its
-   own (JanusMael/Bennewitz.Ninja.AppKit#74, merged on 2026-12-09). Templates' `plans/00015`, approved on
-   2026-12-07, runs a console app's cases in one process, each through the app's own entry code with streams of its
-   own, and asked for it (its decision 3): `AppMainOptions` gains an output and an error writer, and `--version`'s
-   answer and every report go through them; its step 1 asked which run reports an exception raised on another
-   thread while runs share the process. The maintainer approved the reply that day: AppKit takes the request as
-   `plans/00011`. The plan was approved as its fifth draft, after four reviews, with his choices of 2026-12-08 in it:
-   - a report a process-wide event raises stays on the process's `Console.Error`, as today, which narrows
-     Templates' "every report" (decision 3);
-   - the package flushes only a writer a run is given, so a run given none behaves as before (decisions 1 and 4).
+**`plans/00011`, the entry point's output and error writers, approved 2026-12-08** and committed on its own
+(JanusMael/Bennewitz.Ninja.AppKit#74, merged on 2026-12-09).
+- **What it answers.** Templates' `plans/00015`, approved on 2026-12-07, runs a console app's cases in one process,
+  each through the app's own entry code with streams of its own, and asked for it (its decision 3): `AppMainOptions`
+  gains an output and an error writer, and `--version`'s answer and every report go through them; its step 1 asked
+  which run reports an exception raised on another thread while runs share the process. The maintainer approved
+  the reply that day: AppKit takes the request as `plans/00011`.
+- **The maintainer's choices of 2026-12-08**, in the plan, approved as its fifth draft after four reviews:
+  - a report a process-wide event raises stays on the process's `Console.Error`, as today, which narrows
+    Templates' "every report" (decision 3);
+  - the package flushes only a writer a run is given, so a run given none behaves as before (decisions 1 and 4).
+- **Templates was told of decision 3** on 2026-12-09, in a text he approved, and records it in its `PROGRESS.md` as
+  drift from its decision 3 (JanusMael/Bennewitz.Ninja.Templates#141, open when read on 2026-12-09); its step 2
+  starts when it is sent the version.
 
-   Templates was told of decision 3 on 2026-12-09, in a text he approved, and records it in its `PROGRESS.md` as
-   drift from its decision 3 (JanusMael/Bennewitz.Ninja.Templates#141, open when read on 2026-12-09); its step 2
-   starts when it is sent the version. Next: step 2, the implementation; a release of the AppServices family, on
-   his word; and the version sent to Templates, in a text he approves.
+**`plans/00011` step 2: `AppMainOptions.Out` and `Error`**, built 2026-12-09 as decisions 1 to 4 and 6 give them.
+- **The API.** `Out` and `Error`, each a `TextWriter?` with `init`, at the end of the record, each with a doc
+  comment of its own; the record's summary names them. Null, the default, is the process's `Console.Out` or
+  `Console.Error`, read at each write and never flushed, so a run given no writer writes as before. A given writer
+  is used as given, never wrapped or disposed, and flushed after each write.
+- **Where each report goes.** `AnswerVersion`, `Begin`, `Failed` and `End`, `AppMain`'s own path, hand the run's
+  error writer to what they report through, and every event handler hands `ConsoleError`, a constant null, which is
+  the process's `Console.Error`; `ReportFatal`, `Invoke` and `EndWith`, which both reach, take their writer from
+  their caller. `--version`'s answer goes on the given `Out` unguarded, so a write or a flush that throws fails the
+  run, exit 1. A report's write and its flush share one guard, so an error writer's throw from either is dropped,
+  and the next report still tries the writer.
+- **The comments.** The two members' doc comments, the record's summary, a remark on `EntryRun` saying where a
+  report goes, and the comments of the lines the step rewrote came with the code; the other comments that name
+  stdout or stderr are step 4's.
+- **The tests**, 49 cases more. `AppMainTests`, 48:
+  - `--version`'s answer on a given `Out` in each kind, flushed, and nothing on the console;
+  - each report of a run's own path, in 20 cases over the kinds that make it: a missing version, a usage error, a
+    failure, one after Ctrl+C, `OnFatal`'s throw after a failure, and the start line's, the exit line's and the
+    flush's throws. Each case runs given no writer and then given two, and the given error writer gets the
+    console's text, flushed report by report, with nothing on the console;
+  - `OnFatal` finding the fatal report already flushed out of a writer that holds what it is given until its
+    flush, in each kind;
+  - given no writer, the console's writers of the moment, the error writer redirected during the work, and neither
+    flushed, in each kind;
+  - each report a process-wide event raises on the console and nothing on the given writers, in 10 cases: an
+    exception on another thread, with `OnFatal`'s throw and the ending callbacks', in each kind; a task exception
+    nobody observed, with its filter's throw and its callback's, through the real event and a collection; Ctrl+C's
+    cancellation failing; and the ending callbacks' throws at SIGTERM and at the process's exit;
+  - a given `Error` whose `WriteLine` throws, and one whose `Flush` alone does, each leaving the exit code and every
+    callback after it; and one that throws on its first write alone, which still gets the report after it,
+    `OnFatal`'s throw;
+  - a given `Out` whose `WriteLine` throws on `--version`, and one whose `Flush` alone does, in each kind: exit 1,
+    the report on the given `Error`.
+
+  `With_changes_one_member_and_keeps_the_rest` now changes `Error` and keeps the other seven members.
+  `AvaloniaDiagnosticsEntryPointTests`, 1: `EntryPointOptions()` sets neither writer.
+- **Seen red.** Each of 31 planted breaks turned the tests aimed at it red, one at a time, each run against
+  the two classes, and every new case was red under at least one; restored, the tree was green, 178 of 178:
+  - `--version`'s answer on the console whatever `Out` holds, left unflushed, and guarded;
+  - a report on a given writer left unflushed, flushed outside the guard, flushed once when the run ends, and
+    written without its line break;
+  - every report on the console whatever `Error` holds;
+  - the console's error writer read when the run starts, and the console's error and output writers flushed;
+  - each report of a run's own path sent to the console, one break for each place a writer is handed over, nine;
+  - each report an event handler makes sent to the run's error writer, one for each place, eight;
+  - a writer that threw once dropped for good, and the guard holding the console's throws alone;
+  - an output writer set in `EntryPointOptions()`.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1317, `main`'s 1268 and the 49 new cases, of which 1301 passed and 16 skipped,
+  the skips those of before: the native probe's runs with no binary named, the signal tests, Windows Terminal's
+  and the Linux share test. `repo-conventions check` conforms. The console probe, published with native AOT for
+  win-x64 with no warning, passed `EntryPointProbeTests` against its binary, the four signal tests skipped as they
+  are on Windows; CI's `aot-linux` runs them.
+
+**Next, in order:**
+1. **`plans/00011`'s steps 3 to 6**: package validation against `2026.4.1110` and `2026.4.1203`, by hand; the docs,
+   the other comments that name stdout or stderr and the `AGENTS.md` rows; a release of the AppServices family, on
+   the maintainer's word; and the version sent to Templates, whose `plans/00015` step 2 starts then, in a text he
+   approves.
 2. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
    and put to the maintainer through a step back. Its steps 2 to 8 are above: step 7 released AppServices

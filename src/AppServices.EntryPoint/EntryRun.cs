@@ -45,6 +45,13 @@ internal enum AppKind
 /// task exception nobody observed is reported on stderr. Every failure that ends the run is reported
 /// whatever it says, and every unobserved exception still reaches the app's callback.
 /// </para>
+/// <para>
+/// ⛔ <b>A report goes where its path says</b> (<c>plans/00011</c>, decisions 2 and 3). What
+/// <see cref="AppMain"/>'s own path reports, through <see cref="AnswerVersion"/>, <see cref="Begin"/>,
+/// <see cref="Failed"/> and <see cref="End"/>, goes on the run's writers, whichever thread it runs on; what an
+/// event handler reports goes on the process's <c>Console.Error</c>, since every live run sees the event. A
+/// helper both reach is handed by its caller which writer to use, unresolved.
+/// </para>
 /// </remarks>
 internal sealed class EntryRun : IDisposable
 {
@@ -66,6 +73,12 @@ internal sealed class EntryRun : IDisposable
     private const int NotBegun = 0;
     private const int Begun = 1;
     private const int Ended = 2;
+
+    // What an event handler hands a helper for its reports (plans/00011, decision 3): no writer of a run's,
+    // so the report goes on the process's Console.Error, read at the write.
+    // ⛔ Null, never Console.Error itself: a writer handed over is flushed after each write, and the package
+    // never flushes the console's (decision 1).
+    private const TextWriter? ConsoleError = null;
 
     private static readonly AsyncLocal<EntryRun?> s_current = new();
 
@@ -151,11 +164,23 @@ internal sealed class EntryRun : IDisposable
     {
         if (ReadPublicVersion() is not { } version)
         {
-            Error($"error: {AppName} carries no [AssemblyMetadata(\"PublicVersion\")], so it has no release version to print");
+            Error(_options.Error, $"error: {AppName} carries no [AssemblyMetadata(\"PublicVersion\")], so it has no release version to print");
             return Decided(Failure);
         }
 
-        Console.Out.WriteLine(version);
+        // ⛔ Unguarded (plans/00011, decision 4): a write or a flush that throws reaches AppMain's catch and
+        // fails the run, exit 1, as a stdout whose write throws does, so that a script never reads 0 from an
+        // answer it did not get. The console's writer is read now, and never flushed.
+        if (_options.Out is { } output)
+        {
+            output.WriteLine(version);
+            output.Flush();
+        }
+        else
+        {
+            Console.Out.WriteLine(version);
+        }
+
         return Decided(0);
     }
 
@@ -171,7 +196,8 @@ internal sealed class EntryRun : IDisposable
             // The version is read inside the guard, so that an assembly whose attributes cannot be read
             // costs the line and never the run.
             Invoke(nameof(AppMainOptions.WriteLogLine),
-                () => write(StartLine, AppName, ReadPublicVersion() ?? "unknown", Environment.ProcessId));
+                () => write(StartLine, AppName, ReadPublicVersion() ?? "unknown", Environment.ProcessId),
+                _options.Error);
         }
     }
 
@@ -187,7 +213,7 @@ internal sealed class EntryRun : IDisposable
             // the expected way to end; anything else is still worth seeing.
             if (exception is not OperationCanceledException)
             {
-                Error($"fatal: {AppName} stopped on an unhandled exception after Ctrl+C", exception);
+                Error(_options.Error, $"fatal: {AppName} stopped on an unhandled exception after Ctrl+C", exception);
             }
 
             return Decided(Cancelled);
@@ -195,13 +221,13 @@ internal sealed class EntryRun : IDisposable
 
         if (_kind == AppKind.Console && exception is UsageException usage)
         {
-            Error(string.IsNullOrWhiteSpace(_options.Usage)
+            Error(_options.Error, string.IsNullOrWhiteSpace(_options.Usage)
                 ? $"error: {usage.Message}"
                 : $"error: {usage.Message}{Environment.NewLine}{Environment.NewLine}{_options.Usage}");
             return Decided(UsageError);
         }
 
-        ReportFatal(exception);
+        ReportFatal(exception, _options.Error);
         return Decided(Failure);
     }
 
@@ -214,11 +240,11 @@ internal sealed class EntryRun : IDisposable
     {
         if (_code is { } code)
         {
-            EndWith(ExitedWithCode, code);
+            EndWith(_options.Error, ExitedWithCode, code);
         }
         else
         {
-            EndWith(StoppedByDesignTimeTool);
+            EndWith(_options.Error, StoppedByDesignTimeTool);
         }
     }
 
@@ -242,7 +268,7 @@ internal sealed class EntryRun : IDisposable
         {
             // A callback registered on the token threw, or the run has just ended. Either way this
             // runs on the runtime's signal thread, where an escaping exception would end the process.
-            Error($"warning: {AppName}: cancellation did not complete cleanly", exception);
+            Error(ConsoleError, $"warning: {AppName}: cancellation did not complete cleanly", exception);
         }
 
         return true;
@@ -252,7 +278,7 @@ internal sealed class EntryRun : IDisposable
     /// What SIGTERM does to a console or desktop run: ends it, its exit line and its flush, and leaves
     /// the signal to end the process as it does by default.
     /// </summary>
-    internal void OnSigterm() => EndWith(EndedBySigterm);
+    internal void OnSigterm() => EndWith(ConsoleError, EndedBySigterm);
 
     // The runtime ends the process when this returns, on an exception from another thread, and no
     // finally runs; a test calls it from inside the work, since the real event ends the test host.
@@ -261,11 +287,11 @@ internal sealed class EntryRun : IDisposable
         Exception exception = e.ExceptionObject as Exception
             ?? new InvalidOperationException($"A non-exception object was thrown: {e.ExceptionObject}");
 
-        ReportFatal(exception);
+        ReportFatal(exception, ConsoleError);
 
         if (e.IsTerminating)
         {
-            EndWith(EndedByUnhandledException);
+            EndWith(ConsoleError, EndedByUnhandledException);
         }
     }
 
@@ -274,7 +300,7 @@ internal sealed class EntryRun : IDisposable
     // end twice. A test calls it from inside the work.
     // ⚠ SIGTERM is not such an exit: on Linux it ends the process without raising ProcessExit, so
     // RegisterSigterm ends the run for it instead.
-    internal void OnProcessExit(object? sender, EventArgs e) => EndWith(ExitedWithCode, Environment.ExitCode);
+    internal void OnProcessExit(object? sender, EventArgs e) => EndWith(ConsoleError, ExitedWithCode, Environment.ExitCode);
 
     public void Dispose()
     {
@@ -302,9 +328,11 @@ internal sealed class EntryRun : IDisposable
     /// Ends the run, at the first of its ends and never again: writes the exit line, when the run
     /// offered a start line, then flushes the app's log.
     /// </summary>
+    /// <param name="error">Where a callback's throw is reported: the run's error writer from its own path,
+    /// <see cref="ConsoleError"/> from an event handler.</param>
     /// <param name="exitLine">The exit line's template, whose last hole is the elapsed time.</param>
     /// <param name="values">The values of its holes before that one.</param>
-    private void EndWith(string exitLine, params object?[] values)
+    private void EndWith(TextWriter? error, string exitLine, params object?[] values)
     {
         int stage = Interlocked.Exchange(ref _stage, Ended);
         if (stage == Ended)
@@ -315,12 +343,12 @@ internal sealed class EntryRun : IDisposable
         if (stage == Begun && _options.WriteLogLine is { } write)
         {
             object?[] line = [.. values, (long)Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds];
-            Invoke(nameof(AppMainOptions.WriteLogLine), () => write(exitLine, line));
+            Invoke(nameof(AppMainOptions.WriteLogLine), () => write(exitLine, line), error);
         }
 
         if (_options.FlushLog is { } flush)
         {
-            Invoke(nameof(AppMainOptions.FlushLog), flush);
+            Invoke(nameof(AppMainOptions.FlushLog), flush, error);
         }
     }
 
@@ -342,12 +370,14 @@ internal sealed class EntryRun : IDisposable
         return string.IsNullOrWhiteSpace(version) ? null : version;
     }
 
-    private void ReportFatal(Exception exception)
+    // The fatal report, then OnFatal: both on the writer the caller hands it, the run's error writer from
+    // Failed and ConsoleError from an exception on another thread.
+    private void ReportFatal(Exception exception, TextWriter? error)
     {
-        Error($"fatal: {AppName} stopped on an unhandled exception", exception);
+        Error(error, $"fatal: {AppName} stopped on an unhandled exception", exception);
         if (_options.OnFatal is { } onFatal)
         {
-            Invoke(nameof(AppMainOptions.OnFatal), () => onFatal(exception));
+            Invoke(nameof(AppMainOptions.OnFatal), () => onFatal(exception), error);
         }
     }
 
@@ -356,20 +386,20 @@ internal sealed class EntryRun : IDisposable
         bool benign = BenignExceptionRule.IsBenign(_options.IsBenignException, e.Exception, out Exception? filterFailure);
         if (!benign)
         {
-            Error($"warning: {AppName} had a task exception nobody observed", e.Exception);
+            Error(ConsoleError, $"warning: {AppName} had a task exception nobody observed", e.Exception);
         }
 
         // A filter that throws has a bug of its own, and the exception it was asked about counts as
         // not benign, so both are on stderr.
         if (filterFailure is not null)
         {
-            Error($"warning: {AppName}: the {nameof(AppMainOptions.IsBenignException)} filter threw", filterFailure);
+            Error(ConsoleError, $"warning: {AppName}: the {nameof(AppMainOptions.IsBenignException)} filter threw", filterFailure);
         }
 
         // A benign one still reaches the callback: whether to log it, and at what level, is the app's.
         if (_options.OnUnobservedTaskException is { } onUnobserved)
         {
-            Invoke(nameof(AppMainOptions.OnUnobservedTaskException), () => onUnobserved(e.Exception));
+            Invoke(nameof(AppMainOptions.OnUnobservedTaskException), () => onUnobserved(e.Exception), ConsoleError);
         }
     }
 
@@ -399,7 +429,8 @@ internal sealed class EntryRun : IDisposable
         }
     }
 
-    private void Invoke(string callback, Action action)
+    // Runs a callback, and reports its throw on the writer the caller hands it.
+    private void Invoke(string callback, Action action, TextWriter? error)
     {
         try
         {
@@ -407,11 +438,11 @@ internal sealed class EntryRun : IDisposable
         }
         catch (Exception exception)
         {
-            Error($"warning: {AppName}: the {callback} callback threw", exception);
+            Error(error, $"warning: {AppName}: the {callback} callback threw", exception);
         }
     }
 
-    private static void Error(string headline, Exception exception)
+    private static void Error(TextWriter? error, string headline, Exception exception)
     {
         string text;
         try
@@ -426,18 +457,32 @@ internal sealed class EntryRun : IDisposable
             text = exception.GetType().FullName ?? "an exception whose text could not be read";
         }
 
-        Error(headline + Environment.NewLine + text);
+        Error(error, headline + Environment.NewLine + text);
     }
 
-    private static void Error(string text)
+    // Writes a report on the writer its caller hands it (plans/00011, decisions 1 and 4): the run's error
+    // writer on its own path, ConsoleError from an event handler. Null is the process's Console.Error, read
+    // now, so that a redirection made during the run is followed, and never flushed. A given writer is
+    // flushed inside the same guard, so that a report is out of a buffering writer before any callback after
+    // it runs, and a flush that throws costs no more than a write that does.
+    private static void Error(TextWriter? error, string text)
     {
         try
         {
-            Console.Error.WriteLine(text);
+            if (error is null)
+            {
+                Console.Error.WriteLine(text);
+            }
+            else
+            {
+                error.WriteLine(text);
+                error.Flush();
+            }
         }
         catch (Exception)
         {
-            // ⛔ A closed or broken stderr must not replace the exit code with an exception.
+            // ⛔ A closed or broken writer must not replace the exit code with an exception, and the next
+            // report still tries it.
         }
     }
 }
