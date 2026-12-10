@@ -1279,9 +1279,10 @@ test.
   maintainer approved, and neither asks for a reply. The XamlQuality session reported on 2026-12-04 that all four
   landed as measured, in JanusMael/Bennewitz.Ninja.Inspections#177. The first also showed a defect in its own
   `BNXQ1009` and `BNXQ1010`, which read `:is()` against a control's own type rather than its style key, fixed in
-  JanusMael/Bennewitz.Ninja.Inspections#178 for its next release: stricter where a style picks such a type by
-  `:is()` of its own name. ScopedEditors runs both rules (`GeneratedRowRuleTests`), and its markup holds no `:is(`
-  (read on 2026-12-04).
+  JanusMael/Bennewitz.Ninja.Inspections#178 and released in XamlQuality `2026.4.1204`: stricter where a style picks
+  such a type by `:is()` of its own name. ScopedEditors runs both rules (`GeneratedRowRuleTests`), and its markup
+  holds no `:is(` (read on 2026-12-04), so the tests' pin stays at `2026.4.1111` until the maintainer's word: the
+  newer release would read the same here.
 
 **The theme sweep's canary, the first of the step 5 judge's three caveats.** By the maintainer's choice of
 2026-12-03.
@@ -1313,7 +1314,22 @@ test.
   findings' check matches a member's name whole, since the property's name begins its field's.
 
 **Next, in order:**
-1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
+1. **`plans/00011`, the entry point's output and error writers, was approved on 2026-12-08** and committed on its
+   own (JanusMael/Bennewitz.Ninja.AppKit#74, merged on 2026-12-09). Templates' `plans/00015`, approved on
+   2026-12-07, runs a console app's cases in one process, each through the app's own entry code with streams of its
+   own, and asked for it (its decision 3): `AppMainOptions` gains an output and an error writer, and `--version`'s
+   answer and every report go through them; its step 1 asked which run reports an exception raised on another
+   thread while runs share the process. The maintainer approved the reply that day: AppKit takes the request as
+   `plans/00011`. The plan was approved as its fifth draft, after four reviews, with his choices of 2026-12-08 in it:
+   - a report a process-wide event raises stays on the process's `Console.Error`, as today, which narrows
+     Templates' "every report" (decision 3);
+   - the package flushes only a writer a run is given, so a run given none behaves as before (decisions 1 and 4).
+
+   Templates was told of decision 3 on 2026-12-09, in a text he approved, and records it in its `PROGRESS.md` as
+   drift from its decision 3 (JanusMael/Bennewitz.Ninja.Templates#141, open when read on 2026-12-09); its step 2
+   starts when it is sent the version. Next: step 2, the implementation; a release of the AppServices family, on
+   his word; and the version sent to Templates, in a text he approves.
+2. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
    and put to the maintainer through a step back. Its steps 2 to 8 are above: step 7 released AppServices
    `2026.4.1203` on his word of 2026-12-03, and step 8 told DiffView and the XamlQuality session, each in a text
@@ -1326,25 +1342,35 @@ test.
      platform's colours.
 
    By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
-   `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
+   `2026.4.1203` (item 3), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
    ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must, with his
-   choices of 2026-12-03 and 2026-12-04 in it. It is still a draft, kept out of the repository until he approves its
-   text: each time he has been asked, he has chosen another fresh review first, the last on 2026-12-04 for its sixth
-   draft, and each review's findings make the next draft. Once approved, it is committed on its own. His choices of
-   2026-12-04:
+   choices of 2026-12-03 to 2026-12-08 in its status line. It is still a draft, its eleventh, kept out of the
+   repository until he approves its text: each time he has been asked, he has chosen another review first, the last
+   on 2026-12-08 for draft 11, and each review's findings make the next draft. Draft 11's review left three questions
+   to him. He answered the first on 2026-12-08, "Leave the host's value alone": in an editor a host's template shows
+   in a row, no style of the package's reaches a part, and the editor's wrapper gives a part a name, a tooltip, an id
+   and words only where nothing has set them, so a value a theme's template writes, as a scroll bar's parts', stays
+   the theme's, and a host's control theme stays the host's; the package's own rows and controls keep their styles.
+   The other two are next: how the package reads a button a host's own style puts in a Fluent text box, and ids in a
+   host's editor that move as their owners come and go. Then draft 12, then his approval; once approved, it is
+   committed on its own. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
      reaches every element holding it, as `BrushHelper`'s shared brushes do today.
    - A Templates sync that brings CodeQuality `2026.4.1203` need not wait for the plan. It suppresses the seven
      findings in `ScopedEditors.AvaloniaUI` where each is, with its reason, and states each test assembly's
-     isolation; the plan removes each suppression with what it suppresses. Templates' newest release,
-     `v2026.4.1201`, predates it (read on 2026-12-04).
+     isolation; the plan removes each suppression with what it suppresses. Templates' `v2026.4.1204`, released on
+     2026-12-04, pins it (read on 2026-12-09).
 
    On 2026-12-04 the XamlQuality session was sent two findings of the plan's measurement of Semi 12.1.0, in a text
    the maintainer approved: a style replaces a value a control template sets only when its selector has an
    activator, and the interactive parts Semi's templates write have no name, tooltip or id of their own. The text
-   asks for no reply; the session said it would report the outcome once they land.
+   asked for no reply. The session reported the same day that both landed as measured, in
+   JanusMael/Bennewitz.Ninja.Inspections#180: the entry on template bindings now says that a value a template writes
+   itself is held at `Template`, so a style needs an activator to replace it, and a new entry lists the interactive
+   parts Semi's templates leave unnamed, the scroll bar the exception. It found no new rule to propose, and its
+   report asks nothing.
 
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
@@ -1353,11 +1379,13 @@ test.
      controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
      for both families, a part a theme's template writes is held as fully as the package's own: the package gives
      each it can reach a tooltip, an id and words as well as a name, through styles, as under Semi a text box's
-     clear and reveal buttons, and only a name a theme sets inside its own template, as Semi's scroll bars' are, is
-     left as a limit;
+     clear and reveal buttons. A value a theme's template sets itself, as the English names inside Semi's scroll
+     bar, is replaced by a style whose selector has an activator (measured on 2026-12-03 under Semi 12.1.0), so in
+     the package's own controls it is no limit: the scroll bar's parts take a name and an id and no tooltip, as
+     `plans/00010`'s draft gives ScopedEditors' own;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
-2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
+3. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
    `plans/00012`. Its session told this one on 2026-12-01, and again on 2026-12-02. Its three warnings are
    on by default, and each runs only where the compilation references its Avalonia stack:
    - `BNCQ3004`: a headless test assembly states its isolation;
@@ -1377,8 +1405,8 @@ test.
    the fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
    ordinary tests share the assembly, as they do in both. `plans/00006` leaves ScopedEditors' converters to
    a plan of their own, designed against `BNCQ3006` as released. CodeQuality reaches this repository through
-   a Templates sync, on the maintainer's word; Templates' newest release, `v2026.4.1201`, came before it (read
-   on 2026-12-03).
+   a Templates sync, on the maintainer's word; Templates' `v2026.4.1204` brings it, pinning `2026.4.1203` (read on
+   2026-12-09).
 
    On 2026-12-02 the XamlQuality session told this one that Inspections' `plans/00013` is approved, adding two
    rules to CodeQuality's next release, each on by default:
@@ -1407,19 +1435,28 @@ test.
    `Resolve`, `ResolveThemed` and `ResolveThemedTint` marked, two `BNCQ3003` remain, `ColorFor`'s lookup and
    `ScopeToBrushConverter`'s, and `BNCQ1011` reports eight: six literals passed in `BoolToStatusBrushConverter`
    and `LinkifiedTextBlock`, and `KeyFor`'s computed key twice. ScopedEditors' plan is designed against it, beside
-   `BNCQ3006` (item 1). Both releases reach this repository through a Templates sync, on the maintainer's word;
-   Templates' newest release, `v2026.4.1201`, came before both (read on 2026-12-03). Neither message asks
+   `BNCQ3006` (item 2). Both releases reach this repository through a Templates sync, on the maintainer's word;
+   Templates' `v2026.4.1204`, released on 2026-12-04, pins `2026.4.1203` (read on 2026-12-09). Neither message asks
    anything, so neither needs an answer.
-3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
+
+   CodeQuality `2026.4.1208` is on nuget.org (read on 2026-12-09), carrying `BNCQ1013`, Inspections' `plans/00017`:
+   the rule Templates' `plans/00015` asked for in its decision 7, which keeps a console app's run off the process's
+   console and static state. No release of Templates pins it yet (read on 2026-12-09). Once this repository's pin
+   reaches it, `plans/00011` expects it to report `tests/EntryPointProbe`'s writes to the console, which are on
+   purpose, each then suppressed with that reason (its Scope).
+4. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
    come, goes its change of 2026-11-12 and 2026-11-13 (`plans/00002` step 6, `plans/00003` step 5): its
    classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
    rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
    same change.
-4. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
+5. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
    when the family next changes. The policy names this repository and covers all eight ids, each pushed:
-   AppServices' five last at `2026.4.1130`, ScopedEditors' three at `2026.4.1116`.
+   AppServices' five last at `2026.4.1203`, ScopedEditors' three at `2026.4.1116`.
+6. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
+   among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
+   shown, but lets revisit this at the end of the backlog". Last, by that word.
 
 ## Drift from `plans/00002`
 
