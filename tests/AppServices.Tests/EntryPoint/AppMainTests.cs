@@ -45,6 +45,13 @@ namespace AppServices.Tests.EntryPoint;
 /// <see cref="AggregateException"/>; anything abandoned before the run is collected before the run
 /// hooks in.
 /// </para>
+/// <para>
+/// ⭐ The tests of the writers (plans/00011) run each report of a run's own path twice, given no writer and
+/// given two, so that what the console gets is the text the given error writer must get. That writer holds
+/// what it is given until its flush, so the test reads each report flushed on its own. Each report a
+/// process-wide event raises is reached through the seams above, a task's exception through the real event
+/// and a collection.
+/// </para>
 /// </remarks>
 public sealed class AppMainTests : IDisposable
 {
@@ -58,6 +65,9 @@ public sealed class AppMainTests : IDisposable
     private const string WorkRan = "work";
     private const string OnFatalRan = "OnFatal";
     private const string Flushed = "FlushLog";
+
+    // The fatal report's first line, which the tests of the writers read.
+    private const string Fatal = "fatal: AppServices.Tests stopped on an unhandled exception";
 
     private readonly TextWriter _originalOut = Console.Out;
     private readonly TextWriter _originalError = Console.Error;
@@ -720,6 +730,8 @@ public sealed class AppMainTests : IDisposable
         Action<Exception> onFatal = _ => { };
         Action<Exception> onUnobserved = _ => { };
         Func<Exception, bool> isBenign = _ => true;
+        StringWriter output = new();
+        StringWriter error = new();
         AppMainOptions defaults = new()
         {
             Usage = "usage: app",
@@ -728,19 +740,241 @@ public sealed class AppMainTests : IDisposable
             OnFatal = onFatal,
             OnUnobservedTaskException = onUnobserved,
             IsBenignException = isBenign,
+            Out = output,
+            Error = error,
         };
-        Action replaced = () => { };
+        StringWriter replaced = new();
 
         // ⛔ This line is the test: `with` compiles only because AppMainOptions is a record.
-        AppMainOptions changed = defaults with { FlushLog = replaced };
+        AppMainOptions changed = defaults with { Error = replaced };
 
-        Assert.Same(replaced, changed.FlushLog);
-        Assert.Same(flush, defaults.FlushLog);
+        Assert.Same(replaced, changed.Error);
+        Assert.Same(error, defaults.Error);
         Assert.Equal("usage: app", changed.Usage);
         Assert.Same(writeLogLine, changed.WriteLogLine);
+        Assert.Same(flush, changed.FlushLog);
         Assert.Same(onFatal, changed.OnFatal);
         Assert.Same(onUnobserved, changed.OnUnobservedTaskException);
         Assert.Same(isBenign, changed.IsBenignException);
+        Assert.Same(output, changed.Out);
+    }
+
+    [Theory]
+    [InlineData("console")]
+    [InlineData("host")]
+    [InlineData("desktop")]
+    public async Task Version_prints_the_PublicVersion_on_the_given_Out_flushed_and_nothing_on_the_console(string kind)
+    {
+        HoldingWriter output = new();
+        HoldingWriter error = new();
+
+        int code = await Run(kind, Versioned, ["--version"], options: new AppMainOptions { Out = output, Error = error });
+
+        Assert.Equal(0, code);
+        Assert.Equal([PublicVersionOf(Versioned) + Environment.NewLine], output.Flushed);
+        Assert.Equal("", output.Held);
+        Assert.Equal("", error.Text + error.Held);
+        Assert.Equal("", _stdout.ToString());
+        Assert.Equal("", _stderr.ToString());
+    }
+
+    /// <summary>The reports a run makes on its own path (plans/00011, decision 2), in each kind that makes each.</summary>
+    public static TheoryData<string, string> OwnReports => new()
+    {
+        { "console", "a missing version" },
+        { "host", "a missing version" },
+        { "desktop", "a missing version" },
+        { "console", "a usage error" },
+        { "console", "a failure" },
+        { "host", "a failure" },
+        { "desktop", "a failure" },
+        { "console", "a failure after Ctrl+C" },
+        { "console", "OnFatal's throw after a failure" },
+        { "host", "OnFatal's throw after a failure" },
+        { "desktop", "OnFatal's throw after a failure" },
+        { "console", "the start line's throw" },
+        { "host", "the start line's throw" },
+        { "desktop", "the start line's throw" },
+        { "console", "the exit line's throw" },
+        { "host", "the exit line's throw" },
+        { "desktop", "the exit line's throw" },
+        { "console", "the flush's throw" },
+        { "host", "the flush's throw" },
+        { "desktop", "the flush's throw" },
+    };
+
+    [Theory]
+    [MemberData(nameof(OwnReports))]
+    public async Task Each_report_of_the_run_s_own_path_is_on_the_given_Error_flushed_as_the_text_the_console_gets(string kind, string report)
+    {
+        Reporting run = OwnReport(report);
+
+        // Given no writer, as before: on the console.
+        int onTheConsole = await Run(kind, run.Program, run.Args, run.Work, run.Options);
+        string consoleText = _stderr.ToString();
+        Assert.Equal("", _stdout.ToString());
+        _stderr.GetStringBuilder().Clear();
+
+        // Given two: the same text on the error writer, each report flushed on its own, and nothing on the console.
+        HoldingWriter output = new();
+        HoldingWriter error = new();
+        int onTheWriters = await Run(kind, run.Program, run.Args, run.Work, run.Options with { Out = output, Error = error });
+
+        Assert.Equal(onTheConsole, onTheWriters);
+        Assert.Equal(consoleText, error.Text);
+        Assert.Equal(run.Headlines.Length, error.Flushed.Count);
+        for (int i = 0; i < run.Headlines.Length; i++)
+        {
+            Assert.StartsWith(run.Headlines[i], error.Flushed[i]);
+        }
+
+        Assert.Equal("", error.Held);
+        Assert.Equal("", output.Text + output.Held);
+        Assert.Equal("", _stdout.ToString());
+        Assert.Equal("", _stderr.ToString());
+    }
+
+    [Theory]
+    [InlineData("console")]
+    [InlineData("host")]
+    [InlineData("desktop")]
+    public async Task OnFatal_finds_the_fatal_report_already_flushed_out_of_the_given_Error(string kind)
+    {
+        HoldingWriter error = new();
+        string? flushedWhenOnFatalRan = null;
+
+        int code = await Run(kind, Versioned, [], FailingWork,
+            new AppMainOptions { Error = error, OnFatal = _ => flushedWhenOnFatalRan = error.Text });
+
+        Assert.Equal(1, code);
+        Assert.NotNull(flushedWhenOnFatalRan);
+        Assert.StartsWith(Fatal, flushedWhenOnFatalRan);
+        Assert.Contains("the work failed", flushedWhenOnFatalRan);
+        Assert.Equal("", _stderr.ToString());
+    }
+
+    [Theory]
+    [InlineData("console")]
+    [InlineData("host")]
+    [InlineData("desktop")]
+    public async Task Given_no_writer_a_run_writes_on_the_console_s_writers_of_the_moment_and_never_flushes_them(string kind)
+    {
+        FlushCountingWriter stdout = new();
+        FlushCountingWriter stderr = new();
+        FlushCountingWriter redirected = new();
+        Console.SetOut(stdout);
+        Console.SetError(stderr);
+
+        int answered = await Run(kind, Versioned, ["--version"]);
+        int failed = await Run(kind, Versioned, [], _ =>
+        {
+            Console.SetError(redirected);
+            throw new InvalidOperationException("the work failed");
+        });
+
+        Assert.Equal(0, answered);
+        Assert.Equal(1, failed);
+        Assert.Equal(PublicVersionOf(Versioned) + Environment.NewLine, stdout.ToString());
+        Assert.Equal("", stderr.ToString());
+        Assert.StartsWith(Fatal, redirected.ToString());
+        Assert.Equal(0, stdout.Flushes + stderr.Flushes + redirected.Flushes);
+    }
+
+    /// <summary>
+    /// The reports process-wide events raise (plans/00011, decision 3), each through the seam the real event or
+    /// registration calls, and a task's exception through the real event and a collection.
+    /// </summary>
+    public static TheoryData<string, string> ProcessWideReports => new()
+    {
+        { "console", "an exception on another thread" },
+        { "host", "an exception on another thread" },
+        { "desktop", "an exception on another thread" },
+        { "host", "a task exception nobody observed" },
+        { "console", "Ctrl+C's cancellation failing" },
+        { "console", "SIGTERM" },
+        { "desktop", "SIGTERM" },
+        { "console", "the process's exit" },
+        { "host", "the process's exit" },
+        { "desktop", "the process's exit" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ProcessWideReports))]
+    public async Task Each_report_a_process_wide_event_raises_is_on_the_console_and_nothing_on_the_given_writers(string kind, string raised)
+    {
+        Reporting run = ProcessWideReport(raised);
+        StringWriter output = new();
+        StringWriter error = new();
+
+        // Whatever an earlier test abandoned is collected now, before this run hooks in.
+        CollectGarbage();
+        await Run(kind, run.Program, run.Args, run.Work, run.Options with { Out = output, Error = error });
+
+        AssertInOrder(run.Headlines, _stderr.ToString());
+        Assert.Equal("", output.ToString());
+        Assert.Equal("", error.ToString());
+        Assert.Equal("", _stdout.ToString());
+    }
+
+    [Theory]
+    [InlineData("WriteLine")]
+    [InlineData("Flush")]
+    public async Task A_given_Error_that_throws_costs_neither_the_exit_code_nor_a_callback_after_it(string throwsFrom)
+    {
+        ConcurrentQueue<Call> calls = new();
+
+        int code = await Run("console", Versioned, [], FailingWork,
+            Recording(calls) with { Error = new FailingWriter(throwsFrom) });
+
+        Call[] made = [.. calls];
+        Assert.Equal(1, code);
+        Assert.Equal([StartLine, OnFatalRan, ExitedWithCode, Flushed], made.Select(call => call.What));
+        Assert.Equal(1, Assert.IsType<int>(made[2].Values[0]));
+        Assert.Equal("", _stderr.ToString());
+    }
+
+    [Fact]
+    public async Task A_given_Error_that_threw_once_still_gets_the_report_after_it()
+    {
+        FailingWriter error = new("the first WriteLine");
+
+        int code = await Run("console", Versioned, [], FailingWork,
+            new AppMainOptions { Error = error, OnFatal = _ => throw new InvalidOperationException("the dialog failed") });
+
+        // The fatal report's write threw and was dropped; OnFatal's throw, reported after it, was written.
+        string written = error.ToString();
+        Assert.Equal(1, code);
+        Assert.StartsWith(Threw(nameof(AppMainOptions.OnFatal)), written);
+        Assert.Contains("the dialog failed", written);
+        Assert.DoesNotContain(Fatal, written);
+        Assert.Equal("", _stderr.ToString());
+    }
+
+    /// <summary>Each kind, with an output writer whose <c>WriteLine</c> throws and with one whose <c>Flush</c> alone does.</summary>
+    public static TheoryData<string, string> KindsAndWritesThatThrow => new()
+    {
+        { "console", "WriteLine" },
+        { "console", "Flush" },
+        { "host", "WriteLine" },
+        { "host", "Flush" },
+        { "desktop", "WriteLine" },
+        { "desktop", "Flush" },
+    };
+
+    [Theory]
+    [MemberData(nameof(KindsAndWritesThatThrow))]
+    public async Task A_given_Out_that_throws_on_version_fails_the_run_with_its_report_on_the_given_Error(string kind, string throwsFrom)
+    {
+        StringWriter error = new();
+
+        int code = await Run(kind, Versioned, ["--version"],
+            options: new AppMainOptions { Out = new FailingWriter(throwsFrom), Error = error });
+
+        Assert.Equal(1, code);
+        Assert.StartsWith(Fatal, error.ToString());
+        Assert.Contains($"{typeof(IOException).FullName}: {FailingWriter.Closed}", error.ToString());
+        Assert.Equal("", _stdout.ToString());
+        Assert.Equal("", _stderr.ToString());
     }
 
     /// <summary>
@@ -840,6 +1074,111 @@ public sealed class AppMainTests : IDisposable
         FlushLog = () => calls.Enqueue(new Call(Flushed, [])),
     };
 
+    /// <summary>Work that fails, the same code in every run, so that two runs' reports hold the same stack trace.</summary>
+    private static Action<string[]> FailingWork => _ => throw new InvalidOperationException("the work failed");
+
+    /// <summary>The first line of the report of <paramref name="callback"/>'s throw.</summary>
+    private static string Threw(string callback) => $"warning: AppServices.Tests: the {callback} callback threw";
+
+    /// <summary>A writer that throws on each line whose tag is <paramref name="tag"/>, and takes the rest.</summary>
+    private static LogLineWriter ThrowingOn(string tag) => (template, _) =>
+    {
+        if (template.StartsWith(tag, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("the log failed");
+        }
+    };
+
+    /// <summary>Options whose writer throws on the exit line, and takes the start line, and whose flush throws.</summary>
+    private static AppMainOptions EndingCallbacksThatThrow() => new()
+    {
+        WriteLogLine = ThrowingOn("[App.Exit]"),
+        FlushLog = () => throw new InvalidOperationException("the log failed"),
+    };
+
+    /// <summary>A run that makes <paramref name="report"/>, a row of <see cref="OwnReports"/>, on its own path, given no writer.</summary>
+    private static Reporting OwnReport(string report) => report switch
+    {
+        "a missing version" => new(Unversioned, ["--version"], null, new(),
+            ["error: System.Private.CoreLib carries no [AssemblyMetadata(\"PublicVersion\")]"]),
+        "a usage error" => new(Versioned, ["--bogus"], _ => throw new UsageException("unknown option: --bogus"),
+            new() { Usage = "usage: app [--fail]" }, ["error: unknown option: --bogus"]),
+        "a failure" => new(Versioned, [], FailingWork, new(), [Fatal]),
+        "a failure after Ctrl+C" => new(Versioned, [], _ =>
+        {
+            EntryRun.Current!.PressCtrlC();
+            throw new InvalidOperationException("broke while stopping");
+        }, new(), [Fatal + " after Ctrl+C"]),
+        "OnFatal's throw after a failure" => new(Versioned, [], FailingWork,
+            new() { OnFatal = _ => throw new InvalidOperationException("the dialog failed") },
+            [Fatal, Threw(nameof(AppMainOptions.OnFatal))]),
+        "the start line's throw" => new(Versioned, [], null,
+            new() { WriteLogLine = ThrowingOn("[App.Start]") }, [Threw(nameof(AppMainOptions.WriteLogLine))]),
+        "the exit line's throw" => new(Versioned, [], null,
+            new() { WriteLogLine = ThrowingOn("[App.Exit]") }, [Threw(nameof(AppMainOptions.WriteLogLine))]),
+        "the flush's throw" => new(Versioned, [], null,
+            new() { FlushLog = () => throw new InvalidOperationException("the log failed") },
+            [Threw(nameof(AppMainOptions.FlushLog))]),
+        _ => throw new ArgumentOutOfRangeException(nameof(report), report, "a row of OwnReports"),
+    };
+
+    /// <summary>A run in which <paramref name="raised"/>, a row of <see cref="ProcessWideReports"/>, makes its reports.</summary>
+    private static Reporting ProcessWideReport(string raised) => raised switch
+    {
+        "an exception on another thread" => new(Versioned, [],
+            _ => EntryRun.Current!.OnUnhandledException(null,
+                new UnhandledExceptionEventArgs(new InvalidOperationException("another thread failed"), isTerminating: true)),
+            EndingCallbacksThatThrow() with { OnFatal = _ => throw new InvalidOperationException("the dialog failed") },
+            [
+                Fatal,
+                Threw(nameof(AppMainOptions.OnFatal)),
+                Threw(nameof(AppMainOptions.WriteLogLine)),
+                Threw(nameof(AppMainOptions.FlushLog)),
+            ]),
+        "a task exception nobody observed" => new(Versioned, [],
+            _ =>
+            {
+                AbandonAFaultedTask();
+                CollectGarbage();
+            },
+            new()
+            {
+                IsBenignException = _ => throw new InvalidOperationException("the filter failed"),
+                OnUnobservedTaskException = _ => throw new InvalidOperationException("the callback failed"),
+            },
+            [
+                "warning: AppServices.Tests had a task exception nobody observed",
+                "warning: AppServices.Tests: the IsBenignException filter threw",
+                Threw(nameof(AppMainOptions.OnUnobservedTaskException)),
+            ]),
+        "Ctrl+C's cancellation failing" => new(Versioned, [],
+            _ =>
+            {
+                using CancellationTokenRegistration failing =
+                    EntryRun.Current!.Token.Register(() => throw new InvalidOperationException("a cancellation callback failed"));
+                EntryRun.Current!.PressCtrlC();
+            },
+            new(), ["warning: AppServices.Tests: cancellation did not complete cleanly"]),
+        "SIGTERM" => new(Versioned, [], _ => EntryRun.Current!.OnSigterm(), EndingCallbacksThatThrow(),
+            [Threw(nameof(AppMainOptions.WriteLogLine)), Threw(nameof(AppMainOptions.FlushLog))]),
+        "the process's exit" => new(Versioned, [],
+            _ => WithExitCode(3, () => EntryRun.Current!.OnProcessExit(null, EventArgs.Empty)), EndingCallbacksThatThrow(),
+            [Threw(nameof(AppMainOptions.WriteLogLine)), Threw(nameof(AppMainOptions.FlushLog))]),
+        _ => throw new ArgumentOutOfRangeException(nameof(raised), raised, "a row of ProcessWideReports"),
+    };
+
+    /// <summary>Each of <paramref name="headlines"/> is in <paramref name="text"/>, each after the one before it.</summary>
+    private static void AssertInOrder(string[] headlines, string text)
+    {
+        int from = 0;
+        foreach (string headline in headlines)
+        {
+            int at = text.IndexOf(headline, from, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"\"{headline}\" is not in what follows index {from} of:{Environment.NewLine}{text}");
+            from = at + headline.Length;
+        }
+    }
+
     /// <summary>Runs <paramref name="action"/> with <see cref="Environment.ExitCode"/> set to <paramref name="code"/>, and puts it back.</summary>
     private static void WithExitCode(int code, Action action)
     {
@@ -893,6 +1232,9 @@ public sealed class AppMainTests : IDisposable
     /// <summary>One thing a recorded run did: a line it wrote, as its template and values, or a mark such as <see cref="Flushed"/>.</summary>
     private sealed record Call(string What, object?[] Values);
 
+    /// <summary>A run set up to make reports: what it runs and how, and the first line of each report it makes, in order.</summary>
+    private sealed record Reporting(Assembly Program, string[] Args, Action<string[]>? Work, AppMainOptions Options, string[] Headlines);
+
     /// <summary>
     /// Stands in for the private type <c>HostFactoryResolver</c> throws when the public one will not
     /// load: the same name in another namespace.
@@ -914,6 +1256,84 @@ public sealed class AppMainTests : IDisposable
         public override void Write(string? value) => throw new IOException("stderr is closed");
 
         public override void WriteLine(string? value) => throw new IOException("stderr is closed");
+    }
+
+    /// <summary>
+    /// A writer that holds what it is given until its <see cref="Flush"/>, as a buffered stream's writer does,
+    /// and keeps what each flush lets out.
+    /// </summary>
+    private sealed class HoldingWriter : TextWriter
+    {
+        private readonly StringBuilder _held = new();
+
+        public override Encoding Encoding => Encoding.UTF8;
+
+        /// <summary>What each flush let out, in order; a flush with nothing held lets nothing out.</summary>
+        public List<string> Flushed { get; } = [];
+
+        /// <summary>What it was given and has not flushed.</summary>
+        public string Held => _held.ToString();
+
+        /// <summary>Everything its flushes let out.</summary>
+        public string Text => string.Concat(Flushed);
+
+        public override void Write(char value) => _held.Append(value);
+
+        public override void Write(string? value) => _held.Append(value);
+
+        public override void Flush()
+        {
+            if (_held.Length > 0)
+            {
+                Flushed.Add(_held.ToString());
+                _held.Clear();
+            }
+        }
+    }
+
+    /// <summary>A writer that counts its flushes.</summary>
+    private sealed class FlushCountingWriter : StringWriter
+    {
+        public int Flushes { get; private set; }
+
+        public override void Flush()
+        {
+            Flushes++;
+            base.Flush();
+        }
+    }
+
+    /// <summary>
+    /// A writer whose <c>WriteLine</c>, or whose <c>Flush</c> alone, throws, as a closed stream's writer does;
+    /// or whose first <c>WriteLine</c> alone throws.
+    /// </summary>
+    /// <param name="throwsFrom"><c>WriteLine</c>, <c>Flush</c> or <c>the first WriteLine</c>.</param>
+    private sealed class FailingWriter(string throwsFrom) : StringWriter
+    {
+        public const string Closed = "the writer is closed";
+
+        private int _lines;
+
+        public override void WriteLine(string? value)
+        {
+            _lines++;
+            if (throwsFrom == "WriteLine" || (throwsFrom == "the first WriteLine" && _lines == 1))
+            {
+                throw new IOException(Closed);
+            }
+
+            base.WriteLine(value);
+        }
+
+        public override void Flush()
+        {
+            if (throwsFrom == "Flush")
+            {
+                throw new IOException(Closed);
+            }
+
+            base.Flush();
+        }
     }
 
     private sealed class CollectingSink : ILogEventSink

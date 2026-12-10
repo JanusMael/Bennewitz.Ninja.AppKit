@@ -2,8 +2,8 @@ namespace Bennewitz.Ninja.AppServices.EntryPoint;
 
 /// <summary>
 /// What an app hands <see cref="AppMain"/> beside its work: its usage text, the callbacks that
-/// connect the entry point to the app's own logging and dialogs, and its filter for exceptions it
-/// knows to be harmless.
+/// connect the entry point to the app's own logging and dialogs, its filter for exceptions it
+/// knows to be harmless, and the writers a run answers and reports on.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -124,4 +124,51 @@ public sealed record AppMainOptions
     /// </para>
     /// </remarks>
     public Func<Exception, bool>? IsBenignException { get; init; }
+
+    /// <summary>
+    /// The writer <c>--version</c>'s answer goes to, flushed after the write. Null, the default, is the
+    /// process's <see cref="Console.Out"/>, read at the write and never flushed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// ⭐ <b>For a run handed streams of its own</b>, as a test that runs an app's cases in its own process
+    /// hands each case its own. In a process, null and <see cref="Console.Out"/> itself are the same place.
+    /// </para>
+    /// <para>
+    /// ⚠ <b>A write or a flush that throws fails the run</b>, exit 1, its report on <see cref="Error"/>, as a
+    /// stdout whose write throws does, so that a script never reads 0 from an answer it did not get. The
+    /// writer is used as given: never wrapped, and never disposed.
+    /// </para>
+    /// </remarks>
+    public TextWriter? Out { get; init; }
+
+    /// <summary>
+    /// The writer a run's own reports go to, each flushed after it is written. Null, the default, is the
+    /// process's <see cref="Console.Error"/>, read at each write and never flushed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A run's own reports are those <see cref="AppMain"/> makes on its own path: a missing version; a usage
+    /// error and its usage; a failure the work lets escape, after Ctrl+C too; and a callback's throw when the
+    /// start line is offered, when <see cref="OnFatal"/> runs after such a failure, and when the run ends once
+    /// its work has returned or thrown, the exit line's and the flush's. Flushed, the fatal report is written
+    /// before <see cref="OnFatal"/> runs, as it is on the console.
+    /// </para>
+    /// <para>
+    /// ⛔ <b>A report a process-wide event raises goes on the process's <see cref="Console.Error"/>, whatever
+    /// this holds</b>: an exception on another thread, <see cref="OnFatal"/>'s throw after it and a callback's
+    /// throw in the end it brings; a task exception nobody observed, the filter's throw and the
+    /// <see cref="OnUnobservedTaskException"/> callback's; Ctrl+C's cancellation failing; and a callback's
+    /// throw at SIGTERM or at the process's exit. The runtime raises such an event in every live run, on
+    /// whatever thread, while a run's work may still be writing. A host that wants the exception gets it in
+    /// <see cref="OnFatal"/> or <see cref="OnUnobservedTaskException"/>.
+    /// </para>
+    /// <para>
+    /// ⚠ <b>A write or a flush that throws is dropped</b>: it changes neither the exit code nor any callback
+    /// after it, and the next report still tries the writer. The writer is used as given, never wrapped and
+    /// never disposed, and written only before the work runs or once it has returned or thrown, so a writer
+    /// the work also hands to threads that outlive it is the host's to synchronise.
+    /// </para>
+    /// </remarks>
+    public TextWriter? Error { get; init; }
 }
