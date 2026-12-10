@@ -1437,19 +1437,34 @@ test.
   the root `README.md` name stderr, the default, and stay, as the plan's Scope says.
 - **The `AGENTS.md` rows.** The root's exit-code invariant puts the fatal report on the run's error writer, or for an
   exception on another thread on the process's `Console.Error`, in the plan's words; a new invariant holds decisions
-  2 and 3, as the Scope asks, with the flushes and throws of decisions 1 and 4 beside them, guarded by the ten tests
-  of the writers; and the `AppMainOptions` invariant names `2026.4.1203` and its pack. `src/AGENTS.md`'s row for the
-  project names the writers, and a rule says a report's path decides its writer, never its thread. `tests/AGENTS.md`'s
-  `EntryPoint/` and `AvaloniaUI/` rows name what the writers' tests hold.
+  2 and 3, as the Scope asks, with the flushes and throws of decisions 1 and 4 beside them, and decision 6, that
+  `EntryPointOptions()` sets neither writer, guarded by the ten tests of the writers; and the `AppMainOptions`
+  invariant names `2026.4.1203` and its pack. `src/AGENTS.md`'s row for the project names the writers, and a rule
+  says a report's path decides its writer, never its thread. `tests/AGENTS.md`'s `EntryPoint/` row names what the
+  writers' tests hold; its `AvaloniaUI/` row, among the lines the Scope's Out keeps, gained a clause for the test of
+  decision 6 that step 2 added in a class the row lists; its words on stderr stay.
 - **The example, run.** A scratch app outside the repository held the README's example inside the run method it
   describes, built against this tree with warnings as errors, and ran it with writers of its own: `--version`'s
   answer on the given `Out`, exit 0; a failure's report on the given `Error`, exit 1; a usage error's, exit 2; and
   nothing on the console.
+- **The judge**, in a clone of its own, reproduced the build, the suite's totals and the conventions check, read CI
+  green on the commit, and ran the two packs of the `AppMainOptions` invariant, with a control seen red. It built the
+  README's example into a run method of a scratch app, which passes 39 checks of what the paragraphs around it say,
+  run again here, among them a thread crashed in a child process whose run was given writers over files: the report
+  went to the process's stderr and both files stayed empty. It found every claim held, with four caveats, each now
+  answered:
+  - "`OnFatal`'s throw after it" read as after a failure that follows Ctrl+C, when no `OnFatal` runs, and a callback's
+    throw "while the run begins or ends" left SIGTERM, another thread's exception and the process's exit to the
+    paragraph after it. The README says "after a failure", decision 2's words, and names those three ends there;
+  - the new invariant cited `EntryPointOptions()`' test and never said what it holds; it holds decision 6 too;
+  - the `AvaloniaUI/` row's clause went beyond the Scope unrecorded; it is recorded above;
+  - this record counted 17 tests where the changed rows make 17 citations of 11.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
   Every test of both families ran, 1320, of which 1304 passed and 16 skipped, the skips those of before.
-  `repo-conventions check` conforms. The docs check finds the 17 tests the changed rows cite, holds every line "Log
-  lines" quotes to a template the packages write at the level its table gives, and finds every table and fence of
-  the changed files whole.
+  `repo-conventions check` conforms. The docs check finds the 11 tests the changed rows cite, in 17 citations, holds
+  every line "Log lines" quotes to a template the packages write at the level its table gives, and finds every table
+  and fence of the changed files whole. After the judge's fixes, which change markdown alone, the docs check and
+  `repo-conventions check` ran again, with the same results.
 
 **Next, in order:**
 1. **`plans/00011`'s steps 5 and 6**: a release of the AppServices family, on the maintainer's word; and the version
