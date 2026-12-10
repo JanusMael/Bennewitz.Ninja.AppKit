@@ -1468,22 +1468,25 @@ test.
 
 **`plans/00011` steps 5 and 6: the release, and the version to Templates**, on 2026-12-10, which complete the plan.
 - **Released.** AppServices `2026.4.1210`, on the maintainer's word of 2026-12-10: tag `appservices/v2026.4.1210` on
-  `6a0c3bd`. Release run `48592432450` built, tested, packed, checked the packs against `packages.push`, logged in
-  through trusted publishing, pushed the five ids and made the GitHub Release, marked Latest, with the five packages.
-  Since `2026.4.1203` it changes `Bennewitz.Ninja.AppServices.EntryPoint` alone, by the writers of steps 2 and 4; the
-  family's other four ids carry only the README step 4 rewrote. ScopedEditors, unchanged since `2026.4.1116`, was
-  not released.
+  `6a0c3bd`, created through the admin role's bypass of the `release-tags` ruleset, which restricts creating,
+  updating and deleting a release tag. Release run `48592432450` built, tested, packed, checked the packs against
+  `packages.push`, logged in through trusted publishing, pushed the five ids and made the GitHub Release, marked
+  Latest, with the five packages. Since `2026.4.1203` it changes `Bennewitz.Ninja.AppServices.EntryPoint` alone, by
+  the writers of steps 2 and 4; the family's other four ids carry only the README step 4 rewrote. ScopedEditors,
+  unchanged since `2026.4.1116`, was not released.
 - **Verified against the feed.** The flat container listed the first id, `.EntryPoint`, about half an hour after the
   push and the last, `Bennewitz.Ninja.AppServices`, nearly an hour after it, where `2026.4.1113`, `2026.4.1130` and
   `2026.4.1203` took about 8, 25 and 17 minutes; each nuspec names AppKit at `6a0c3bd`; and a project with nuget.org
   as its only source restored all five at `2026.4.1210` with no HTTP cache. The registration index, which
   `dotnet add package` and the IDEs read, listed all five by 18:21 UTC.
 - **Step 6.** Templates was sent the version once the feed held it, in the text the maintainer approved, and adopted
-  it the same day in JanusMael/Bennewitz.Ninja.Templates#142, its `plans/00015` steps 2 to 4 (open when read on
-  2026-12-10). Its `bbconsole` template's run method passes its streams through `Out` and `Error`, and its parity
-  tests found a case run in-process and the same case run as a process to give the same exit code, stdout and
-  stderr, byte for byte on Windows, the exit-1 report's stack trace included, which `plans/00011` left to the runtime
-  and did not measure. Its message asks nothing, so it needs no answer.
+  it the same day in JanusMael/Bennewitz.Ninja.Templates#142, its `plans/00015` steps 2 to 4, merged on 2026-12-10:
+  its `bbconsole` template's run method passes its streams through `Out` and `Error`. It released Templates
+  `2026.4.1210` that day, which it reports pins AppServices `2026.4.1210` in every app template and completes its
+  `plans/00015`. Templates reports that its parity tests give a case run in-process and the same case run as a
+  process the same exit code, stdout and stderr, byte for byte, on Windows and on Linux in its CI, the exit-1
+  report's stack trace included, which `plans/00011` left to the runtime and did not measure. Its messages ask
+  nothing, so they need no answer.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
