@@ -1422,10 +1422,38 @@ test.
   `2026.4.1203` alone. So each pack read its own baseline, which the logs at `-v:n` never name. The judge's fixes
   change no source, so the result holds after them.
 
+**`plans/00011` step 4: the docs**, written 2026-12-09. Documents and comments only.
+- **`docs/appservices.md`**, the packages' nuget.org page, in "Entry point": exit codes 1 and 2 name the run's error
+  writer; the fatal report's sentence and the paragraph on a task exception nobody observed say which stderr; a
+  paragraph on `Out` and `Error`, with the plan's example, where a given writer gets each answer or report as one
+  `WriteLine`, flushed after it, and is never disposed; a writer that throws; and what a process-wide event raises,
+  on the process's stderr whatever a run was given. In "Log lines", the sentence on a writer that formats a string.
+  And "Upgrading from 2026.4.1203": nothing breaks, a run given no writer writes as before, and the record's
+  `ToString()` prints the writers it holds.
+- **The comments** that named stdout or stderr now name the run's writer on its own path and the process's stderr
+  for a process-wide event: `AppMain`'s remarks; `AppMainOptions`' remarks, `Usage`, `WriteLogLine`, `OnFatal`,
+  `OnUnobservedTaskException` and `IsBenignException`; `EntryRun`'s remarks, `AnswerVersion` and a comment in the
+  unobserved handler; `LogLineWriter`; and `UsageException`. The package's `Description`, its row in the README and
+  the root `README.md` name stderr, the default, and stay, as the plan's Scope says.
+- **The `AGENTS.md` rows.** The root's exit-code invariant puts the fatal report on the run's error writer, or for an
+  exception on another thread on the process's `Console.Error`, in the plan's words; a new invariant holds decisions
+  2 and 3, as the Scope asks, with the flushes and throws of decisions 1 and 4 beside them, guarded by the ten tests
+  of the writers; and the `AppMainOptions` invariant names `2026.4.1203` and its pack. `src/AGENTS.md`'s row for the
+  project names the writers, and a rule says a report's path decides its writer, never its thread. `tests/AGENTS.md`'s
+  `EntryPoint/` and `AvaloniaUI/` rows name what the writers' tests hold.
+- **The example, run.** A scratch app outside the repository held the README's example inside the run method it
+  describes, built against this tree with warnings as errors, and ran it with writers of its own: `--version`'s
+  answer on the given `Out`, exit 0; a failure's report on the given `Error`, exit 1; a usage error's, exit 2; and
+  nothing on the console.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1320, of which 1304 passed and 16 skipped, the skips those of before.
+  `repo-conventions check` conforms. The docs check finds the 17 tests the changed rows cite, holds every line "Log
+  lines" quotes to a template the packages write at the level its table gives, and finds every table and fence of
+  the changed files whole.
+
 **Next, in order:**
-1. **`plans/00011`'s steps 4 to 6**: the docs, the other comments that name stdout or stderr and the `AGENTS.md`
-   rows; a release of the AppServices family, on the maintainer's word; and the version sent to Templates, whose
-   `plans/00015` step 2 starts then, in a text he approves.
+1. **`plans/00011`'s steps 5 and 6**: a release of the AppServices family, on the maintainer's word; and the version
+   sent to Templates, whose `plans/00015` step 2 starts then, in a text he approves.
 2. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
    and put to the maintainer through a step back. Its steps 2 to 8 are above: step 7 released AppServices

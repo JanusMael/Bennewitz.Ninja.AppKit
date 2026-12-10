@@ -18,8 +18,9 @@ namespace Bennewitz.Ninja.AppServices.EntryPoint;
 /// </para>
 /// <para>
 /// ⛔ <b>Never a format string's writer.</b> <c>Console.Out.WriteLine</c> binds too, and throws
-/// <c>FormatException</c> on the named holes, which <see cref="AppMain"/> reports on stderr as it reports
-/// any callback's throw.
+/// <c>FormatException</c> on the named holes, which <see cref="AppMain"/> reports as it reports any
+/// callback's throw: on <see cref="AppMainOptions.Error"/>, or, in the end a process-wide event brings, on
+/// the process's stderr.
 /// </para>
 /// </remarks>
 public delegate void LogLineWriter(string messageTemplate, params object?[] propertyValues);

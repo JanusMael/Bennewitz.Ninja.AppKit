@@ -10,10 +10,11 @@ namespace Bennewitz.Ninja.AppServices.EntryPoint;
 /// <para>
 /// ⭐ <b>What every kind does.</b> The two process-wide exception events and process exit are hooked
 /// before anything else runs, and unhooked when the run ends. <c>--version</c>, as the only argument,
-/// prints the app's <c>[AssemblyMetadata("PublicVersion")]</c> and exits 0, before the work runs; a
-/// missing one is reported on stderr and exits 1. An exception the work lets escape is reported on
-/// stderr, then passed to <see cref="AppMainOptions.OnFatal"/>, and exits 1. The app's log is flushed
-/// on every exit.
+/// prints the app's <c>[AssemblyMetadata("PublicVersion")]</c> on <see cref="AppMainOptions.Out"/> and
+/// exits 0, before the work runs; a missing one is reported on <see cref="AppMainOptions.Error"/> and
+/// exits 1. An exception the work lets escape is reported on <see cref="AppMainOptions.Error"/>, then
+/// passed to <see cref="AppMainOptions.OnFatal"/>, and exits 1. Each writer is the process's console
+/// unless the app gives the run one of its own. The app's log is flushed on every exit.
 /// </para>
 /// <para>
 /// ⭐ <b>Two log lines, through <see cref="AppMainOptions.WriteLogLine"/>.</b> A start line is offered

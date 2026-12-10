@@ -8,12 +8,14 @@ namespace Bennewitz.Ninja.AppServices.EntryPoint;
 /// <remarks>
 /// <para>
 /// ⭐ <b>Every callback is optional, and none is needed for the report.</b> The fatal report is
-/// written to stderr before any callback runs, so a failure before logging is configured, or a
-/// logger that fails itself, still leaves the report behind.
+/// written before any callback runs, on <see cref="Error"/>, or for an exception on another thread on
+/// the process's stderr, so a failure before logging is configured, or a logger that fails itself,
+/// still leaves the report behind.
 /// </para>
 /// <para>
-/// ⚠ <b>A callback that throws is reported on stderr and changes nothing else</b>: not the exit
-/// code, and not the callbacks after it.
+/// ⚠ <b>A callback that throws is reported and changes nothing else</b>: not the exit code, and not
+/// the callbacks after it. Its report goes on <see cref="Error"/>, or on the process's stderr when a
+/// process-wide event ran the callback.
 /// </para>
 /// <para>
 /// ⭐ <b>A record, so one member changes with <c>with</c></b>: <c>defaults with { FlushLog = … }</c>
@@ -23,8 +25,8 @@ namespace Bennewitz.Ninja.AppServices.EntryPoint;
 public sealed record AppMainOptions
 {
     /// <summary>
-    /// The usage text a console app prints on stderr, after a <see cref="UsageException"/>'s message,
-    /// before exiting 2. Ignored by the web and desktop kinds, which own no command line.
+    /// The usage text a console app prints on <see cref="Error"/>, after a <see cref="UsageException"/>'s
+    /// message, before exiting 2. Ignored by the web and desktop kinds, which own no command line.
     /// </summary>
     public string? Usage { get; init; }
 
@@ -40,7 +42,7 @@ public sealed record AppMainOptions
     /// </para>
     /// <para>
     /// The start line is <c>[App.Start] app="{App}" version={Version} pid={Pid}</c>: the program
-    /// assembly's name, as the reports on stderr name it, quoted, since a project file named with a space
+    /// assembly's name, as the reports name it, quoted, since a project file named with a space
     /// gives it one; its <c>PublicVersion</c>, as <c>--version</c> prints it, or <c>unknown</c>; and the
     /// process's id. The exit line says how the run ended, then <c>elapsedMs</c>, the whole milliseconds
     /// since it started, a <see cref="long"/>:
@@ -86,15 +88,16 @@ public sealed record AppMainOptions
     public Action? FlushLog { get; init; }
 
     /// <summary>
-    /// Called with an exception that ends the run as a failure, after its report is on stderr: to log
-    /// it, or to show a dialog. Also called for an exception on another thread that is terminating the
-    /// process.
+    /// Called with an exception that ends the run as a failure, after its report is on <see cref="Error"/>:
+    /// to log it, or to show a dialog. Also called for an exception on another thread that is terminating
+    /// the process, after its report is on the process's stderr.
     /// </summary>
     public Action<Exception>? OnFatal { get; init; }
 
     /// <summary>
-    /// Called with every task exception nobody observed: after its report is on stderr, or, when
-    /// <see cref="IsBenignException"/> calls it benign, with no report at all. It does not end the run.
+    /// Called with every task exception nobody observed: after its report is on the process's stderr,
+    /// or, when <see cref="IsBenignException"/> calls it benign, with no report at all. It does not end
+    /// the run.
     /// </summary>
     /// <remarks>
     /// The exception arrives as the runtime raised it, an <see cref="AggregateException"/>, and without
@@ -104,7 +107,7 @@ public sealed record AppMainOptions
 
     /// <summary>
     /// Marks the exceptions the app knows to be harmless, so that a task exception nobody observed is
-    /// not reported on stderr when it is one of them. It is still passed to
+    /// not reported on the process's stderr when it is one of them. It is still passed to
     /// <see cref="OnUnobservedTaskException"/>. Without a filter, nothing is benign.
     /// </summary>
     /// <remarks>
@@ -120,7 +123,7 @@ public sealed record AppMainOptions
     /// <para>
     /// ⚠ <b>It runs on the thread that found the exception</b>: for a task exception nobody observed,
     /// the finalizer thread. So it must be quick and thread-safe. A filter that throws counts as not
-    /// benign, and its throw is reported on stderr beside the exception.
+    /// benign, and its throw is reported on the process's stderr beside the exception.
     /// </para>
     /// </remarks>
     public Func<Exception, bool>? IsBenignException { get; init; }
