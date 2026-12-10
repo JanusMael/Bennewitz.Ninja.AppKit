@@ -1413,11 +1413,19 @@ test.
   published with native AOT for win-x64 with no warning, passed `EntryPointProbeTests` against its binary, the
   four signal tests skipped as they are on Windows; CI's `aot-linux` runs them.
 
+**`plans/00011` step 3: package validation**, a check run by hand on 2026-12-09, which changes no file.
+- **No break.** A pack of `Bennewitz.Ninja.AppServices.EntryPoint` at `eb78c4a`, with `EnablePackageValidation`
+  and `PackageValidationBaselineVersion`, SDK 10.0.405, exited 0 against `2026.4.1110` and against `2026.4.1203`,
+  each reporting "APICompat ran successfully without finding any breaking changes".
+- **Seen red.** Two controls, each a member made internal in a copy of the tree: `Usage`, which both baselines
+  hold, broke against each with CP0002; `WriteLogLine`, which `2026.4.1110`'s class did not have, broke against
+  `2026.4.1203` alone. So each pack read its own baseline, which the logs at `-v:n` never name. The judge's fixes
+  change no source, so the result holds after them.
+
 **Next, in order:**
-1. **`plans/00011`'s steps 3 to 6**: package validation against `2026.4.1110` and `2026.4.1203`, by hand; the docs,
-   the other comments that name stdout or stderr and the `AGENTS.md` rows; a release of the AppServices family, on
-   the maintainer's word; and the version sent to Templates, whose `plans/00015` step 2 starts then, in a text he
-   approves.
+1. **`plans/00011`'s steps 4 to 6**: the docs, the other comments that name stdout or stderr and the `AGENTS.md`
+   rows; a release of the AppServices family, on the maintainer's word; and the version sent to Templates, whose
+   `plans/00015` step 2 starts then, in a text he approves.
 2. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
    and put to the maintainer through a step back. Its steps 2 to 8 are above: step 7 released AppServices
