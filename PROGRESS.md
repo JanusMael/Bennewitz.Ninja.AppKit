@@ -1342,20 +1342,25 @@ test.
 - **The comments.** The two members' doc comments, the record's summary, a remark on `EntryRun` saying where a
   report goes, and the comments of the lines the step rewrote came with the code; the other comments that name
   stdout or stderr are step 4's.
-- **The tests**, 49 cases more. `AppMainTests`, 48:
-  - `--version`'s answer on a given `Out` in each kind, flushed, and nothing on the console;
+- **The tests**, 52 cases more, three of them added after the judge. `AppMainTests`, 51:
+  - `--version`'s answer on a given `Out` in each kind, flushed and ended by the writer's own line break, neither
+    given writer disposed, and nothing on the console;
   - each report of a run's own path, in 20 cases over the kinds that make it: a missing version, a usage error, a
     failure, one after Ctrl+C, `OnFatal`'s throw after a failure, and the start line's, the exit line's and the
     flush's throws. Each case runs given no writer and then given two, and the given error writer gets the
-    console's text, flushed report by report, with nothing on the console;
+    console's text, flushed report by report, each ended by the writer's own line break as the console's is, with
+    nothing on the console, neither given writer disposed, and the console's writers never flushed;
+  - a design-time tool's stop, the other way `End` ends a run, its ending callbacks' throws held as the reports
+    above, in each kind, in a test of its own, since that run returns no code to compare;
   - `OnFatal` finding the fatal report already flushed out of a writer that holds what it is given until its
     flush, in each kind;
   - given no writer, the console's writers of the moment, the error writer redirected during the work, and neither
     flushed, in each kind;
-  - each report a process-wide event raises on the console and nothing on the given writers, in 10 cases: an
-    exception on another thread, with `OnFatal`'s throw and the ending callbacks', in each kind; a task exception
-    nobody observed, with its filter's throw and its callback's, through the real event and a collection; Ctrl+C's
-    cancellation failing; and the ending callbacks' throws at SIGTERM and at the process's exit;
+  - each report a process-wide event raises on the console, never flushed, and nothing on the given writers,
+    neither written nor flushed, in 10 cases: an exception on another thread, with `OnFatal`'s throw and the
+    ending callbacks', in each kind; a task exception nobody observed, with its filter's throw and its callback's,
+    through the real event and a collection; Ctrl+C's cancellation failing; and the ending callbacks' throws at
+    SIGTERM and at the process's exit;
   - a given `Error` whose `WriteLine` throws, and one whose `Flush` alone does, each leaving the exit code and every
     callback after it; and one that throws on its first write alone, which still gets the report after it,
     `OnFatal`'s throw;
@@ -1364,23 +1369,49 @@ test.
 
   `With_changes_one_member_and_keeps_the_rest` now changes `Error` and keeps the other seven members.
   `AvaloniaDiagnosticsEntryPointTests`, 1: `EntryPointOptions()` sets neither writer.
-- **Seen red.** Each of 31 planted breaks turned the tests aimed at it red, one at a time, each run against
-  the two classes, and every new case was red under at least one; restored, the tree was green, 178 of 178:
+- **Seen red.** Each of 53 planted breaks turned the tests aimed at it red, one at a time, each run against
+  the two classes once the judge's fixes were in, and every new case was red under at least one; restored, the
+  tree was green, 181 of 181:
   - `--version`'s answer on the console whatever `Out` holds, left unflushed, and guarded;
   - a report on a given writer left unflushed, flushed outside the guard, flushed once when the run ends, and
     written without its line break;
+  - a line ended by `Environment.NewLine` in place of its writer's `WriteLine`, on a given error writer, on a given
+    `Out` and on the console;
   - every report on the console whatever `Error` holds;
   - the console's error writer read when the run starts, and the console's error and output writers flushed;
-  - each report of a run's own path sent to the console, one break for each place a writer is handed over, nine;
+  - the console's writer itself handed over where null belongs, so that it is flushed, at each of the fifteen
+    places a report's writer is chosen;
+  - each report of a run's own path sent to the console, one break for each place a writer is handed over, ten;
   - each report an event handler makes sent to the run's error writer, one for each place, eight;
+  - the run's given error writer flushed at the process's exit, from the event's thread;
+  - the given writers disposed when the run ends, and the given `Out` after its answer;
   - a writer that threw once dropped for good, and the guard holding the console's throws alone;
   - an output writer set in `EntryPointOptions()`.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
-  Every test of both families ran, 1317, `main`'s 1268 and the 49 new cases, of which 1301 passed and 16 skipped,
-  the skips those of before: the native probe's runs with no binary named, the signal tests, Windows Terminal's
-  and the Linux share test. `repo-conventions check` conforms. The console probe, published with native AOT for
-  win-x64 with no warning, passed `EntryPointProbeTests` against its binary, the four signal tests skipped as they
-  are on Windows; CI's `aot-linux` runs them.
+- **The judge**, in a clone of its own, reproduced the build, the suite's totals, the six lines the public surface
+  gains and twelve of the 31 planted breaks, and found every claim held, with caveats. Nine of its 17 planted
+  breaks survived:
+  - the console's writer itself handed over where null belongs, at five places: the plan's console "never flushed
+    by the run" was held for `--version` and the fatal report alone;
+  - a design-time tool's stop, `End`'s other way, writing its ending callbacks' throws on the console whatever
+    `Error` holds, since no test gave that run a writer: the places a writer is handed over on the run's own path
+    were ten, not the nine planted;
+  - the given writers disposed when the run ends, which decision 1 rules out;
+  - a given writer flushed twice for a report, and the run's given error writer flushed at the process's exit,
+    from the event's thread, which it judged broke no decision as worded.
+
+  It noted too that a report ended through its writer's `WriteLine`, the plan's requirement d, was held only
+  because one test's failing writer throws from `WriteLine` alone. The tests now count the flushes of the
+  console's writers, and of the writers a process-wide event's run is given; give the console's error writer and
+  the given ones a line break no platform uses; record a given writer's disposal; and hold the design-time stop in
+  a test of its own, 3 cases. Planted again, each survivor but the double flush turned its tests red, and so did 14
+  breaks more, all in the list above: the console's writer itself at the other ten places, the given `Out` disposed
+  after its answer, and the three line breaks.
+- **Verified on Windows**, after the judge's fixes. The solution's Release build, not incremental, with warnings as
+  errors, has 0 warnings. Every test of both families ran, 1320, `main`'s 1268 and the 52 new cases, of which 1304
+  passed and 16 skipped, the skips those of before: the native probe's runs with no binary named, the signal
+  tests, Windows Terminal's and the Linux share test. `repo-conventions check` conforms. The console probe,
+  published with native AOT for win-x64 with no warning, passed `EntryPointProbeTests` against its binary, the
+  four signal tests skipped as they are on Windows; CI's `aot-linux` runs them.
 
 **Next, in order:**
 1. **`plans/00011`'s steps 3 to 6**: package validation against `2026.4.1110` and `2026.4.1203`, by hand; the docs,
