@@ -42,8 +42,8 @@ internal enum AppKind
 /// </para>
 /// <para>
 /// ⛔ <b>The app's <see cref="AppMainOptions.IsBenignException"/> decides one thing only</b>: whether a
-/// task exception nobody observed is reported on stderr. Every failure that ends the run is reported
-/// whatever it says, and every unobserved exception still reaches the app's callback.
+/// task exception nobody observed is reported on the process's stderr. Every failure that ends the run
+/// is reported whatever it says, and every unobserved exception still reaches the app's callback.
 /// </para>
 /// <para>
 /// ⛔ <b>A report goes where its path says</b> (<c>plans/00011</c>, decisions 2 and 3). What
@@ -153,7 +153,8 @@ internal sealed class EntryRun : IDisposable
         exception.GetType().Name == "HostAbortedException";
 
     /// <summary>
-    /// Prints the release version on stdout and returns 0, or reports that there is none and returns 1.
+    /// Prints the release version on the run's output writer and returns 0, or reports on its error writer
+    /// that there is none and returns 1.
     /// </summary>
     /// <remarks>
     /// ⛔ <c>PublicVersion</c>, never <c>AssemblyInformationalVersion</c>, which AutoVersioning sets to
@@ -390,7 +391,7 @@ internal sealed class EntryRun : IDisposable
         }
 
         // A filter that throws has a bug of its own, and the exception it was asked about counts as
-        // not benign, so both are on stderr.
+        // not benign, so both are on the process's stderr.
         if (filterFailure is not null)
         {
             Error(ConsoleError, $"warning: {AppName}: the {nameof(AppMainOptions.IsBenignException)} filter threw", filterFailure);

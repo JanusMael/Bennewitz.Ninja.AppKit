@@ -46,25 +46,54 @@ return AppMain.RunDesktop(typeof(Program).Assembly, args, Run, AvaloniaDiagnosti
 | Exit code | When |
 |---|---|
 | 0 | The work succeeded, or `--version` printed the release version |
-| 1 | An exception escaped the work: it is reported on stderr, then passed to `OnFatal` |
-| 2 | A console app's `UsageException`: its message and the usage go to stderr |
+| 1 | An exception escaped the work: it is reported on the run's error writer, stderr unless the app gives it another, then passed to `OnFatal` |
+| 2 | A console app's `UsageException`: its message and the usage go to the run's error writer |
 | 130 | Ctrl+C in a console app, which cancels the token its work was handed |
 
 `--version`, as the only argument, prints the app's `[AssemblyMetadata("PublicVersion")]` before the
-work runs. The fatal report is written to stderr before any callback, so it needs no logger, and
-`FlushLog` flushes the app's own log on every exit. `WriteLogLine` writes a start line and an exit line
-to that log, under "Log lines". On SIGTERM, a console or desktop app flushes as the signal arrives and
+work runs. The fatal report is written before any callback, on the run's error writer, or for an
+exception on another thread on the process's stderr, so it needs no logger, and `FlushLog` flushes the
+app's own log on every exit. `WriteLogLine` writes a start line and an exit line to that log, under
+"Log lines". On SIGTERM, a console or desktop app flushes as the signal arrives and
 then ends; a web app's host, once it is running, shuts down and ends the run, which flushes. A run
 flushes only once, so an app that handles SIGTERM itself, with a generic host for one, belongs in
 `RunHostAsync`. An exception on another thread is reported and flushed too, but the process then ends
 with the runtime's own exit code. A `HostAbortedException`, which design-time tools such as `dotnet ef`
 throw to stop an app, passes through untouched.
 
-A task exception nobody observed does not end the run: it is reported on stderr with `warning:`,
-then passed to `OnUnobservedTaskException`. `IsBenignException` marks the exceptions an app knows to
-be harmless, and one it calls benign is kept off stderr and still passed to the callback. A filter
-that throws counts as not benign, and its throw is reported on stderr beside the exception. A failure
-that ends the run is reported whatever the filter says.
+A task exception nobody observed does not end the run: it is reported on the process's stderr with
+`warning:`, then passed to `OnUnobservedTaskException`. `IsBenignException` marks the exceptions an
+app knows to be harmless, and one it calls benign is kept off stderr and still passed to the callback.
+A filter that throws counts as not benign, and its throw is reported on the process's stderr beside
+the exception. A failure that ends the run is reported whatever the filter says.
+
+`--version`'s answer goes to `AppMainOptions.Out`, and a run's own reports to `AppMainOptions.Error`:
+a missing version, a usage error, a failure the work lets escape, one after Ctrl+C, `OnFatal`'s throw
+after it, and a callback's throw while the run begins or ends. Null, the default, is the process's
+`Console.Out` or `Console.Error`, read at each write, so a run given no writer writes where it always
+has. A writer the run is given is used as it is, never wrapped or disposed: each answer or report is one
+`WriteLine`, ending in the writer's own line break, flushed after it, so a report is out of it before
+`OnFatal` runs. A run method that is handed streams of its own, as a test that runs an app's cases in
+one process hands them, passes them on:
+
+```csharp
+return await AppMain.RunConsoleAsync(typeof(Program).Assembly, args, work, new()
+{
+    Usage = Usage,
+    Out = output,
+    Error = error,
+});
+```
+
+A write to `Error` that throws, or its flush, is dropped, as a broken stderr's is, and costs neither the
+exit code nor any callback after it; one to `Out` fails the run, exit 1, with its report on `Error`.
+
+What a process-wide event raises goes on the process's stderr whatever a run was given: an exception
+on another thread and `OnFatal`'s throw after it, a task exception nobody observed, its filter's throw
+and its callback's, Ctrl+C's cancellation failing, and a callback's throw in the end SIGTERM, another
+thread's exception or the process's exit brings. Such an event is the process's, raised by the runtime
+on whatever thread while the work may still be running, and a writer given to one run need not be safe
+across threads; `OnFatal` and `OnUnobservedTaskException` still receive the exception.
 
 `AppMainOptions` is a record, so an app changes one member and keeps the rest. An Avalonia app that
 sets Serilog up in `Main` itself, without `ConfigureLogging`, replaces the writer of the entry point's
@@ -114,8 +143,9 @@ in a Serilog app, and `logger.LogInformation` in one with an `ILogger`. Serilog 
 properties, `Code` and `ElapsedMs` as numbers, and so does an `ILogger` over Serilog.Extensions.Logging.
 A lambda around `logger.LogInformation` would hand it a template that is not a constant, which CA2254
 flags as a suggestion; a method group is no call, so nothing does. A writer that formats a string, such
-as `Console.Out.WriteLine`, binds too, and throws on the named holes; `AppMain` reports the throw on
-stderr, as it reports any callback's.
+as `Console.Out.WriteLine`, binds too, and throws on the named holes; `AppMain` reports the throw as it
+reports any callback's, on the run's error writer, or, in the end a process-wide event brings, on the
+process's stderr.
 
 ```csharp
 // Serilog, its logger set up in Main before AppMain
@@ -672,6 +702,14 @@ mode with neither the service nor the button declares the package's template its
   <theme:ThemeModeTemplate />
 </Application.DataTemplates>
 ```
+
+## Upgrading from 2026.4.1203
+
+- **Two writers on `AppMainOptions`, new:** `Out`, for `--version`'s answer, and `Error`, for a run's
+  own reports, under "Entry point". Nothing breaks: a run given no writer writes on the process's
+  `Console.Out` and `Console.Error`, read at each write and never flushed, as before.
+- **`AppMainOptions.ToString()` prints the writers it holds,** as a record's does each of its members,
+  so it prints a `StringWriter`'s whole text.
 
 ## Upgrading from 2026.4.1130
 
