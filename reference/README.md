@@ -6,6 +6,7 @@ This folder holds read-only checkouts of the upstream sources this repository bu
 | Source | Pinned by | Checked out |
 |---|---|---|
 | Avalonia | `Avalonia`, `Avalonia.Headless` | `src` and `tests` |
+| XamlX | Its `ref`: the commit Avalonia's submodule `external/XamlX` records at Avalonia's pin | `src` and `tests` |
 | Avalonia.Controls.DataGrid | `Avalonia.Controls.DataGrid` | everything |
 | Semi.Avalonia | `Semi.Avalonia`, `Semi.Avalonia.DataGrid` | `src` |
 
@@ -13,6 +14,13 @@ They are for reading what the build compiles against: a control's behaviour, a t
 tests that show how upstream drives a feature. A search reads the exact version, whole and offline,
 instead of single files fetched through `gh api`. Nothing automated reads them: no test, build or CI
 job.
+
+XamlX is Avalonia's XAML compiler. Avalonia keeps it as a submodule and builds it into the Avalonia
+package's build task and source generator, so no package pins it, and the Avalonia checkout holds none
+of it. Its `ref` is the commit that submodule records at Avalonia's pin, which
+`git -C reference/src/Avalonia ls-tree HEAD external/XamlX` prints. The script cannot see a raise of
+Avalonia leave it behind, so the raise also sets the `ref` by hand to what that prints at the new pin,
+and `--update` then fetches XamlX again.
 
 Each checkout is a folder of its own in `src/`, and git ignores `src/` whole, through one line in
 `.gitignore`:

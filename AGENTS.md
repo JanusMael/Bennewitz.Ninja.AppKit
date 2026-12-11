@@ -140,7 +140,8 @@ or exempt it in `.github/repository.json` under `undocumented`, with the reason.
 
 **Changing a dependency version:** in `Directory.Packages.props` only. One pin serves every family, so
 a raise moves the floor of every package that references it: say so in that family's README. Moving
-Avalonia moves `Avalonia.Headless` with it, and moving `Avalonia.Controls.DataGrid` can move
+Avalonia moves `Avalonia.Headless` with it, and XamlX's `ref` in `reference/sources.json` to the commit
+Avalonia's submodule then records (`reference/README.md`); moving `Avalonia.Controls.DataGrid` can move
 ScopedEditors' trim baseline.
 
 **Releasing a family:** only on the maintainer's word for that release. `docs/publishing.md`; tag

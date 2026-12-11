@@ -124,6 +124,21 @@ A checkout reached through a symbolic link was never accepted under `/reference/
 git refuses a pathspec beyond a link, and the script exited 2. The `reference/src` layout, which
 Templates tests, accepts one.
 
+**XamlX joined `reference/` on 2026-12-11**, by the maintainer's word that day. It is Avalonia's XAML
+compiler, which Avalonia keeps as its submodule `external/XamlX` and builds into the Avalonia package's
+build task and source generator, so the Avalonia checkout held none of it, and `plans/00010` could not
+read from source whether a host's compiled include builds a theme file whose root is an internal type
+of the package's own. No package pins it, so its entry names a `ref`, as Templates' kit provides for
+such a source: the commit the submodule records at Avalonia 12.1.3, `d7e37ca`, fetched with `src` and
+`tests`. The script is unchanged, Templates' copy. It cannot see a raise of Avalonia leave XamlX
+behind, so `reference/README.md`, the manifest's comment and the root `AGENTS.md`'s checklist for a
+dependency's version each say to set the `ref` by hand. Verified on Windows:
+- `--status` reported XamlX `missing` and exited 1 before the fetch, and the fetch took 3 s;
+- the checkout's HEAD, its pin record and the commit Avalonia's `ls-tree` prints are each `d7e37ca`,
+  and its own `git status` is clean;
+- its 178 files are as upstream committed them, 7 of them CRLF, none converted;
+- all four sources then report `present`, and `check` conforms.
+
 **ScopedEditors runs `BNXQ1009` and `BNXQ1010`** from 2026-11-09, by the owner's choice, in
 `tests/ScopedEditors.Tests/Accessibility/GeneratedRowRuleTests.cs`: the rows a list generates are
 named by what they show and draw a background of their own. Each reads the strict enum's `ComboBox`,
