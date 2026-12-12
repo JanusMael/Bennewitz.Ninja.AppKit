@@ -38,14 +38,16 @@ internal static class BrushHelper
     /// </summary>
     /// <remarks>
     /// ⛔⛔ <b><see cref="Resolve"/> passes a null theme variant, and that silently loses a
-    /// themed key.</b> The <c>LE.*</c> tokens are declared flat — one value, documented as
-    /// theme-neutral — so a null variant finds them. Every <c>App*Brush</c> token is declared
-    /// per variant under <c>ThemeDictionaries</c>, and looking one up with a null variant
-    /// returns nothing: the caller then takes the fallback hex, which is a single literal and
-    /// therefore exactly the hardcoded-colour problem the token was introduced to remove.
-    /// The failure is invisible — a plausible colour appears and no warning is logged — so the
-    /// two lookups are kept as separate methods rather than one with an optional parameter
-    /// somebody can forget to pass.
+    /// themed key.</b> A null variant reads a dictionary's flat entries and its <c>Default</c>
+    /// theme dictionary, and no other. The palette declares every key for Light, Dark and
+    /// Default, the <c>Default</c> holding the Light values, so a null variant finds the Light
+    /// value in every theme, and passes over a host's key declared for Light and Dark alone.
+    /// Where no dictionary declares the key flat or for Default it finds nothing, and the
+    /// caller takes the fallback hex, a single literal and therefore exactly the
+    /// hardcoded-colour problem the key was introduced to remove. Either failure is
+    /// invisible — a plausible colour appears and no warning is logged — so the two lookups
+    /// are kept as separate methods rather than one with an optional parameter somebody can
+    /// forget to pass.
     /// </remarks>
     internal static IBrush ResolveThemed(string key, string fallbackHex)
     {

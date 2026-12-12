@@ -13,8 +13,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
 /// <summary>
 /// The palette, <c>Themes/EditorColors.axaml</c> (<c>plans/00010</c>, decisions 3 and 4): every colour key declared for
 /// Light, Dark and Default with the plan's values, and nothing else but the converter's instance; each read against
-/// Semi's and Fluent's windows at its threshold; each class's style setting its property from its key, following a change
-/// of theme while shown; and a host's key winning over the palette's.
+/// Semi's and Fluent's windows at its threshold; each class's style setting its property from its key and nothing else,
+/// following a change of theme while shown; and a host's key winning over the palette's.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -180,6 +180,42 @@ public sealed class EditorColorsTests
         }, CancellationToken.None);
 
     /// <summary>
+    /// Each style of the palette sets its row's property and nothing else: one setter, and no style or animation inside
+    /// it. A second setter would colour what the plan leaves to the theme, where every test that reads a row's own
+    /// property would pass over it.
+    /// </summary>
+    [Fact]
+    public Task Each_style_of_the_palette_sets_its_row_s_property_and_nothing_else() =>
+        Session.Dispatch(() =>
+        {
+            Styles palette = Assert.IsType<Styles>(Palette.Include(Palette.PaletteUri).Loaded);
+            Style[] styles = [.. palette.OfType<Style>()];
+            Assert.NotEmpty(styles);
+            Assert.Equal(Palette.ByClass.Length, styles.Length);
+
+            List<string> wrong = [];
+            foreach (Palette.Painted painted in Palette.ByClass)
+            {
+                Style style = Assert.Single(styles, candidate => candidate.Selector?.ToString() == painted.Name);
+                AvaloniaProperty wanted = Palette.PropertyOf(painted.Carrier);
+                if (style.Setters is not [Setter { Property: { } property }] || property != wanted)
+                {
+                    string set = style.Setters.Count == 0
+                        ? "nothing"
+                        : string.Join(", ", style.Setters.Select(setter => setter is Setter { Property: { } named } ? Named(named) : setter.GetType().Name));
+                    wrong.Add($"{painted.Name} sets {set}, where its row sets {Named(wanted)} alone");
+                }
+
+                if (style.Children.Count != 0 || style.Animations.Count != 0)
+                {
+                    wrong.Add($"{painted.Name} holds {style.Children.Count} styles and {style.Animations.Count} animations, where it holds none");
+                }
+            }
+
+            Assert.True(wrong.Count == 0, "Of the palette's styles:\n  " + string.Join("\n  ", wrong));
+        }, CancellationToken.None);
+
+    /// <summary>
     /// A control carrying each row's classes takes the row's key, as the palette declares it, for each theme it is taken
     /// through while shown, a variant that inherits neither Light nor Dark reading the Default dictionary.
     /// </summary>
@@ -253,6 +289,9 @@ public sealed class EditorColorsTests
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
+
+    /// <summary>A property as markup names it, by its owner and its name.</summary>
+    private static string Named(AvaloniaProperty property) => $"{property.OwnerType.Name}.{property.Name}";
 
     /// <summary>The values of <paramref name="type"/>'s public string constants.</summary>
     internal static IEnumerable<string> Constants(Type type) =>

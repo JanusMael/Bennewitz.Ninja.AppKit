@@ -14,9 +14,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 
 /// <summary>
 /// <c>JsonHighlightBlock</c>'s runs coloured by their classes (<c>plans/00010</c>, decision 4): each token's run takes its
-/// key and follows a change of theme while shown, under Semi and under Fluent; a host's style for each token's class
-/// wins; and a style added while the text is shown leaves every run coloured, and a description's link and variable
-/// beside it.
+/// key and follows a change of theme while shown, under Semi and under Fluent, and the punctuation and white space
+/// between the tokens carry no class and take the text's colour; a host's style for each token's class wins; and a
+/// style added while the text is shown leaves every run coloured, and a description's link and variable beside it.
 /// </summary>
 /// <remarks>
 /// ⚠ <b>A style added while shown takes every element's styles away, and Avalonia applies them again only to a layoutable
@@ -180,12 +180,23 @@ public sealed class JsonHighlightBlockTests
             }
         }, CancellationToken.None);
 
-    /// <summary>The runs of <paramref name="block"/>'s text, each kind of token among them.</summary>
+    /// <summary>
+    /// The runs of <paramref name="block"/>'s text, each kind of token among them, asserting that each run between the
+    /// tokens, of punctuation or white space, carries no class and takes the text's colour.
+    /// </summary>
     private static Run[] RunsOf(JsonHighlightBlock block)
     {
         SelectableTextBlock text = Assert.Single(block.GetVisualDescendants().OfType<SelectableTextBlock>());
         Run[] runs = [.. text.Inlines!.OfType<Run>()];
         Assert.All(Tokens, token => Assert.Contains(runs, run => run.Classes.Contains(token.Class)));
+
+        Run[] between = [.. runs.Where(run => run.Text!.All(c => char.IsWhiteSpace(c) || "{}[]:,".Contains(c)))];
+        Assert.NotEmpty(between);
+        Assert.All(between, run => Assert.True(
+            run.Classes.Count == 0 && ReferenceEquals(run.Foreground, text.Foreground),
+            $"The run \"{run.Text}\" between the tokens carries [{string.Join(", ", run.Classes)}] and is drawn in "
+            + $"{run.Foreground?.ToString() ?? "nothing"}, where it carries no class and takes the text's colour, "
+            + $"{text.Foreground?.ToString() ?? "nothing"}"));
         return runs;
     }
 

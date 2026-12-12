@@ -44,10 +44,11 @@ public sealed class LayeringTests
         // ⛔ No UI framework, at all. This is the one that keeps editors off-thread-safe.
         new("ScopedEditors.ViewModels", ["ScopedEditors.Abstractions"], ["Avalonia", "Semi", "Serilog"]),
 
-        // The only tier allowed to see Avalonia, and the only id binding a consumer to Semi.
+        // The only tier allowed to see Avalonia, and the only id binding a consumer to Semi. Fluent and the headless
+        // platform are the tests' alone: a reference here would hand every consumer a second theme or a test platform.
         new("ScopedEditors.AvaloniaUI",
             ["ScopedEditors.Abstractions", "ScopedEditors.ViewModels"],
-            ["Serilog"]),
+            ["Serilog", "Avalonia.Themes.Fluent", "Avalonia.Headless"]),
     ];
 
     /// <summary>

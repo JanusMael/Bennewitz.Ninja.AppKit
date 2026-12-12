@@ -36,7 +36,10 @@ public sealed class EditorClassesTests
     {
         Assert.Equal(Enum.GetValues<AppSeverity>().Order(), Severities.Select(row => row.Severity).Order());
         TextBlock text = new();
-        text.Classes.Add("HostsOwn");
+
+        // A host's classes, one of them named as a severity's class begins, which a severity leaves as it leaves any.
+        string[] hosts = ["HostsOwn", "SeverityDot"];
+        text.Classes.AddRange(hosts);
 
         foreach ((AppSeverity severity, string given, string _) in Severities.Concat(Severities.AsEnumerable().Reverse()))
         {
@@ -44,18 +47,18 @@ public sealed class EditorClassesTests
 
             Assert.Equal(severity, EditorClasses.GetSeverity(text));
             Assert.Equal([given], SeverityClassesOf(text));
-            Assert.Contains("HostsOwn", text.Classes);
+            Assert.All(hosts, host => Assert.Contains(host, text.Classes));
         }
 
         EditorClasses.SetSeverity(text, null);
         Assert.Null(EditorClasses.GetSeverity(text));
         Assert.Empty(SeverityClassesOf(text));
-        Assert.Contains("HostsOwn", text.Classes);
+        Assert.All(hosts, host => Assert.Contains(host, text.Classes));
 
         EditorClasses.SetSeverity(text, AppSeverity.Caution);
         EditorClasses.SetSeverity(text, (AppSeverity)99);
         Assert.Empty(SeverityClassesOf(text));
-        Assert.Contains("HostsOwn", text.Classes);
+        Assert.All(hosts, host => Assert.Contains(host, text.Classes));
     }, CancellationToken.None);
 
     [Fact]

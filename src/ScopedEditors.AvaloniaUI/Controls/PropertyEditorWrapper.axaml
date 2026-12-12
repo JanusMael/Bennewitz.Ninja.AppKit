@@ -162,17 +162,17 @@
                 settings are all at safe defaults, no banner renders at all.
 
                 ⛔ Coloured from the SEVERITY tokens, deliberately NOT from LE.DangerText /
-                LE.DangerBorder. Two reasons, both measured on screen:
+                LE.DangerBorder:
 
-                  * CONTRAST. LE.DangerText is a single flat #C62828 — an LE.* token is
-                    theme-neutral by design — which lands at roughly 3:1 on the host app's dark
-                    surface, under the 4.5:1 that OpenForge2k's UI-STYLE-GUIDE requires for text.
-                    The AppSeverity*Brush family is a themed light/dark PAIR whose values are the
-                    app's already-vetted status foregrounds (#A8071A / #F99090 for Critical), so
-                    it clears the budget in both themes.
-                  * TRUTHFULNESS. A hardcoded red says "critical" for every unsafe value,
-                    including a Caution-tier one like subagent_depth > 2. Binding the severity
-                    means a cost lever reads amber and a security boundary reads red.
+                  * TRUTHFULNESS. One red says "critical" for every unsafe value, including a
+                    Caution-tier one like subagent_depth > 2. Binding the severity means a cost
+                    lever reads amber and a security boundary reads red.
+                  * CONTRAST was the other reason, measured on screen while LE.DangerText was one
+                    flat #C62828 for every theme: roughly 3:1 on the host app's dark surface,
+                    under the 4.5:1 that OpenForge2k's UI-STYLE-GUIDE requires for text. Since
+                    plans/00010 every key of the palette holds a value for each theme, as the
+                    AppSeverity*Brush keys did (#A8071A / #F99090 for Critical), so it no longer
+                    decides.
 
                 ⚠ HorizontalAlignment=Left so the banner sizes to its sentence. Stretched across
                 the full row it read as a page-wide alert rather than one row's problem.
