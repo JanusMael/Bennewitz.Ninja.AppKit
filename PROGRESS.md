@@ -1503,6 +1503,89 @@ test.
   report's stack trace included, which `plans/00011` left to the runtime and did not measure. Its messages ask
   nothing, so they need no answer.
 
+**`plans/00010` step 2: the words**, built 2026-12-11 as decision 8 gives them. Nothing is released.
+- **The move.** `WrapperStrings` moves from `ScopedEditors.AvaloniaUI` to `ScopedEditors.ViewModels`, under
+  `Localization/`, its namespace `Bennewitz.Ninja.ScopedEditors.ViewModels.Localization`, which the `loc` prefix of
+  `PropertyEditorWrapper.axaml` and `AccessibilityNames.axaml` now names. Its 17 released keys keep their names and
+  defaults, and it gains the plan's 65, 82 in all, each a property that reads `Resolver` each time it is read.
+- **What reads it.** `PropertyEditorViewModel.DangerAccessibleText`, through `NameDanger` and the four
+  `NameSeverity*`; `Watermark`, through `LabelNotSet` and `LabelInherits`; an inherited list's `InheritedDisplay`,
+  through `LabelItemCount`; `StringArrayPropertyEditorViewModel.AddItemWatermark`, through `LabelExample` and
+  `LabelAddItemPrompt`; `DefaultPropertyEditorFactory.NoStructuredEditorNotice`, now a property, through
+  `LabelNoStructuredEditor`; `BoolToStatusTextConverter`'s three words; and `BytesToHumanReadableConverter`'s four
+  units, its public `Format` included, through `LabelBytesFor`, `LabelKilobytesFor`, `LabelMegabytesFor` and
+  `LabelGigabytesFor`. A value fills its text in the current culture, and a setting's `true` and `false` still show
+  as the settings spell them. `EnumOption.ToString()` gives its value, so a closed strict-enum combo box reads it,
+  where its peer read the record's `EnumOption { Value = …, Description = … }`.
+- **A host's text that fails.** A resolver that throws, or answers null or blank text, or a text whose placeholder
+  cannot be filled, gives the default, and a key given back gives it unreported. Each key's first failure while
+  `ReportFallback` is set is reported once, with the key, the reason, `threw`, `gaveNull`, `gaveBlank` or
+  `badPlaceholder`, and the exception where there is one: the key joins a concurrent set before its report is
+  called, a report's throw is swallowed, and a failure while no report is set is not remembered.
+  `ResetForTesting` puts the resolver and the report back and forgets the keys. Step 3's `Editors.axaml` sets the
+  report.
+- **Choices within the plan**, where it names no form:
+  - the namespace follows the project's folder;
+  - `ReportFallback` is an `Action<string, string, Exception?>`, the key, the reason and the exception, so that
+    step 3's Warning writes `key=` and `reason=` from what it is given;
+  - the four bytes methods are public, since the Avalonia package calls them and the two packages can resolve at
+    different versions, the reason `src/AGENTS.md` keeps AppServices' packages from each other's internals; the
+    four only the view models call, `NameDangerFor`, `LabelInheritsFor`, `LabelItemCountFor` and
+    `LabelExampleFor`, stay internal;
+  - a severity that is none of the four is named by its number, as its `ToString()` gives it;
+  - `BytesToHumanReadableConverter` keeps the current culture whatever culture a binding passes it, as `Format`,
+    which takes none, must.
+- **What breaks**, so the commit is marked `!`: the namespace, `NoStructuredEditorNotice` from a constant to a
+  property, and what `EnumOption.ToString()` gives. Step 9's upgrading note names them, with `ReportFallback` and the
+  four bytes methods (decision 16).
+- **The tests**, 14 more. `Localization/WrapperStringsTests`, 13:
+  - every key with its property and the plan's default, the released 17's unchanged, and no other key; each
+    property asking the resolver for its own name and showing what it gives;
+  - a resolver that throws, gives null or gives blank text: every word and every fill method, read twice, gives
+    its default, filled in the current culture, with one report for each of the 82 keys, its reason and its
+    exception;
+  - a text whose placeholder cannot be filled gives its default, filled, and one report, `badPlaceholder` with the
+    `FormatException`, and one that leaves its placeholder out shows without its value, unreported;
+  - a key given back gives each default, unreported; a report that throws leaves each word its default and each
+    key offered once; a key that failed before any report was set is reported at its next failure after one is;
+    eight threads reading every word at once, under a failing resolver and a slow report, read each default and
+    report each key once; and `ResetForTesting` puts the resolver and the report back and forgets the keys;
+  - with no resolver, and under one that marks every key, each word a view model or a converter shows, in 24 rows:
+    `DangerAccessibleText` for each severity and for one that is none of them, `Watermark` with nothing inherited
+    and with a value, an inherited list's `InheritedDisplay` and its `Watermark`, `AddItemWatermark` with an example
+    and without, `NoStructuredEditorNotice` and the notice the factory gives a shape it cannot edit, the status words
+    for true, false and null, and `Format`'s four units and the converter's, given an `int`, a `long` and a `double`
+    and the invariant culture, each number in the current culture, German in the test.
+
+  `Controls/PropertyEditorWrapperValueTests`, 1: a strict enum's row rendered in a window, its combo box closed,
+  whose automation peer's value is the option's, `safe`. Three test files take the new namespace.
+- **Seen red.** Each of 44 planted breaks turned the tests aimed at it red, one at a time, in three runs, each in a
+  copy of the branch's tree, against `WrapperStringsTests`, `WrapperStringsNeutralityTests` and
+  `PropertyEditorWrapperValueTests`; each copy was green before its first break and after its last, 17 of 17:
+  - a host's text: a key given back shown, or reported; a resolver's throw let through, showing the key, or
+    reported without its exception; null taken for blank; blank text shown; a text that cannot take its values let
+    throw, not reported, its default left unfilled or filled in the invariant culture; and values filled in the
+    invariant culture;
+  - the report: every failure reported, not each key once; a failure while none is set remembered; a report's
+    throw let through; a key added to the set after its report rather than before, which only the eight threads
+    catch; and `ResetForTesting` keeping the keys, the report or the resolver;
+  - the keys: a property reading another key, a default other than the plan's, a key the plan lacks, a key it has
+    removed, a default missing, a default naming a product, a severity named as another, one that is none of the
+    four named as Neutral, a danger's severity and explanation swapped, and kilobytes filled through the megabytes
+    key;
+  - what reads them, each left English alone: `DangerAccessibleText`, `Watermark`'s two words, an inherited list's
+    count, `AddItemWatermark`'s two words, `NoStructuredEditorNotice`, the three status words and the four units;
+  - and `EnumOption` printing itself as a record, which the closed combo box then read.
+
+  Two of them first failed to build, a catch's variable left unused being an error under warnings as errors, and
+  were planted again without it.
+- **`src/AGENTS.md`**'s table of what each project ships names `Localization/WrapperStrings.cs` under the view
+  models, where the move left it wrong; the words' rows and guards are step 8's (decision 16).
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1334, of which 1318 passed and 16 skipped, the skips those of before.
+  `repo-conventions check` conforms. The rooted trimmed publish, run as CI's `trim` job runs it, gives the 3
+  warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -1565,7 +1648,8 @@ test.
 
    Whether the runtime accepts a call whose signature names a type the caller cannot see is the runtime's, which these
    sources do not hold, so steps 3 and 6 still measure it first, as the plan says. Its steps run in order, each in a
-   change of its own with a judge; this record ends step 1, and step 2, the words, is next. His choices of 2026-12-04:
+   change of its own with a judge: step 1 ended with this record, step 2, the words, is recorded above, and step 3,
+   `Themes/Editors.axaml` with the bundle including it, is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place

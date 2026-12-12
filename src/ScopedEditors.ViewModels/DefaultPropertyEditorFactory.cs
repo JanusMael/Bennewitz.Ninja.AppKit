@@ -1,3 +1,5 @@
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
+
 namespace Bennewitz.Ninja.ScopedEditors.ViewModels;
 
 /// <summary>
@@ -20,9 +22,11 @@ public class DefaultPropertyEditorFactory : IPropertyEditorFactory
     /// registers a <see cref="CompositePropertyEditorFactory"/> matcher to
     /// intercept these shapes.
     /// </summary>
-    public const string NoStructuredEditorNotice =
-        "No structured editor matches this value's shape — it is shown as a plain "
-        + "text box. Register a specialized editor factory to edit it properly.";
+    /// <remarks>
+    /// The host's words, read through <see cref="WrapperStrings.LabelNoStructuredEditor"/> each time it is
+    /// read, and so each time an editor that carries it is created.
+    /// </remarks>
+    public static string NoStructuredEditorNotice => WrapperStrings.LabelNoStructuredEditor;
 
     /// <inheritdoc/>
     public virtual PropertyEditorViewModel Create(

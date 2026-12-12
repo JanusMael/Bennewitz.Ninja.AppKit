@@ -25,7 +25,7 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:loc="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Localization">
+        xmlns:loc="using:Bennewitz.Ninja.ScopedEditors.ViewModels.Localization">
 
     <!--
         ── Fixed names: the NumericUpDown spinner buttons ────────────────────────────

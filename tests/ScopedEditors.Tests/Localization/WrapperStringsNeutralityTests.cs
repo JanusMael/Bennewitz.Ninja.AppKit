@@ -1,5 +1,5 @@
 using System.Reflection;
-using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Localization;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Localization;
 

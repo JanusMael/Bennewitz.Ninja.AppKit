@@ -3,7 +3,7 @@
              xmlns:vm="using:Bennewitz.Ninja.ScopedEditors.ViewModels"
              xmlns:conv="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters"
              xmlns:ctrl="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls"
-             xmlns:loc="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Localization"
+             xmlns:loc="using:Bennewitz.Ninja.ScopedEditors.ViewModels.Localization"
              xmlns:sys="using:System"
              x:Class="Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls.PropertyEditorWrapper"
              x:DataType="vm:PropertyEditorViewModel">

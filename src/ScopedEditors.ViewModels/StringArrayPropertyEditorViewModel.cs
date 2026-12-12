@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.ViewModels;
 
@@ -33,12 +34,14 @@ public partial class StringArrayPropertyEditorViewModel : PropertyEditorViewMode
 
     /// <summary>
     /// Watermark for the "add item" text box — shows the first example value from the schema
-    /// if any examples are defined, otherwise falls back to a generic "Add item…" prompt.
+    /// if any examples are defined, otherwise falls back to a generic "Add item…" prompt, each
+    /// the host's words through <see cref="WrapperStrings.LabelExample"/> and
+    /// <see cref="WrapperStrings.LabelAddItemPrompt"/>.
     /// </summary>
     public string AddItemWatermark =>
         Schema.Examples.Count > 0
-            ? $"e.g. {Schema.Examples[0]}"
-            : "Add item…";
+            ? WrapperStrings.LabelExampleFor(Schema.Examples[0])
+            : WrapperStrings.LabelAddItemPrompt;
 
     [ObservableProperty] private string _newItemText = string.Empty;
 
