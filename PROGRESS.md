@@ -1792,7 +1792,10 @@ test.
     nothing unless the host declared them; and under Semi the row's divider and its muted texts take them, where
     Fluent's two keys found nothing;
   - a link and a variable's name take a colour for each theme, where they had one for all; and a JSON text takes Dark+
-    under a theme that inherits Dark, where it took Light+ under every theme but Dark itself.
+    under a theme that inherits Dark, where it took Light+ under every theme but Dark itself;
+  - in Dark, where the host declares no `AppSeverity*Brush` key, the severity glyph beside a setting, and the banner's
+    border, glyph and tint, take the four severities' Dark values, where they took the Light colours their converters
+    fell back to in every theme; a host that declares the keys sees its own, as before.
 - **Comments and docs.** `src/AGENTS.md`'s table of what each project ships names the palette, `EditorColors` and
   `EditorClasses`, and its rules gain three rows, for the palette, the classes, `x:SetterTargetType` among them, and the
   converter; its row on `LE.*` keys says the constants are passed over. The root `AGENTS.md`'s table of packages names
@@ -1864,6 +1867,30 @@ test.
   The first run's copy failed its baseline on `TipCellTests` (above) and planted nothing. The break that adds a class
   renamed, in its first form, the key its style reads too, failing a second test; planted again with the class alone,
   it failed the one test aimed at it.
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check, the trimmed publish,
+  6 of the 26 breaks, the contrast of each key on each ground and the hue each split key kept, and confirmed each claim;
+  it did not time the spike again, and read the contrasts against the grounds' colours, not shown windows. Four of its
+  own 10 plants survived every test of the family:
+  - every instance of the converter handing out one brush, shared by all;
+  - `RowDivider`'s style setting the row's fill too, from the divider's key;
+  - JSON's punctuation and white space carrying `JsonKey`'s class;
+  - `Severity` taking away every class whose name begins with `Severity`, a host's among them.
+
+  The package referencing `Avalonia.Themes.Fluent` built and passed as well, since nothing held what the tests alone
+  may reference. It found the severities' change in Dark missing from what breaks, where it is now, and two comments
+  still calling the `LE.*` keys flat, in `PropertyEditorWrapper.axaml` and `BrushHelper.cs`, now rewritten.
+
+  A test now holds two instances of the converter to two brushes, a change of one's `Brush` leaving the other's
+  colour; another holds each style of the palette to one setter, of its row's property, with no style or animation
+  inside it; the JSON tests hold each run of punctuation or white space to no class and the text's colour; the
+  severity test keeps a host's class named `SeverityDot`; and `LayeringTests.Tiers` forbids the package
+  `Avalonia.Themes.Fluent` and `Avalonia.Headless`, which a row of `src/AGENTS.md`'s rules names, its rule on the
+  classes now saying a style sets nothing else. Each plant, and the package referencing `Avalonia.Headless`, turned
+  them red, in a copy of the branch's tree that was green before and after, 56 of 56, the step's 26
+  breaks planted again beside them and each red as before. With its fixes, on Windows, the solution's Release build,
+  not incremental, with warnings as errors, has 0 warnings; every test of both families ran, 1389, of which
+  1373 passed and 16 skipped, the skips those of before by name; `repo-conventions check` conforms, and the rooted
+  trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
   Every test of both families ran, 1387, of which 1371 passed and 16 skipped, the skips those of before by name.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of

@@ -17,8 +17,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Converters;
 /// <summary>
 /// <c>EnvVarNameToBrushConverter</c> (<c>plans/00010</c>, decision 5): through the palette's instance a name takes
 /// <c>LE.EnvVarBrush</c>'s colour in each theme, or a host's key's, and the brush it holds takes each new theme's colour
-/// with nothing converted again; a host's own instance follows the brush it is given, hands out one that is no solid
-/// colour as given, and given none leaves the text the colour it has without the binding.
+/// with nothing converted again; a host's own instance follows the brush it is given in a brush no other instance
+/// hands out, hands out one that is no solid colour as given, and given none leaves the text the colour it has without
+/// the binding.
 /// </summary>
 /// <remarks>
 /// ⭐ <b>The assertions are on the brush a name already holds, and on the count of conversions.</b> A converter that
@@ -107,6 +108,29 @@ public sealed class EnvVarNameToBrushConverterTests
             Assert.Equal(Colors.Olive, handedOut.Color);
             Assert.Equal(1.0, handedOut.Opacity);
             Assert.Same(handedOut, Convert(converter));
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Two instances hand out two brushes, so a host's instance given a brush leaves the names the palette's instance
+    /// coloured in their colour, and the other way round.
+    /// </summary>
+    [Fact]
+    public Task Each_instance_hands_out_a_brush_of_its_own_which_a_change_of_another_s_Brush_leaves_alone() =>
+        Session.Dispatch(() =>
+        {
+            EnvVarNameToBrushConverter first = new() { Brush = new SolidColorBrush(Colors.Teal) };
+            EnvVarNameToBrushConverter second = new() { Brush = new SolidColorBrush(Colors.DarkOrange) };
+
+            ISolidColorBrush firstHandedOut = Assert.IsAssignableFrom<ISolidColorBrush>(Convert(first));
+            ISolidColorBrush secondHandedOut = Assert.IsAssignableFrom<ISolidColorBrush>(Convert(second));
+            Assert.NotSame(firstHandedOut, secondHandedOut);
+            Assert.Equal(Colors.Teal, firstHandedOut.Color);
+            Assert.Equal(Colors.DarkOrange, secondHandedOut.Color);
+
+            second.Brush = Brushes.Olive;
+
+            Assert.Equal(Colors.Teal, firstHandedOut.Color);
+            Assert.Equal(Colors.Olive, secondHandedOut.Color);
         }, CancellationToken.None);
 
     [Fact]
