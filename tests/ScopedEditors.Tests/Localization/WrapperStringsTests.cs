@@ -167,6 +167,9 @@ public sealed class WrapperStringsTests : IDisposable
         ("Watermark of an inherited list", () => ListEditor().Watermark,
             "(inherits: [3 item(s)])",
             "‹LabelInherits› ‹LabelItemCount› 3"),
+        ("Watermark of an empty inherited list", () => EmptyListEditor().Watermark,
+            "(not set)",
+            "‹LabelNotSet›"),
         ("AddItemWatermark with an example", () => ListEditor("example.com").AddItemWatermark,
             "e.g. example.com",
             "‹LabelExample› example.com"),
@@ -555,6 +558,35 @@ public sealed class WrapperStringsTests : IDisposable
         Assert.Empty(_reports);
     }
 
+    /// <summary>
+    /// An empty inherited list shows no count: its <c>InheritedDisplay</c> is null, so no inherited row shows, and its
+    /// <c>Watermark</c> is <see cref="WrapperStrings.LabelNotSet"/>'s word, which a row of <see cref="Shown"/> holds.
+    /// </summary>
+    [Fact]
+    public void An_empty_inherited_list_shows_no_count()
+    {
+        Assert.Null(EmptyListEditor().InheritedDisplay);
+    }
+
+    /// <summary>
+    /// The four methods the Avalonia package calls are public. The two packages can resolve at different versions, so
+    /// an internal one renamed in one would fail the other at run time (<c>src/AGENTS.md</c>), and the friend grants
+    /// let the build compile a call to an internal one, which this test alone sees.
+    /// </summary>
+    [Fact]
+    public void The_four_methods_the_Avalonia_package_calls_are_public()
+    {
+        string[] called =
+        [
+            nameof(WrapperStrings.LabelBytesFor),
+            nameof(WrapperStrings.LabelKilobytesFor),
+            nameof(WrapperStrings.LabelMegabytesFor),
+            nameof(WrapperStrings.LabelGigabytesFor),
+        ];
+
+        Assert.Equal(called, called.Where(name => typeof(WrapperStrings).GetMethod(name, BindingFlags.Public | BindingFlags.Static) is not null));
+    }
+
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
@@ -630,6 +662,17 @@ public sealed class WrapperStringsTests : IDisposable
         StringArrayPropertyEditorViewModel editor = new(schema, FakeEditorScope.Local);
         editor.LoadFromValue(
             new FakeEditorValue("settings.domains").With(FakeEditorScope.User, new List<object?> { "a", "b", "c" }),
+            FakeEditorScope.Local);
+        return editor;
+    }
+
+    /// <summary>A list editor at the local scope, inheriting an empty list from the user's.</summary>
+    private static StringArrayPropertyEditorViewModel EmptyListEditor()
+    {
+        FakeEditorSchema schema = new("settings.domains", EditorValueType.StringArray);
+        StringArrayPropertyEditorViewModel editor = new(schema, FakeEditorScope.Local);
+        editor.LoadFromValue(
+            new FakeEditorValue("settings.domains").With(FakeEditorScope.User, new List<object?>()),
             FakeEditorScope.Local);
         return editor;
     }
