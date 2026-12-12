@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -19,7 +20,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
 /// <summary>
 /// <c>Themes/Editors.axaml</c> (<c>plans/00010</c>, decisions 2 and 8): through the bundle or alone, in an
 /// application's styles or a window's, it brings the palette and the names, and its root learns the owner it joined
-/// and that it has none once taken out; built, it sets the words' report before its files read a word.
+/// and that it has none once taken out; a host's compiled include of it calls the public method that builds it, and
+/// the bundle includes no other file of the package's; built, it sets the words' report before its files read a word.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -144,6 +146,57 @@ public sealed class EditorsThemeTests : IDisposable
                 other.Close();
             }
         }, CancellationToken.None);
+    }
+
+    // -----------------------------------------------------------------------
+    // How a host's own include builds it
+    // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// A host's include of the file, compiled in the host's own assembly, builds it through the <c>Build:</c> method the
+    /// XAML compiler gives a file with no <c>x:Class</c>, on the package's public resources class: the host's compiler
+    /// finds the method by its name and its visibility, and calls it. A file with an <c>x:Class</c> has no such method,
+    /// and a host's compiled include of it fails that host's build (<c>AVLN2000</c>), which no test here would see, since
+    /// each of their includes is compiled in the package or loaded at run time. The method returns the root, which
+    /// decision 2 keeps internal, so it is in no host's API.
+    /// </summary>
+    [Fact]
+    public void A_host_s_compiled_include_calls_a_public_Build_method_that_returns_the_internal_root()
+    {
+        Type? resources = typeof(EditorsStyles).Assembly.GetType("CompiledAvaloniaXaml.!AvaloniaResources");
+
+        Assert.True(resources is { IsPublic: true },
+            "The package has no public CompiledAvaloniaXaml.!AvaloniaResources, so no host's compiled include can build a file of it.");
+        MethodInfo? build = resources.GetMethod("Build:/Themes/Editors.axaml", BindingFlags.Public | BindingFlags.Static);
+        Assert.True(build is not null,
+            "Editors.axaml has no public static Build: method, so a host's compiled include of it fails that host's build; an x:Class takes the method away.");
+        Assert.Equal(typeof(EditorsStyles), build.ReturnType);
+        Assert.False(typeof(EditorsStyles).IsPublic,
+            "EditorsStyles is public, so it joins the package's API, where decision 2 keeps the root internal.");
+    }
+
+    /// <summary>
+    /// The bundle includes <c>Editors.axaml</c> in place of the two files it brings, and no other file of the package's:
+    /// of the sources <c>SemiBundle.axaml</c> names, the only one in the package's assembly, or relative to it, which
+    /// names the package's assembly too, is <c>Editors.axaml</c>, named once.
+    /// </summary>
+    [Fact]
+    public void The_bundle_includes_Editors_axaml_and_no_other_file_of_the_package_s()
+    {
+        PackageSources.SourceText bundle = Assert.Single(
+            PackageSources.MarkupText(),
+            file => string.Equals(file.Path, $"{PackageSources.Project}/Themes/SemiBundle.axaml", StringComparison.Ordinal));
+
+        string[] packageFiles =
+        [
+            .. XDocument.Parse(bundle.Text).Root!.DescendantsAndSelf()
+                .Attributes("Source")
+                .Select(source => source.Value)
+                .Where(source => source.StartsWith("avares://ScopedEditors.AvaloniaUI/", StringComparison.Ordinal)
+                                 || !source.Contains("://", StringComparison.Ordinal)),
+        ];
+
+        Assert.Equal([EditorsUri], packageFiles);
     }
 
     // -----------------------------------------------------------------------
