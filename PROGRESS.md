@@ -1652,6 +1652,22 @@ test.
   - the root setting no report, replacing a report already set, or setting it only after the words are read, through
     a job posted to the dispatcher;
   - the line written at Information, in another area, without its tag, or with its key and reason swapped.
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check, the trimmed publish,
+  the spike, 5 of the 12 breaks and the public surface against `main`, and confirmed each claim; it also compiled the
+  package's files into a host of its own with no friend grant, where the file alone, the bundle and the file in a
+  window's styles each built and ran. Three of its own 5 plants survived every test of the family:
+  - `EditorsStyles` made public, which nothing read;
+  - `Editors.axaml` given an `x:Class`, its root a public partial class loading itself, which the tests' includes,
+    compiled in the package or loaded at run time, still built, where its host's compiled include failed that host's
+    build with `AVLN2000`;
+  - the bundle including `EditorColors.axaml` itself, beside `Editors.axaml`.
+
+  A test now holds the public `Build:` method a host's compiled include calls, which an `x:Class` takes away, its
+  return type the root, and the root internal; another reads `SemiBundle.axaml` and holds `Editors.axaml` the only file
+  of the package's it names. Each plant turned them red, in a copy of the branch's tree that was green before and
+  after, 19 of 19, beside two of step 3's own breaks planted again. With its fixes, on Windows, the solution's Release
+  build, not incremental, with warnings as errors, has 0 warnings; every test of both families ran, 1344, of which
+  1328 passed and 16 skipped, the skips those of before; and `repo-conventions check` conforms.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
   Every test of both families ran, 1342, of which 1326 passed and 16 skipped, the skips those of before.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
