@@ -47,8 +47,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <!-- Opt-in Semi.Avalonia theme bundle. Consumers that want Semi styling include
          avares://ScopedEditors.AvaloniaUI/Themes/SemiBundle.axaml from their App.axaml; consumers
-         that prefer Fluent simply omit it. PrivateAssets="" lets the Semi assemblies flow
-         transitively to consuming apps.
+         that prefer Fluent omit it and include Themes/Editors.axaml alone. PrivateAssets=""
+         lets the Semi assemblies flow transitively to consuming apps.
          ⚠ This is the ONLY id in the family that binds a consumer to Semi.Avalonia — that
          opinion is isolated in exactly one package on purpose. -->
     <PackageReference Include="Semi.Avalonia" PrivateAssets="" />

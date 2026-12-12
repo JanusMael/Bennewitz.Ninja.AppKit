@@ -1602,6 +1602,61 @@ test.
   `repo-conventions check` conforms. The rooted trimmed publish, run as CI's `trim` job runs it, gives the 3
   warnings of `trimcheck/expected-warnings.txt` and none new.
 
+**`plans/00010` step 3: `Themes/Editors.axaml`**, built 2026-12-11 as decisions 2 and 8 give it. Nothing is released.
+- **Measured first**, as the step's row asks, in a scratch library and app of their own on Avalonia 12.1.3: a file
+  with no `x:Class`, its root an internal `Styles` of the library's own whose constructor sets a stand-in report,
+  reading a word itself and including a file that reads another. Included from an `App.axaml` compiled in the app's
+  assembly, as a host's is, and from a `StyleInclude` made at run time, as `HeadlessTestApp`'s is, each through a
+  bundle and alone, its root learned the application; added to a window's styles, compiled and at run time, it
+  learned that window; and each, taken out, was told it had none. On every path the constructor ran first, then the
+  words of the file and of its include, then the owner, so a report set in the constructor is set before the first
+  word is read. The app's compiled include is a direct call to the library's public `Build:` method, whose signature
+  names the internal type; it built with no warning and ran with no access exception, which XamlX's source, read
+  under the first item of Next below, left to this measurement. Each include builds a root of its own. So the step
+  went on, where decision 2 would have brought the plan back to the maintainer.
+- **The file.** `Themes/Editors.axaml`, its root `EditorsStyles`, internal and sealed, with no `x:Class`, includes
+  `EditorColors.axaml` and `AccessibilityNames.axaml`. `SemiBundle.axaml` includes it after Semi's two, in place of
+  those two, and a host on another theme includes it alone, in its application's styles or a window's. Built, its
+  root sets `WrapperStrings.ReportFallback`, where none is set, to `EditorsStyles.WriteFallbackLine`, which writes
+  `[Editor.Strings] key={Key} reason={Reason}` at Warning through Avalonia's logger, its values the key and the
+  reason and no exception (decision 11). A report a host sets before the theme is built is kept, and one it sets
+  after replaces the package's. Putting the data templates in the owner is step 5's (decision 6).
+- **Choices within the plan**, where it names no form:
+  - the line is written in Avalonia's `Control` area, as `DataGridCopyValueBehavior`'s is;
+  - the root is named for its file, `EditorsStyles`, in the namespace of its folder.
+- **Comments and docs.** `ReportFallback`'s doc says the theme sets it; the comments of the bundle, of
+  `EditorColors.axaml` and of the package's project say a host on another theme includes `Editors.axaml` alone; and
+  `src/AGENTS.md`'s table of what each project ships and the root `AGENTS.md`'s table of packages name it.
+  `docs/scopededitors.md` still tells a host on another theme to include the two files, which still brings it the
+  colours and the names and not the report; step 9 rewrites it with the upgrading note.
+- **The tests**, 6 more, in `Themes/EditorsThemeTests`:
+  - through the bundle; alone in the application, the bundle taken out and Semi's theme put in its place; and in one
+    window's styles: a flat key of the palette and one of its pair found as brushes under Light and Dark, and a
+    `NumericUpDown`'s two spin buttons announcing their words; its root's owner the application, or the window, and
+    none once taken out; and, beside the window that includes it, another that does not finding neither;
+  - under a resolver that throws for the first of the three words the theme files read, gives null for the second
+    and blank text for the third, with no report set when the file is built: the names the files give are the three
+    defaults, the report is the package's, and Avalonia's log sink holds one Warning for each, in the `Control` area,
+    `[Editor.Strings] key={Key} reason={Reason}` with `threw`, `gaveNull` and `gaveBlank`, which shows the report set
+    before the first word was read, since a failure while none is set is not remembered;
+  - under a resolver that translates every key, the names the files give are the host's, and nothing is reported;
+  - a report the host set before the file is built is kept, and given the three failures, and Avalonia's logger none.
+
+  `TemplatePartAutomationNameTests`' message for an unnamed spin button names the chain of includes, and its remark
+  says a test here that reassigns the resolver puts it back, where it said nothing in the assembly reassigned it.
+- **Seen red.** Each of 12 planted breaks turned the tests aimed at it red, one at a time, in a copy of the branch's
+  tree, against `EditorsThemeTests`, `TemplatePartAutomationNameTests` and `TreeChevronAutomationNameTests`; the copy
+  was green before the first and after the last, 17 of 17:
+  - the bundle including the two files in place of `Editors.axaml`, or nothing of the package's;
+  - `Editors.axaml` without the palette, without the names, or with a plain `Styles` for its root;
+  - the root setting no report, replacing a report already set, or setting it only after the words are read, through
+    a job posted to the dispatcher;
+  - the line written at Information, in another area, without its tag, or with its key and reason swapped.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1342, of which 1326 passed and 16 skipped, the skips those of before.
+  `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
+  `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -1663,9 +1718,10 @@ test.
      `AvaloniaXamlLoader.cs` 79-87 and `XamlCompilerTaskExecutor.cs` 583-625).
 
    Whether the runtime accepts a call whose signature names a type the caller cannot see is the runtime's, which these
-   sources do not hold, so steps 3 and 6 still measure it first, as the plan says. Its steps run in order, each in a
-   change of its own with a judge: step 1 ended with this record, step 2, the words, is recorded above, and step 3,
-   `Themes/Editors.axaml` with the bundle including it, is next. His choices of 2026-12-04:
+   sources do not hold: step 3 measured that it does, before its code, and step 6 measures its own root first, as the
+   plan says. Its steps run in order, each in a change of its own with a judge: step 1 ended with this record, steps 2,
+   the words, and 3, `Themes/Editors.axaml` with the bundle including it, are recorded above, and step 4, the palette,
+   is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place

@@ -259,7 +259,8 @@ public sealed class TemplatePartAutomationNameTests
 
         Assert.False(string.IsNullOrWhiteSpace(announced), $"The {direction} button of a NumericUpDown announces nothing. Themes/" +
             "AccessibilityNames.axaml is what names it; check that SemiBundle.axaml still " +
-            "includes that file and that the /template/ selector still matches.");
+            "includes Editors.axaml, that Editors.axaml still includes that file, and that the " +
+            "/template/ selector still matches.");
 
         string? contentTypeName = button.Content?.GetType().FullName;
         MessageAssert.NotEqual(contentTypeName, announced, $"The {direction} button of a NumericUpDown announces '{announced}' — the " +
@@ -275,9 +276,9 @@ public sealed class TemplatePartAutomationNameTests
         // translates it along with the rest of the chrome.
         //
         // This compares a value read NOW against one the style baked in when the theme
-        // loaded — {x:Static} dereferences once, at parse time. Nothing in this assembly
-        // reassigns WrapperStrings.Resolver; a test that starts doing so has to restore it
-        // (WrapperStrings.ResetForTesting) or this comparison turns into a false failure.
+        // loaded — {x:Static} dereferences once, at parse time. A test here that reassigns
+        // WrapperStrings.Resolver puts it back when it ends (WrapperStrings.ResetForTesting),
+        // or this comparison turns into a false failure.
         MessageAssert.Equal(expected, announced, $"The {direction} button announces '{announced}' rather than the " +
             $"WrapperStrings value '{expected}'. Something other than " +
             "Themes/AccessibilityNames.axaml is naming it, so the name will not localise.");

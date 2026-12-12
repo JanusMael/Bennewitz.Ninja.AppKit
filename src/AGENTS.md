@@ -77,7 +77,7 @@ released.
 |---|---|---|---|
 | `ScopedEditors.Abstractions` | `Bennewitz.Ninja.ScopedEditors.Abstractions` | Editor schemas, scopes, values, workspaces, `IDangerClassifier` and the severity model | nothing |
 | `ScopedEditors.ViewModels` | `Bennewitz.Ninja.ScopedEditors.ViewModels` | `PropertyEditorViewModel` and its typed subclasses, `DefaultPropertyEditorFactory`, `CompositePropertyEditorFactory`, `NavigationNodeViewModel`, `Messages/`, `Localization/WrapperStrings.cs` | `.Abstractions`, `CommunityToolkit.Mvvm` |
-| `ScopedEditors.AvaloniaUI` | `Bennewitz.Ninja.ScopedEditors.Avalonia` | `Controls/PropertyEditorWrapper.axaml`, `Converters/`, `Behaviors/`, `Themes/` (`SemiBundle.axaml`, `EditorColors.axaml`, `AccessibilityNames.axaml`), `Assets/Fonts/` | both of the above, Avalonia, DataGrid, Semi |
+| `ScopedEditors.AvaloniaUI` | `Bennewitz.Ninja.ScopedEditors.Avalonia` | `Controls/PropertyEditorWrapper.axaml`, `Converters/`, `Behaviors/`, `Themes/` (`SemiBundle.axaml`, which includes `Editors.axaml`, which a host on another theme includes alone; its root, the internal `EditorsStyles`, sets `WrapperStrings.ReportFallback` where none is set, and it includes `EditorColors.axaml` and `AccessibilityNames.axaml`), `Assets/Fonts/` | both of the above, Avalonia, DataGrid, Semi |
 
 ### Rules
 
