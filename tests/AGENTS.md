@@ -72,7 +72,8 @@ the package list or the workflow is wrong, not the test.
 
 `ScopedEditors.Tests`, the family's test project. `tests/Directory.Build.props` makes it an
 xUnit v3 test executable that is never packed. It references the family's three projects under
-`src/`, `Avalonia.Headless`, `Bennewitz.Ninja.AssemblyQuality` and `Bennewitz.Ninja.XamlQuality`.
+`src/`, `Avalonia.Headless`, `Avalonia.Themes.Fluent`, under which the palette's tests run as under Semi,
+`Bennewitz.Ninja.AssemblyQuality` and `Bennewitz.Ninja.XamlQuality`.
 
 | Folder | What it covers |
 |---|---|
@@ -83,7 +84,7 @@ xUnit v3 test executable that is never packed. It references the family's three 
 | `Themes/`, `Controls/`, `Converters/`, `Behaviors/`, `Helpers/`, `Localization/`, `ViewModels/` | The suite ported with the code, organised by what it tests |
 | `Headless/` | `HeadlessTestApp`, which loads `Themes/SemiBundle.axaml`, and `HeadlessSessionTests` |
 | the project root | `Parallelization.cs`, `MovedSourceSmokeTests`, `ScaffoldingSanityTests` |
-| `Support/`, `Fakes/` | `PackageSources` (the one definition of what the markup guards read), `MessageAssert`, and fakes of the `.Abstractions` interfaces |
+| `Support/`, `Fakes/` | `PackageSources` (the one definition of what the markup guards read), `MessageAssert`, `Palette` (the palette's keys with the plan's values, what each reads against, the class that carries each, and `Use`, which puts Semi or Fluent in a test's application), and fakes of the `.Abstractions` interfaces |
 
 ### Rules
 
@@ -98,6 +99,8 @@ xUnit v3 test executable that is never packed. It references the family's three 
 | The markup guards read the project through `PackageSources`, with XML comments stripped | One home for the scope; a binding named only in a comment is not a binding | `PackageSources.Project`, `PackageSources.MarkupText` |
 | `LayeringTests.Tiers` is the single table of what each project may reach | `AssemblyQualityTests.BNAQ1003_no_assembly_references_what_its_tier_forbids` reads it too; a copy would rot | `LayeringTests.Every_tier_named_here_actually_exists` |
 | A new `LE.*` key used only by hosts goes in `ThemeResourceIntegrityTests.KeysKeptForHosts` with its reason | The list is the only exemption from the dead-token check, and it checks itself | `Every_key_kept_for_hosts_is_still_declared_and_still_unused_here` |
+| A palette test runs under Semi and under Fluent through `Palette.Use`, and reads each colour it expects from the palette's own dictionary, never from `Palette.Declared`, which `EditorColorsTests.Each_key_takes_the_plan_s_value_in_Light_and_Dark_and_the_Light_one_in_Default` alone holds the dictionary to | A value changed in the palette fails one test, not every test that reads it; under Fluent the bundle is taken out and `Editors.axaml` included after Fluent's theme, as a host on another theme includes it | `Palette` remarks |
+| A test that hit-tests renders a frame first, with `AvaloniaHeadlessPlatform.ForceRenderTimerTick()` and then `RunJobs()`, as the platform's own pointer methods do | Avalonia 12.1.3 hit-tests a visual through the draw list a render recorded, and the headless platform renders only at the ticks of its timer, a frame's length apart, so a hit test before the first tick after a window is shown finds nothing: one run of `TipCellTests`, 16 ms long, did on 2026-12-11 | `TipCellTests` remarks |
 
 ⛔ **Never weaken a packaging, layering or markup guard to make it pass.** When one fails, the
 package list, the project or the markup is wrong, not the test. A changed guard is proven by

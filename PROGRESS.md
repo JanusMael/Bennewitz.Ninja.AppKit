@@ -1673,6 +1673,202 @@ test.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
   `trimcheck/expected-warnings.txt` and none new.
 
+**`plans/00010` step 4: the palette**, built 2026-12-11 as decisions 3, 4 and 5 give it. Nothing is released.
+- **Measured first**, as the step's row asks, in a scratch library holding a stand-in palette and an app of their own
+  on Avalonia 12.1.3, under Semi 12.1.0 and under Fluent 12.1.3, the palette included from a compiled `App.axaml` and
+  through a `StyleInclude` made at run time, four configurations in all:
+  - **A style reaches a `Run` by its class.** Each of the four JSON classes coloured a run in a `SelectableTextBlock`,
+    and one in a plain `TextBlock`, at the priority of a style, in Light, in Dark, in a variant that inherits neither
+    and in Light again, each requested while shown; four of four.
+  - **The converter's `{DynamicResource}` follows a change of theme.** Declared in the palette's resources outside its
+    theme dictionaries, the converter's `Brush` took each of those themes' values, and a name bound through it held the
+    first brush handed out, with one conversion in all; four of four. Avalonia's source gives the reason, under
+    `reference/src/Avalonia/src/Markup/Avalonia.Markup.Xaml` (`MarkupExtensions/DynamicResourceExtension.cs` 36-44 and
+    `Data/DynamicResourceExpression.cs` 37-66, 96-111 and 131-143): a converter is no resource host, so its lookup is
+    made from the owner of the dictionary that holds it, the application, which reads its own resources before its
+    styles' and raises each change of its theme. A key a host declares on a window colours the names the class `EnvVar`
+    colours, each read from its element, and not a name bound through the converter.
+  - **A host's key wins.** A key declared in the application's resources, once or for each theme, and a host's style
+    for a class, each added while shown, won over the palette's in Light and in Dark, a key the host left was the
+    palette's, and the converter took the host's key, with one conversion; four of four.
+  - **Which characters of a scope id a selector parses**, for step 5. Of 108 characters tried in `Border.Scope-a…b`,
+    71 leave the class whole: `-`, `_`, the ASCII letters and digits, and letters, a digit, a connector, a joiner and a
+    combining mark of other scripts. 8 split it: `#`, `,`, `.`, `:`, `>`, `^`, a space and a tab. 29 are refused: the
+    other 24 printable ASCII punctuation marks and symbols, `·`, the en and em dashes, `€` and `✓`, `[` through an
+    `IndexOutOfRangeException` out of Avalonia's parser where the rest get its own message. A host's compiled style
+    reached each of seven scope classes set from C#, `Scope-Ünïcødé` and `Scope-日本` among them.
+  - **The time** `JsonHighlightBlock` takes to show a JSON text of 1,000 lines, 4,865 runs, and of 10,000, 48,589 runs,
+    its runs coloured by their classes and their styles applied again at its measure, as it ships, against today's on
+    the same texts, the text set while the block is shown and the block built and shown with it:
+
+    | Configuration | Lines | Set while shown, today's / shipped, ms | Ratio | Built and shown, today's / shipped, ms | Ratio |
+    |---|---|---|---|---|---|
+    | Semi, headless drawing | 1,000 | 923.5 / 956.8 | 1.04 | 1,286.1 / 807.7 | 0.63 |
+    | Semi, headless drawing, again | 1,000 | 1,644.5 / 1,673.4 | 1.02 | 2,224.5 / 1,281.8 | 0.58 |
+    | Semi, headless drawing | 10,000 | 224,036 / 223,170 | 1.00 | 290,445 / 140,732 | 0.48 |
+    | Fluent, Skia rendering | 1,000 | 1,121.7 / 1,162.6 | 1.04 | 1,375.7 / 702.7 | 0.51 |
+    | Fluent, Skia rendering | 10,000 | 306,748 / 165,688 | 0.54 | 280,475 / 115,802 | 0.41 |
+    | Semi, Skia rendering | 1,000 | 878.5 / 818.2 | 0.93 | 1,185.9 / 595.2 | 0.50 |
+
+    Each figure at 1,000 lines is the median of seven rounds after two warm-ups. At 10,000 lines a show took three to
+    five minutes, so each figure there is one round, and one round's figures swing by half from run to run; a first
+    run of seven rounds was stopped after its warm-ups, whose ratio with the text set while shown was 1.11. No ratio
+    came near the plan's 2. A change of theme while shown, at 1,000 lines, took the shipped block 533.6 ms under Semi
+    with headless drawing against today's 1,057.8, 235.1 with Skia against 1,077.5, and 352.0 under Fluent against
+    1,161.0, since today's block rebuilt its runs for the new theme.
+  - **Found while measuring**, which the row did not ask: a style added to the application while a text is shown takes
+    every element's styles away, and Avalonia applies them again only to a layoutable element, at its next measure. A
+    `Run` is none, so each run lost its class's colour for its text's own, under both themes; with the block applying
+    each run's styles again at its own measure, every run kept its colour and followed a change of theme. A run in a
+    plain text block still loses it, and none in the package carries a class.
+
+  So the step went on, where any of the first three failing, or a ratio above 2, would have brought the plan back to
+  the maintainer.
+- **The palette.** `Themes/EditorColors.axaml` declares 24 colour keys in a Light, a Dark and a Default dictionary,
+  Default holding the Light values, and outside them one `EnvVarNameToBrushConverter` under `LE.EnvVarNameToBrush`, its
+  brush `{DynamicResource LE.EnvVarBrush}`. Its 22 styles each select by a class alone and set one property from a key
+  with `{DynamicResource}`: a text's foreground, a border's fill or its line. A class names no type, and Avalonia's XAML
+  compiler types a setter by its style's, so each style names `StyledElement` in `x:SetterTargetType`; without it the
+  build failed with `AVLN2200`, which the spike's styles, each naming `Run`, never met. Under
+  `reference/src/Avalonia/src/Markup/Avalonia.Markup.Xaml.Loader/CompilerExtensions/Transformers`,
+  `AvaloniaXamlIlSelectorTransformer.cs` gives a selector's first part no type (329) and a class its predecessor's (371),
+  and `AvaloniaXamlIlSetterTransformer.cs` refuses a setter whose style has none (33-41). `EditorColors` names each key, and the
+  converter's, in a public constant, and gives `NoFill`, the transparent fill `TipCell` takes. Each value reads at its
+  threshold on Semi's and Fluent's window in each theme, the closest `LE.BoolDisabled` and `LE.DangerText` in Dark,
+  4.51:1 on Semi's window, and the divider 1.61:1 on white:
+  - seven keys split, the value of each that fell short of 4.5:1 on one ground replaced there by the nearest shade of
+    its own hue that reads at it. In Dark, on Semi's window: `LE.LinkBrush` #006B8A to #008AB2, 2.98:1 to 4.54:1;
+    `LE.VisitedBrush` #6B3FA0 to #956DC5, 2.44 to 4.53; `LE.EnvVarBrush` #1565C0 to #237FE7, 3.14 to 4.52;
+    `LE.BoolEnabled` #2E7D32 to #35913A, 3.52 to 4.52; and `LE.BoolDisabled` and `LE.DangerText` #C62828 to #DB4F4F,
+    3.21 to 4.51. In Light, on white, `LE.BoolUnset` #9E9E9E to #767676, 2.68 to 4.54;
+  - `LE.DangerBorder` keeps #C62828, which reads 3.21:1 as a border on Semi's dark window, and the accent pair keeps its
+    two values, gaining Default;
+  - the four severities are #A8071A, #874400, #0050B3 and #666666 in Light and #F99090, #F0A03A, #6BB1F2 and #AAAAAA in
+    Dark; the heading #1E5573 on #B8DCE2 and #74C2DE on #1B3A45; the muted text and the divider Fluent's #99000000 and
+    #33000000, and their white counterparts in Dark; the scope badge #767676 under a white label, 4.54:1; and the JSON
+    keys the values `JsonHighlightBlock` held, Light+ and Dark+.
+- **The classes.** `EditorClasses` names 22 classes in public constants: one for each part the package colours,
+  `Visited` beside `Link` for a visited link, and one for each severity and each status of a tri-state value.
+  `EditorClasses.Severity`, an attached property of any styled element, gives the class of the severity it is set to,
+  takes the other three away and leaves every other class; null, or a number that is none of the four, gives none.
+- **What carries them.** The eight lookups of `PropertyEditorWrapper.axaml` moved into the palette's styles: the row's
+  border carries `RowDivider`; the fill behind the property name and the name, `PropertyHeading` and
+  `PropertyHeadingLabel`; the word that marks a value overridden, the description and the inherited value,
+  `SecondaryText`; and the badge that marks a setting new and its label, `NewBadge` and `NewBadgeLabel`.
+  `LinkifiedTextBlock`'s links carry `Link`, and `Visited` once visited, and its variables' names `EnvVar`, where they
+  read `BrushHelper.Resolve`. `JsonHighlightBlock`'s runs carry their tokens' classes, its punctuation none, where it
+  held eight brushes of its own and built its runs again at each change of theme, with Dark+'s four for Dark alone;
+  it applies its runs' styles again at each of its measures (above), and a change of theme rebuilds nothing.
+
+  The severity's glyph, the scope badges, the banner and the word beside a tri-state value keep their converters until
+  step 5, so the classes `ScopeBadge` and `ScopeBadgeLabel`, the four severities' and the three statuses' have styles
+  that nothing in the package carries yet. `BoolToStatusBrushConverter` reads its three keys for the theme in effect,
+  through `BrushHelper.ResolveThemed`: through `Resolve`, which passes no theme, it would find the Default dictionary's
+  Light value in every theme, and in Dark the unset word's grey would read 3.97:1 on Semi's window, where its Dark value
+  reads 6.74:1. Nothing calls `BrushHelper.Resolve` now; it goes with `BrushHelper` in step 5.
+- **The converter.** `EnvVarNameToBrushConverter` is an `AvaloniaObject` whose `Brush` is a styled property, as
+  decision 5 gives it. It hands out one `SolidColorBrush` of its own, made with no colour, which takes its `Brush`'s
+  colour and opacity at each change of `Brush`; a `Brush` that is no solid colour it hands out as given; and given none
+  it answers `AvaloniaProperty.UnsetValue`.
+- **The pin.** `Avalonia.Themes.Fluent` is pinned at 12.1.3 beside `Avalonia.Headless`, for `ScopedEditors.Tests`
+  alone, which references it; no shipped project does. The root `AGENTS.md`'s checklist for a change of version and
+  ScopedEditors' invariant on Avalonia's pins name it.
+- **Choices within the plan**, where it names no form:
+  - each constant of `EditorColors` is named for its key without `LE.`, the severity and heading keys having none to
+    drop;
+  - each part's class is named for the part, a label's apart from its fill's; a visited link carries `Link` and
+    `Visited`, and the palette's style for the pair follows the one for `Link`;
+  - `Severity` is a nullable attached property registered on `StyledElement`, set and read through `SetSeverity` and
+    `GetSeverity`, which refuse a null element;
+  - `JsonHighlightBlock` applies its runs' styles again in `MeasureOverride`, before it measures, each run through
+    `ApplyStyling()`.
+- **What breaks**, so the commit is marked `!`; step 9's upgrading note names each (decision 16):
+  - `EnvVarNameToBrushConverter`, given no brush, gives no colour, where every instance gave #1565C0. ClaudeForge's
+    environment view declares an instance of its own, and is told after the release (decision 17);
+  - the package's colours come from the palette's styles alone, so without `Editors.axaml` a JSON text shows no
+    highlighting and a link and a variable's name no colour of their own, where `JsonHighlightBlock` held its colours
+    and `LinkifiedTextBlock` fell back to its own;
+  - seven values change in one theme (above); the row's heading takes the palette's colours, where its two keys found
+    nothing unless the host declared them; and under Semi the row's divider and its muted texts take them, where
+    Fluent's two keys found nothing;
+  - a link and a variable's name take a colour for each theme, where they had one for all; and a JSON text takes Dark+
+    under a theme that inherits Dark, where it took Light+ under every theme but Dark itself.
+- **Comments and docs.** `src/AGENTS.md`'s table of what each project ships names the palette, `EditorColors` and
+  `EditorClasses`, and its rules gain three rows, for the palette, the classes, `x:SetterTargetType` among them, and the
+  converter; its row on `LE.*` keys says the constants are passed over. The root `AGENTS.md`'s table of packages names
+  them, and `tests/AGENTS.md` the reference to Fluent, `Palette`, the rule that a palette test reads the palette's own
+  dictionary and the rule that a test that hit-tests renders a frame first.
+  `docs/scopededitors.md` still tells a host to include `EditorColors.axaml` and says colours fall back without it;
+  step 9 rewrites it with the values and the upgrading note.
+- **The tests**, 43 more:
+  - `Themes/EditorColorsTests`, 13: the palette declares each colour key, the constants of `EditorColors`, for Light,
+    Dark and Default, each a solid colour, and nothing else but the converter outside them; each key takes the plan's
+    value in Light and Dark and the Light one in Default; each key, as a shown window finds it, reads against that
+    window's background at its threshold, a translucent colour as it is drawn and a label on its fill, under Semi and
+    Fluent in Light and Dark; every class of `EditorClasses` has a row of `Palette.ByClass`, and the palette a style
+    for each row and no other; and, under each theme, a control carrying each row's classes takes the row's key through
+    Light, Dark, a variant that inherits neither and Light again, while shown, as it does a host's key declared once
+    and a host's keys for each theme;
+  - `Themes/EditorClassesTests`, 4: each severity gives its class alone of the four, in each order, leaving a class of
+    the host's, and null or a number that is none of them gives none; neither accessor takes a null element; and a
+    text block and a content control given each severity while shown take its key through each change of theme, under
+    each theme;
+  - `Converters/EnvVarNameToBrushConverterTests`, 10: through the palette's instance, under each theme, a name takes
+    `LE.EnvVarBrush` through each change, or a host's key declared once or for each theme, the brush it holds the same
+    instance and one conversion in all; a host's instance takes the colour and opacity of each brush it is given in the
+    brush it handed out; hands out a brush that is no solid colour as given; given none, leaves a name the colour a name
+    bound to nothing has; and converts nothing back;
+  - `Controls/PropertyEditorWrapperColourTests`, 6: under each theme, a rendered row's ten parts that show no state
+    take their keys through each change of theme while shown, a description's link and variable among them; a host's
+    style for each part's class wins over the palette's in every theme; and the word beside a tri-state value takes
+    its key for each value and each theme;
+  - `Controls/JsonHighlightBlockTests`, 6: under each theme, each token's run takes its key through each change of
+    theme while shown; a host's style for each token's class wins; and a style added while shown leaves every run
+    coloured, and a description's link and variable, through a change to Dark;
+  - `Controls/LinkifiedTextBlockTests`, 2: under each theme, a link whose address was opened before the text was
+    built, and one pressed while shown, carry `Visited` and take `LE.VisitedBrush` through each change of theme, and
+    one never opened keeps `LE.LinkBrush`;
+  - `Controls/TipCellTests`, 2: with no theme file included, its fill is `EditorColors.NoFill`, transparent, and the
+    pointer finds the cell at its centre once a frame is drawn; and a host's style replaces it.
+
+  The pointer finds only what a frame has drawn: Avalonia hit-tests a visual through the draw list a render recorded
+  (`CompositionDrawListVisual.cs` 56-67, under `reference/src/Avalonia/src/Avalonia.Base/Rendering/Composition`), and
+  the headless platform renders only at the ticks of a `DispatcherTimer`, a frame's length apart
+  (`HeadlessRenderTimer.cs`). Hit-testing at once, `TipCellTests` passed in the checkout and failed, 16 ms long, in a
+  copy of the tree at another path, so it renders a frame first, as the platform's own pointer methods do
+  (`HeadlessWindowExtensions.cs` 171-197), and `tests/AGENTS.md` gains the rule.
+
+  A host's style for a class is held on the package's own parts, where a part coloured on itself would lose to it, not
+  on the controls `EditorColorsTests` builds, which nothing colours but the palette's styles, so a host's style added
+  after them wins whatever they hold. `LinkifiedTextBlock`'s set of visited addresses is internal now, so its test
+  takes out what it put in.
+
+  `ThemeResourceIntegrityTests` passes over `EditorColors`' constants, which name every key, and asserts it found the
+  file it passes over; `LE.EnvVarNameToBrush` joins `KeysKeptForHosts`, with its reason.
+- **Seen red.** Each of 26 planted breaks turned the tests aimed at it red, and left green those named to pass, one at
+  a time, in a copy of the branch's tree, against the seven new classes and `ThemeResourceIntegrityTests`; the copy was
+  green before the first and after the last, 47 of 47:
+  - a value off the plan's, a Dark value back to its old one under its threshold, and a key taken out of Default;
+  - a style taken out, set from another key, put ahead of the one it must follow, added for a class `EditorClasses`
+    does not name, or reading a host's key by `StaticResource`;
+  - a constant no dictionary declares, a key nothing uses, and the integrity guard's constants file moved;
+  - `Severity` leaving the other severities' classes, or taking a host's;
+  - `TipCell`'s fill left to its theme, or set on the instance;
+  - the converter handing out a new brush at each conversion, dropping the opacity, giving the old blue for no brush or
+    its own for a brush that is no solid colour, and the palette's instance given its brush once;
+  - the word beside a tri-state value read for no theme;
+  - JSON's runs not styled again at the block's measure, or coloured on themselves, and the row's inherited value
+    coloured on itself, where a host's style for its class cannot reach it;
+  - a link pressed, or one opened before it was built, not marked visited.
+
+  The first run's copy failed its baseline on `TipCellTests` (above) and planted nothing. The break that adds a class
+  renamed, in its first form, the key its style reads too, failing a second test; planted again with the class alone,
+  it failed the one test aimed at it.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
+  Every test of both families ran, 1387, of which 1371 passed and 16 skipped, the skips those of before by name.
+  `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
+  `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -1736,8 +1932,8 @@ test.
    Whether the runtime accepts a call whose signature names a type the caller cannot see is the runtime's, which these
    sources do not hold: step 3 measured that it does, before its code, and step 6 measures its own root first, as the
    plan says. Its steps run in order, each in a change of its own with a judge: step 1 ended with this record, steps 2,
-   the words, and 3, `Themes/Editors.axaml` with the bundle including it, are recorded above, and step 4, the palette,
-   is next. His choices of 2026-12-04:
+   the words, 3, `Themes/Editors.axaml` with the bundle including it, and 4, the palette, are recorded above, and step
+   5, the templates, is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place

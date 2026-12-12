@@ -4,21 +4,31 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 
 /// <summary>
 /// A read-only, selectable control that renders a JSON string with syntax
-/// highlighting. Supports light and dark themes by querying
-/// <c>ActualThemeVariant</c> and swapping colour sets on theme change.
+/// highlighting, each key, string, number and keyword a <see cref="Run"/> of its
+/// style class, which the palette's styles colour (<c>plans/00010</c>, decision 4).
 /// </summary>
 /// <remarks>
 /// Uses Avalonia's native <see cref="SelectableTextBlock"/> + <see cref="InlineCollection"/>
 /// so there are no extra NuGet dependencies and the control is fully trimming-safe.
 /// <para>
-/// Colour scheme mirrors VS Code's built-in Light+ and Dark+ themes so the JSON
-/// looks immediately familiar to most developers.
+/// The colours are VS Code's Light+ and Dark+, the palette's <c>LE.Json*Brush</c> keys,
+/// so the JSON looks immediately familiar to most developers. A change of theme
+/// recolours the runs through their styles, with nothing rebuilt.
+/// </para>
+/// <para>
+/// ⚠ <b>A run's styles are applied again at each measure.</b> A style added while
+/// the text is shown, to the application or to any element above it, takes every
+/// element's styles away, and Avalonia applies them again only to a layoutable
+/// element, at its next measure; a <see cref="Run"/> is none, and would keep the
+/// text's colour until it was attached again (measured 2026-12-11, Avalonia 12.1.3:
+/// <c>StyledElement.InvalidateStyles</c>, <c>Layoutable.MeasureCore</c>). Applying
+/// styles that are already applied costs nothing.
 /// </para>
 /// </remarks>
 public sealed class JsonHighlightBlock : UserControl
@@ -37,22 +47,6 @@ public sealed class JsonHighlightBlock : UserControl
         get => GetValue(JsonProperty);
         set => SetValue(JsonProperty, value);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Colour palettes — cached; never re-allocated
-    // ─────────────────────────────────────────────────────────────────────────
-
-    // VS Code "Light+" colours
-    private static readonly ISolidColorBrush LightKey = new SolidColorBrush(Color.Parse("#0070C0")); // steel-blue
-    private static readonly ISolidColorBrush LightString = new SolidColorBrush(Color.Parse("#A31515")); // dark-red
-    private static readonly ISolidColorBrush LightNumber = new SolidColorBrush(Color.Parse("#098658")); // forest-green
-    private static readonly ISolidColorBrush LightKeyword = new SolidColorBrush(Color.Parse("#7B00D4")); // violet
-
-    // VS Code "Dark+" colours
-    private static readonly ISolidColorBrush DarkKey = new SolidColorBrush(Color.Parse("#569CD6")); // sky-blue
-    private static readonly ISolidColorBrush DarkString = new SolidColorBrush(Color.Parse("#CE9178")); // orange-tan
-    private static readonly ISolidColorBrush DarkNumber = new SolidColorBrush(Color.Parse("#B5CEA8")); // sage-green
-    private static readonly ISolidColorBrush DarkKeyword = new SolidColorBrush(Color.Parse("#C586C0")); // lavender
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Internal controls
@@ -85,16 +79,6 @@ public sealed class JsonHighlightBlock : UserControl
     // ─────────────────────────────────────────────────────────────────────────
 
     /// <inheritdoc/>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-
-        // Re-colour whenever the user or OS switches light ↔ dark.
-        ActualThemeVariantChanged += (_, _) => RebuildInlines();
-        RebuildInlines();
-    }
-
-    /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -104,6 +88,20 @@ public sealed class JsonHighlightBlock : UserControl
         }
     }
 
+    /// <inheritdoc/>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (_textBlock.Inlines is { } inlines)
+        {
+            foreach (Inline inline in inlines)
+            {
+                inline.ApplyStyling();
+            }
+        }
+
+        return base.MeasureOverride(availableSize);
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     //  Inline builder
     // ─────────────────────────────────────────────────────────────────────────
@@ -111,31 +109,29 @@ public sealed class JsonHighlightBlock : UserControl
     private void RebuildInlines()
     {
         string json = Json ?? string.Empty;
-        bool isDark = ActualThemeVariant == ThemeVariant.Dark;
         InlineCollection inlines = _textBlock.Inlines ??= new InlineCollection();
         inlines.Clear();
 
         foreach (JsonToken token in JsonTokenizer.Tokenize(json))
         {
             Run run = new() { Text = token.Text };
-            ISolidColorBrush? brush = ResolveColor(token.Type, isDark);
-            if (brush != null)
+            if (ClassOf(token.Type) is { } name)
             {
-                run.Foreground = brush;
+                run.Classes.Add(name);
             }
 
             inlines.Add(run);
         }
     }
 
-    private static ISolidColorBrush? ResolveColor(JsonTokenType type, bool dark)
+    private static string? ClassOf(JsonTokenType type)
     {
         return type switch
         {
-            JsonTokenType.Key => dark ? DarkKey : LightKey,
-            JsonTokenType.String => dark ? DarkString : LightString,
-            JsonTokenType.Number => dark ? DarkNumber : LightNumber,
-            JsonTokenType.Keyword => dark ? DarkKeyword : LightKeyword,
+            JsonTokenType.Key => EditorClasses.JsonKey,
+            JsonTokenType.String => EditorClasses.JsonString,
+            JsonTokenType.Number => EditorClasses.JsonNumber,
+            JsonTokenType.Keyword => EditorClasses.JsonKeyword,
             var _ => null, // Default + Punctuation inherit the theme foreground
         };
     }
