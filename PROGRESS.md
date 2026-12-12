@@ -1581,6 +1581,22 @@ test.
   were planted again without it.
 - **`src/AGENTS.md`**'s table of what each project ships names `Localization/WrapperStrings.cs` under the view
   models, where the move left it wrong; the words' rows and guards are step 8's (decision 16).
+- **The judge**, in a clone of its own, reproduced the build, the suite, the conventions check, the trimmed publish,
+  package validation against `2026.4.1116` with a control of its own, the keys against the plan's table and 8 of the
+  44 breaks, and confirmed each claim. Two of its own 8 plants survived every test of the family:
+  - `LabelBytesFor` made internal, which the friend grants let the Avalonia package go on calling: a test now holds
+    the four methods that package calls public;
+  - an empty inherited list shown as a count of 0, where it shows no inherited row: a row of the table now holds its
+    `Watermark` to `LabelNotSet`'s word, and a test its `InheritedDisplay` to null.
+
+  Each plant turned the new tests red, in a copy of the branch's tree that was green before it and after, 19 of 19.
+  The judge noted two changes no validation reports, for step 9's upgrading note: `NoStructuredEditorNotice`, a
+  constant become a property, breaks source that uses it where a constant is needed; and the 17 released keys give
+  their defaults where a resolver's throw escaped and null or a key given back passed through. A sweep of the Avalonia
+  package's IL for any call into the view models' internals, its broader fix for the first plant, is in no step, and
+  is the maintainer's to add. With its fixes, on Windows, the solution's Release build, not incremental, with warnings
+  as errors, has 0 warnings; every test of both families ran, 1336, of which 1320 passed and 16 skipped, the skips
+  those of before; and `repo-conventions check` conforms.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors, has 0 warnings.
   Every test of both families ran, 1334, of which 1318 passed and 16 skipped, the skips those of before.
   `repo-conventions check` conforms. The rooted trimmed publish, run as CI's `trim` job runs it, gives the 3
