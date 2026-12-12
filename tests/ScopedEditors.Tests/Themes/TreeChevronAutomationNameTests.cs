@@ -5,7 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
-using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Localization;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
 

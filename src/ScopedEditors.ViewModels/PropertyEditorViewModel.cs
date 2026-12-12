@@ -1,3 +1,5 @@
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
+
 namespace Bennewitz.Ninja.ScopedEditors.ViewModels;
 
 /// <summary>
@@ -133,15 +135,13 @@ public abstract partial class PropertyEditorViewModel : ObservableObject, IDange
     /// format it differently.
     /// </para>
     /// <para>
-    /// ⚠ <b>The severity word is an unlocalised English literal, and there is currently nowhere
-    /// better to put it.</b> This assembly has no string surface at all: the library's
-    /// resolver-based <c>WrapperStrings</c> lives in <c>ScopedEditors.AvaloniaUI</c>, which sits
-    /// ABOVE this one, so referencing it would invert the dependency. The consequence sentence
-    /// itself comes from the product's danger table and is localisable there.
+    /// The severity's name and the shape of the sentence are the host's words, read through
+    /// <see cref="WrapperStrings"/>: <c>NameSeverity*</c> and <see cref="WrapperStrings.NameDanger"/>.
+    /// The consequence sentence itself comes from the product's danger table and is localisable there.
     /// </para>
     /// </remarks>
     public string DangerAccessibleText =>
-        Danger.Explanation is null ? string.Empty : $"{Danger.Severity}: {Danger.Explanation}";
+        Danger.Explanation is null ? string.Empty : WrapperStrings.NameDangerFor(Danger.Severity, Danger.Explanation);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -338,10 +338,12 @@ public abstract partial class PropertyEditorViewModel : ObservableObject, IDange
 
     /// <summary>
     /// Watermark text for the editor input — "(not set)" when nothing is inherited,
-    /// or "(inherits: {value})" when a lower scope or the schema default provides a value.
+    /// or "(inherits: {value})" when a lower scope or the schema default provides a value,
+    /// each the host's words through <see cref="WrapperStrings.LabelNotSet"/> and
+    /// <see cref="WrapperStrings.LabelInherits"/>.
     /// </summary>
     public string Watermark =>
-        InheritedDisplay is null ? "(not set)" : $"(inherits: {InheritedDisplay})";
+        InheritedDisplay is null ? WrapperStrings.LabelNotSet : WrapperStrings.LabelInheritsFor(InheritedDisplay);
 
     /// <summary>
     /// Computes and sets <see cref="InheritedDisplay"/> +
@@ -446,8 +448,8 @@ public abstract partial class PropertyEditorViewModel : ObservableObject, IDange
             IReadOnlyDictionary<string, object?> => null,
             // String-array properties (sandbox.network.allowedDomains, etc.)
             // normalise to IReadOnlyList<object?>.  A compact count is more
-            // readable than the List<T>.ToString() fallback.
-            IReadOnlyList<object?> list => list.Count > 0 ? $"[{list.Count} item(s)]" : null,
+            // readable than the List<T>.ToString() fallback, in the host's words.
+            IReadOnlyList<object?> list => list.Count > 0 ? WrapperStrings.LabelItemCountFor(list.Count) : null,
             var _ => v?.ToString(),
         };
     }

@@ -88,4 +88,9 @@ public partial class EnumPropertyEditorViewModel : PropertyEditorViewModel
 
 /// <summary>One picker option — its <see cref="Value"/> plus an optional tooltip
 /// <see cref="Description"/> (null when the schema provides none).</summary>
-public sealed record EnumOption(string Value, string? Description);
+public sealed record EnumOption(string Value, string? Description)
+{
+    /// <summary>The option's <see cref="Value"/>, which a closed combo box reads as its own.</summary>
+    /// <returns>The value, as the settings spell it.</returns>
+    public override string ToString() => Value;
+}

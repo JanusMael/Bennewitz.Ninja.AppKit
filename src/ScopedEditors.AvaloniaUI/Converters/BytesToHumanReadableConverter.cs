@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 
@@ -7,6 +8,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 /// Formats a byte count as a short human-readable string: "512 B", "4.3 KB", "1.2 MB", "1.7 GB".
 /// Accepts <see cref="long"/>, <see cref="int"/>, or <see cref="double"/>; anything else → empty string.
 /// </summary>
+/// <remarks>
+/// Each unit is the host's word, with the number put in, in the current culture: <see cref="WrapperStrings.LabelBytes"/>,
+/// <see cref="WrapperStrings.LabelKilobytes"/>, <see cref="WrapperStrings.LabelMegabytes"/> and
+/// <see cref="WrapperStrings.LabelGigabytes"/>, through <see cref="Format"/> and the conversion alike.
+/// </remarks>
 public sealed class BytesToHumanReadableConverter : IValueConverter
 {
     /// <summary>Shared singleton for XAML lookups.</summary>
@@ -39,10 +45,10 @@ public sealed class BytesToHumanReadableConverter : IValueConverter
 
         return bytes switch
         {
-            < (long)KB => $"{bytes} B",
-            < (long)MB => $"{bytes / KB:F1} KB",
-            < (long)GB => $"{bytes / MB:F1} MB",
-            var _ => $"{bytes / GB:F2} GB",
+            < (long)KB => WrapperStrings.LabelBytesFor(bytes),
+            < (long)MB => WrapperStrings.LabelKilobytesFor(bytes / KB),
+            < (long)GB => WrapperStrings.LabelMegabytesFor(bytes / MB),
+            var _ => WrapperStrings.LabelGigabytesFor(bytes / GB),
         };
     }
 
