@@ -64,8 +64,10 @@ public static class WrapperStrings
 
     /// <summary>
     /// Reports a word that fell back to its default: its key, how its text failed, <c>threw</c>,
-    /// <c>gaveNull</c>, <c>gaveBlank</c> or <c>badPlaceholder</c>, and what was thrown, if anything. None is
-    /// set until a host sets one.
+    /// <c>gaveNull</c>, <c>gaveBlank</c> or <c>badPlaceholder</c>, and what was thrown, if anything.
+    /// <c>Themes/Editors.axaml</c>, which <c>SemiBundle.axaml</c> includes, sets one where none is set when it is
+    /// built, before its files read a word, which writes a Warning through Avalonia's logger; a host's own, set
+    /// before the theme is built or after, is the one used.
     /// </summary>
     /// <remarks>
     /// Each key is reported once, at its first failure while a report is set. A failure while none is set is

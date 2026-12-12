@@ -6,8 +6,9 @@
 
         <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/SemiBundle.axaml" />
 
-    Consumers that prefer Fluent (or another theme) simply do not include it —
-    the ScopedEditors.AvaloniaUI library never forces a theme on its host.
+    Consumers that prefer Fluent (or another theme) do not include it, and include
+    Editors.axaml alone instead — the ScopedEditors.AvaloniaUI library never forces a
+    theme on its host.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -20,18 +21,11 @@
     <semi:SemiTheme Locale="en-US" />
     <StyleInclude Source="avares://Semi.Avalonia.DataGrid/Index.axaml" />
 
-    <!-- Library-level color tokens (LE.*). Hosts can override any key in their own
-         Application.Resources to retheme editor chrome without forking the library.
-         EditorColors.axaml is a <Styles> document (not a ResourceDictionary) so it
-         can be consumed here via StyleInclude — see the comment in that file for why
-         <Styles.Resources><ResourceInclude> does NOT work in Avalonia 11 (AVLN3000). -->
-    <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml" />
-
-    <!-- Screen-reader names for template parts that ship without one (the NumericUpDown
-         spinner buttons). Nothing in it is Semi-specific — Avalonia's own Fluent theme
-         leaves the same buttons unnamed — so a consumer that skips this bundle should
-         still include AccessibilityNames.axaml on its own. It is included here because
-         that is the one line every host already has. -->
-    <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/AccessibilityNames.axaml" />
+    <!-- Everything the editors need from an application but the theme itself: the
+         library-level colour tokens (LE.*), which a host overrides in its own
+         Application.Resources, and the screen-reader names of template parts that
+         ship without one. Nothing in it is Semi-specific, which is why a consumer
+         that skips this bundle includes it alone. -->
+    <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/Editors.axaml" />
 
 </Styles>

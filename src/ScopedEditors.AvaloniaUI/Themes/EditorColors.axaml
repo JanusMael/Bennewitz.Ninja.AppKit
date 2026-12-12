@@ -7,10 +7,10 @@
     before the first render — no library fork required.  An override of a
     per-variant key belongs in the host's own ThemeDictionaries.
 
-    Included automatically by SemiBundle.axaml via StyleInclude. Hosts that use a
-    different theme must include this file explicitly if they want the defaults:
+    Included by Editors.axaml, which SemiBundle.axaml includes. Hosts that use a
+    different theme include Editors.axaml alone, which brings this file:
 
-        <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml" />
+        <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/Editors.axaml" />
 
     WHY THIS IS A <Styles> FILE AND NOT A <ResourceDictionary>
     ──────────────────────────────────────────────────────────
@@ -28,9 +28,9 @@
     (IDictionary<object,object>) — it accepts key-value brush entries directly, but
     not a ResourceInclude node (which is an IResourceProvider, not a KVP).
 
-    The fix: declare this file as a <Styles> document so SemiBundle.axaml can pull
-    it in with a plain <StyleInclude>, which is the idiomatic Avalonia 11 pattern
-    for composing theme fragments.
+    The fix: declare this file as a <Styles> document so another Styles file,
+    Editors.axaml today, can pull it in with a plain <StyleInclude>, which is the
+    idiomatic Avalonia 11 pattern for composing theme fragments.
 
     WHY THE ACCENT PAIR IS PER-VARIANT AND THE REST IS NOT
     ──────────────────────────────────────────────────────

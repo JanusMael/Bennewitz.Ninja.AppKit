@@ -1,0 +1,28 @@
+<!--
+    Everything the editors need from an application but the theme itself (plans/00010,
+    decision 2): the library-level colour tokens (LE.*) of EditorColors.axaml, which a host
+    overrides in its own Application.Resources, and the screen-reader names
+    AccessibilityNames.axaml gives the template parts a theme leaves unnamed.
+
+    A host on Semi takes it through SemiBundle.axaml, which includes it after Semi's theme. A
+    host on another theme includes it alone, in its App.axaml or in a window's styles:
+
+        <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/Editors.axaml" />
+
+    ⚠ NO x:Class, ON PURPOSE. The root names EditorsStyles, an internal Styles of the package's
+    own. A class of the file's own would take away the public Build: method through which a
+    host's include builds this file, compiled in the host's assembly or loaded at run time. The
+    runtime takes that method's call although its signature names a type the host cannot see
+    (measured 2026-12-11, Avalonia 12.1.3).
+
+    Built, the root sets WrapperStrings.ReportFallback, where none is set, before the two files
+    below read their words, so a host's text that fails for one of them is reported.
+-->
+<themes:EditorsStyles xmlns="https://github.com/avaloniaui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                      xmlns:themes="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes">
+
+    <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml" />
+    <StyleInclude Source="avares://ScopedEditors.AvaloniaUI/Themes/AccessibilityNames.axaml" />
+
+</themes:EditorsStyles>

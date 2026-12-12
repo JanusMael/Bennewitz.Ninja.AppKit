@@ -257,7 +257,7 @@ projects; every rename since is recorded in Bennewitz.Ninja.Templates'
 |---|---|---|
 | `Bennewitz.Ninja.ScopedEditors.Abstractions` | `ScopedEditors.Abstractions` | The scope and override model and the severity model (`IEditorSchema`, `IEditorScope`, `IEditorValue`, `IEditorWorkspace`, `AppSeverity`, `DangerAssessment`). References nothing |
 | `Bennewitz.Ninja.ScopedEditors.ViewModels` | `ScopedEditors.ViewModels` | Property-editor view-models, factories, navigation nodes and messages, with no UI-framework reference |
-| `Bennewitz.Ninja.ScopedEditors.Avalonia` | `ScopedEditors.AvaloniaUI` | Avalonia views, converters and behaviours, the bundled JetBrains Mono fonts, and the opt-in `Themes/SemiBundle.axaml` |
+| `Bennewitz.Ninja.ScopedEditors.Avalonia` | `ScopedEditors.AvaloniaUI` | Avalonia views, converters and behaviours, the bundled JetBrains Mono fonts, the opt-in `Themes/SemiBundle.axaml`, and `Themes/Editors.axaml`, which the bundle includes and a host on another theme includes alone |
 
 The consumers are Avalonia desktop applications in OpenForge2k, which take
 `Themes/SemiBundle.axaml` from their `App.axaml`; `HeadlessTestApp` loads the same include. A test
