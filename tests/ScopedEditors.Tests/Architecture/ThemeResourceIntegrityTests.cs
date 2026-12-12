@@ -24,10 +24,17 @@ namespace ScopedEditors.Tests.Architecture;
 /// the hosts with each other, so it stays with the apps.
 /// </para>
 /// <para>
-/// ⭐ <b>C# is read as well as markup</b>, because six of the tokens are resolved from code and
-/// never from markup. A mistyped key in <c>BrushHelper.Resolve</c> falls back to its hard-coded hex
-/// without a sound, so both directions look at code: the typo is a key resolved but never declared,
-/// and the key it was meant to be is declared but never used.
+/// ⭐ <b>C# is read as well as markup</b>, because a key can be resolved from code:
+/// <c>BoolToStatusBrushConverter</c> resolves its three until <c>plans/00010</c>'s step 5 removes it.
+/// A mistyped key there falls back to its hard-coded hex without a sound, so both directions look at
+/// code: the typo is a key resolved but never declared, and the key it was meant to be is declared but
+/// never used.
+/// </para>
+/// <para>
+/// ⚠ <b><c>EditorColors</c>' constants are not read</b>, <c>Themes/EditorColors.cs</c>: each names its
+/// key, so read they would count every key as resolved from code, and the reverse check would pass
+/// whatever the package used. The scan asserts it passed over the file, so a constants file moved
+/// elsewhere fails here rather than vouching for every key.
 /// </para>
 /// </remarks>
 public sealed class ThemeResourceIntegrityTests
@@ -57,6 +64,9 @@ public sealed class ThemeResourceIntegrityTests
     private static readonly Regex CodeReferencePattern = new(
         @"""(LE\.[A-Za-z0-9_]+)""",
         RegexOptions.Compiled);
+
+    /// <summary>The file that declares <c>EditorColors</c>' constants, which the C# scan passes over.</summary>
+    private const string Constants = PackageSources.Project + "/Themes/EditorColors.cs";
 
     /// <summary>A key this package declares for hosts, and never resolves itself.</summary>
     /// <param name="Key">The resource key.</param>
@@ -90,6 +100,13 @@ public sealed class ThemeResourceIntegrityTests
             "Warning and problem text, with the same known consumer and the same state as "
             + "LE.DangerBorder. The wrapper's own banner deliberately takes the severity tokens instead: "
             + "see PropertyEditorWrapper.axaml."),
+        new("LE.EnvVarNameToBrush",
+            "The palette's one converter, an EnvVarNameToBrushConverter whose brush is LE.EnvVarBrush, "
+            + "which a host binds as {StaticResource LE.EnvVarNameToBrush} to colour an environment "
+            + "variable's name (plans/00010, decision 5). The package's own views colour a name by the "
+            + "class EnvVar instead. ClaudeForge's environment view declares an instance of its own, which "
+            + "gives no colour until it is given a brush, and is told of this key after the release "
+            + "(decision 17)."),
     ];
 
     [Fact]
@@ -124,7 +141,7 @@ public sealed class ThemeResourceIntegrityTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// ⚠ <b>Quieter than the markup case, not louder.</b> <c>BrushHelper.Resolve</c> falls back to its
+    /// ⚠ <b>Quieter than the markup case, not louder.</b> <c>BrushHelper</c> falls back to its
     /// hard-coded hex, so the control still gets a colour, just never the declared default or a host's
     /// override of the key that was meant. A key that exists only in code is also missing from
     /// <c>EditorColors.axaml</c>, the token list a host reads to learn what it can override.
@@ -153,7 +170,7 @@ public sealed class ThemeResourceIntegrityTests
             undeclared.Length == 0,
             $"{undeclared.Length} LE.* key(s) are resolved from C# but never declared:\n"
             + string.Join('\n', lines)
-            + "\n\nBrushHelper.Resolve falls back to its hard-coded hex without a sound. If the literal is "
+            + "\n\nBrushHelper falls back to its hard-coded hex without a sound. If the literal is "
             + "a typo, the declared default and any host override of the intended key are ignored; if it "
             + "is a new key, EditorColors.axaml, the list hosts read, does not mention it. Declare it in "
             + "src/ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml, or correct the literal.");
@@ -246,16 +263,30 @@ public sealed class ThemeResourceIntegrityTests
             }
         }
 
+        bool passedTheConstants = false;
         foreach (PackageSources.SourceText file in PackageSources.CSharp())
         {
+            // EditorColors' constants name every key and resolve none; see the remarks above.
+            if (file.Path == Constants)
+            {
+                passedTheConstants = true;
+                continue;
+            }
+
             foreach (Match m in CodeReferencePattern.Matches(file.Text))
             {
                 AddReference(fromCode, m.Groups[1].Value, file.Path);
             }
         }
 
-        // A scan that finds nothing proves nothing. Today the package declares 10 keys, its markup
-        // asks for 2 and its code for 6. The declaration and code floors sit below those counts so
+        Assert.True(
+            passedTheConstants,
+            $"{Constants} is not among the C# under {PackageSources.Project}, so the scan passes over nothing "
+            + "and would read wherever the constants went as code that resolves every key. Point Constants at "
+            + "the file that declares EditorColors.");
+
+        // A scan that finds nothing proves nothing. Today the package declares 19 keys, its markup
+        // asks for 16 and its code for 3. The declaration and code floors sit below those counts so
         // ordinary churn does not trip them, while a broken pattern or a collapsed scan root does.
         Assert.True(
             declared.Count >= 6,
@@ -267,9 +298,9 @@ public sealed class ThemeResourceIntegrityTests
             + $"found {fromMarkup.Count}. The scan or the reference pattern is broken.");
         Assert.True(
             fromCode.Count >= 1,
-            "Expected at least one LE.* brush to be resolved from C# (BoolToStatusBrushConverter and "
-            + "LinkifiedTextBlock both do). Finding none means the C# scan or its pattern is broken, "
-            + "which would make every code-only token look dead.");
+            "Expected at least one LE.* brush to be resolved from C# (BoolToStatusBrushConverter does). "
+            + "Finding none means the C# scan or its pattern is broken, which would make every code-only "
+            + "token look dead.");
 
         return new TokenScan(declared, fromMarkup, fromCode);
     }

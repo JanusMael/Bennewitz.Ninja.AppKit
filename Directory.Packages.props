@@ -60,6 +60,10 @@
          above: a headless platform from any other release pulls that release's Avalonia in
          transitively, against the libraries' pin, and trips central transitive pinning. -->
     <PackageVersion Include="Avalonia.Headless" Version="12.1.3" />
+    <!-- Fluent's theme, for ScopedEditors' tests alone, which hold the palette under Fluent as under Semi
+         (plans/00010, step 4). ⚠ Pinned to the same version as Avalonia, for the same reason as the
+         headless platform; no shipped project references it. -->
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.3" />
     <!-- Starts tests/EntryPointWebProbe in process, as the web templates' own tests start theirs. -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
   </ItemGroup>

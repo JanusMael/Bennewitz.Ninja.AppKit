@@ -5,7 +5,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Helpers;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 using Bennewitz.Ninja.ScopedEditors.Messages;
 using CommunityToolkit.Mvvm.Messaging;
 
@@ -18,10 +18,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// previous <see cref="HyperlinkButton"/> / <see cref="WrapPanel"/> combination
 /// broke onto its own line whenever a URL appeared.
 /// <para>
-/// Unvisited links render in <c>#1B6EC2</c> (distinct blue); once clicked, the
-/// URL is recorded in a session-scoped <see cref="HashSet{T}"/> and re-rendered
-/// in <c>#6B3FA0</c> (purple). Both colours were chosen to read well on both
-/// Semi Light and Dark variants.
+/// A link carries the style class <see cref="EditorClasses.Link"/>, and <see cref="EditorClasses.Visited"/> as well
+/// once its address has been opened in this session, recorded in a session-scoped <see cref="HashSet{T}"/>; an
+/// environment variable's name carries <see cref="EditorClasses.EnvVar"/>. The palette's styles colour each by its
+/// class (<c>plans/00010</c>, decision 4), so a description on screen follows a change of theme, and a host's key, or
+/// its style for the class, wins.
 /// </para>
 /// <para>
 /// Avalonia's <see cref="Run"/> inlines do not expose pointer events, so URL
@@ -31,16 +32,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// </summary>
 public sealed partial class LinkifiedTextBlock : TextBlock
 {
-    // #006B8A = teal-blue, clearly distinct from env-var blue (#1565C0) and visited purple (#6B3FA0).
-    // Instance properties so BrushHelper can read Application.Current resources at render-time
-    // rather than at static-init time (before the host's resource dictionary is loaded).
-    // Hosts can override any LE.* key in their Application.Resources to retheme without forking.
-    private IBrush UnvisitedBrush => BrushHelper.Resolve("LE.LinkBrush", "#006B8A");
-    private IBrush VisitedBrush => BrushHelper.Resolve("LE.VisitedBrush", "#6B3FA0");
-    private IBrush EnvVarBrush => BrushHelper.Resolve("LE.EnvVarBrush", "#1565C0");
-
-    /// <summary>Session-scoped visited set. Cleared when the process exits.</summary>
-    private static readonly HashSet<Uri> VisitedUris = new();
+    /// <summary>Session-scoped visited set. Cleared when the process exits; a test that adds to it removes what it added.</summary>
+    internal static readonly HashSet<Uri> VisitedUris = new();
 
     /// <summary>
     /// Optional host-provided lookup for environment-variable descriptions.
@@ -156,17 +149,17 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     private InlineUIContainer MakeEnvVarInline(string varName)
     {
         // No underline — env-var tokens are in-app deep links, not external URLs.
-        // The distinct teal-blue colour (EnvVarBrush) is enough to signal interactivity.
+        // The colour of the class EnvVar, distinct from a link's, is enough to signal interactivity.
         TextBlock tb = new()
         {
             Text = varName,
-            Foreground = EnvVarBrush,
             TextDecorations = null,
             Cursor = new Cursor(StandardCursorType.Hand),
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = FontSize,
             FontFamily = FontFamily,
         };
+        tb.Classes.Add(EditorClasses.EnvVar);
         string tipText = BuildEnvVarTooltip(varName);
         ToolTip.SetTip(tb, tipText);
         tb.PointerPressed += (_, e) => OnEnvVarPressed(varName, e);
@@ -198,13 +191,14 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         {
             Text = url,
             TextDecorations = global::Avalonia.Media.TextDecorations.Underline,
-            Foreground = IsVisited(url) ? VisitedBrush : UnvisitedBrush,
             Cursor = new Cursor(StandardCursorType.Hand),
             VerticalAlignment = VerticalAlignment.Center,
             // Inherit enclosing TextBlock's font properties where possible.
             FontSize = FontSize,
             FontFamily = FontFamily,
         };
+        link.Classes.Add(EditorClasses.Link);
+        link.Classes.Set(EditorClasses.Visited, IsVisited(url));
 
         link.PointerPressed += (_, e) => OnLinkPressed(link, url, e);
 
@@ -229,7 +223,7 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         }
 
         VisitedUris.Add(uri);
-        linkBlock.Foreground = VisitedBrush;
+        linkBlock.Classes.Set(EditorClasses.Visited, true);
 
         TopLevel? top = TopLevel.GetTopLevel(this);
         _ = top?.Launcher.LaunchUriAsync(uri);

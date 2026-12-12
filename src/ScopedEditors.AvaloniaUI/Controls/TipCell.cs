@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 
@@ -32,7 +32,7 @@ public sealed class TipCell : ContentControl
 
     static TipCell()
     {
-        BackgroundProperty.OverrideDefaultValue<TipCell>(Brushes.Transparent);
+        BackgroundProperty.OverrideDefaultValue<TipCell>(EditorColors.NoFill);
         HorizontalAlignmentProperty.OverrideDefaultValue<TipCell>(HorizontalAlignment.Stretch);
         VerticalAlignmentProperty.OverrideDefaultValue<TipCell>(VerticalAlignment.Stretch);
         HorizontalContentAlignmentProperty.OverrideDefaultValue<TipCell>(HorizontalAlignment.Stretch);

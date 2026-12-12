@@ -1,11 +1,15 @@
 <!--
-    Library-level color resources for ScopedEditors.AvaloniaUI.
+    The palette of ScopedEditors.AvaloniaUI (plans/00010, decisions 3 to 5): every colour the package shows, each key
+    a constant of EditorColors, declared for Light, for Dark and, with the Light values, for Default, so a theme
+    variant that inherits neither still finds each; the one instance of EnvVarNameToBrushConverter, outside the theme
+    dictionaries; and the styles that colour each part by its class, a constant of EditorClasses. Nothing else in the
+    package looks a colour up.
 
-    The eight token colors are theme-neutral (they work on both Semi Light and Dark
-    backgrounds); the accent PAIR is per-variant, for the reason given below.
-    Host applications can override any key in their own Application.Resources
-    before the first render — no library fork required.  An override of a
-    per-variant key belongs in the host's own ThemeDictionaries.
+    Host applications can override any key in their own Application.Resources, and the override wins at once, since
+    an application reads its own resources before its styles' — no library fork required. An override of a key for
+    one theme belongs in the host's own ThemeDictionaries. A host's style for one of the classes below, added after
+    the include, wins over the palette's style for it. The severity and heading keys keep the names hosts already
+    declare.
 
     Included by Editors.axaml, which SemiBundle.axaml includes. Hosts that use a
     different theme include Editors.axaml alone, which brings this file:
@@ -30,26 +34,83 @@
 
     The fix: declare this file as a <Styles> document so another Styles file,
     Editors.axaml today, can pull it in with a plain <StyleInclude>, which is the
-    idiomatic Avalonia 11 pattern for composing theme fragments.
+    idiomatic Avalonia 11 pattern for composing theme fragments. Being a Styles
+    file, it holds the palette's styles beside its resources too.
 
-    WHY THE ACCENT PAIR IS PER-VARIANT AND THE REST IS NOT
-    ──────────────────────────────────────────────────────
-    The other six are foregrounds picked to stay legible on either ground, which
-    a single mid-tone can do.  The accent pair is a PILL — text measured against
-    its own tint — and the badge that uses it is 9px bold, so the floor is 4.5:1
-    with no AA Large exemption.  No single color can clear 4.5:1 against both a
-    white page and a near-black one: that needs relative luminance <= 0.183 for
-    the light ground and >= 0.215 for the dark, which is a contradiction.  Hence
-    a Light/Dark pair, which is also what lets the pill sit a fixed, deliberate
-    step above whichever page it lands on.
+    WHY EVERY KEY HAS A VALUE FOR EACH THEME
+    ────────────────────────────────────────
+    The accent pair was the first per-variant pair. It is a PILL — text measured
+    against its own tint — and the badge that uses it is 9px bold, so the floor is
+    4.5:1 with no AA Large exemption.  No single color can clear 4.5:1 against both a
+    white page and a near-black one: that needs relative luminance <= 0.183 for the
+    light ground and >= 0.215 for the dark, which is a contradiction.  Hence a
+    Light/Dark pair, which is also what lets the pill sit a fixed, deliberate step
+    above whichever page it lands on.
+
+    The other six were foregrounds picked as mid-tones to stay legible on either
+    ground. Measured in plans/00010's step 4 against Semi's and Fluent's window
+    backgrounds, white in Light, #16161A under Semi and #000000 under Fluent in Dark,
+    the same arithmetic held them: the link, the visited link, the variable's name,
+    the true word and the false word read under 4.5:1 on both dark grounds, and the
+    unset word's grey, #9E9E9E, at 2.68:1 on white. Each is split, the variant it fell
+    short on taking the nearest shade of its own hue that reads: the same hue and
+    saturation, the nearest lightness.
+
+    Each value reads against both themes' window backgrounds at its floor: text at
+    4.5:1, a border at 3:1, the row's divider at 1.5:1, and a label against its own
+    fill at 4.5:1, a colour with an alpha measured drawn over the ground.
+      * The severity keys are, in Light, the colours AppSeverityToBrushConverter fell
+        back to, and in Dark ClaudeForge's; the heading pair is ClaudeForge's, its
+        label 5.52:1 on its fill in Light and 6.05:1 in Dark.
+      * The muted text and the divider are Fluent's SystemControlForegroundBaseMediumBrush
+        and SystemControlForegroundBaseLowBrush, which the row asked for by name and
+        Semi does not declare, so under the bundle they had painted nothing.
+      * The scope badge's grey is the lightest on which a white label reads, 4.54:1,
+        where #9E9E9E gave it 2.68:1.
+      * The JSON colours are VS Code's Light+ in Light and its Dark+ in Dark, as
+        JsonHighlightBlock held them.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters">
 
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
+                    <!-- LinkifiedTextBlock — URL and env-var token colors, by the classes
+                         Link, Visited and EnvVar -->
+                    <SolidColorBrush x:Key="LE.LinkBrush" Color="#006B8A" />  <!-- teal-blue: unvisited URL -->
+                    <SolidColorBrush x:Key="LE.VisitedBrush" Color="#6B3FA0" />  <!-- purple: visited URL -->
+                    <SolidColorBrush x:Key="LE.EnvVarBrush" Color="#1565C0" />  <!-- blue: env-var token -->
+
+                    <!-- Tri-state boolean indicator colors: BoolToStatusBrushConverter's, and the
+                         classes StatusEnabled, StatusDisabled and StatusUnset -->
+                    <SolidColorBrush x:Key="LE.BoolEnabled" Color="#2E7D32" />  <!-- green: true / enabled -->
+                    <SolidColorBrush x:Key="LE.BoolDisabled" Color="#C62828" />  <!-- red: false / disabled -->
+                    <SolidColorBrush x:Key="LE.BoolUnset" Color="#767676" />  <!-- grey: null / unset -->
+
+                    <!--
+                    Warnings and problems — text and the border of a banner carrying it.
+
+                    ⛔⛔ BOTH KEYS WERE REFERENCED BEFORE THEY EXISTED, AND NOTHING SAID SO.
+                    OpenCodeKeybindEditorView.axaml has named LE.DangerText (7 times) and LE.DangerBorder
+                    (twice) since the keybinds editor landed, while this file defined neither. An
+                    unresolvable DynamicResource does not warn and does not fail the build: Avalonia simply
+                    leaves the property at its default, so every conflict / incomplete / held / capturing
+                    warning in that editor rendered as ORDINARY TEXT inside an INVISIBLE border. A live UIA
+                    and screenshot pass over that page missed it too, because it never seeded a conflicting
+                    keybind and so never displayed one of the nine elements.
+
+                    The value is LE.BoolDisabled's deliberately, in each theme, so reusing it introduces no
+                    new unverified colour. The keys stay separate because "this boolean is false" and "this
+                    is a problem" are different statements that may want to diverge later; sharing a value
+                    today is not the same as being the same token. The border keeps the Light red in Dark as
+                    well: its floor is 3:1, at which #C62828 reads on both dark grounds.
+                    -->
+                    <SolidColorBrush x:Key="LE.DangerText" Color="#C62828" />  <!-- red: warning / problem text -->
+                    <SolidColorBrush x:Key="LE.DangerBorder" Color="#C62828" />  <!-- red: warning banner border -->
+
                     <!-- PropertyEditorWrapper — accent tint pill (the "✨ NEW" badge):
                          a tinted background plus matching-hue text, NOT white on a
                          saturated fill.  The badge annotates the property-name heading
@@ -57,46 +118,192 @@
                          Text #0F4C81 on #DCEAF7 = 7.24:1; pill 1.22:1 above a white page. -->
                     <SolidColorBrush x:Key="LE.AccentBrush" Color="#0F4C81" />
                     <SolidColorBrush x:Key="LE.AccentBackgroundBrush" Color="#DCEAF7" />
+
+                    <!-- A setting's severity: its glyph, and text given its severity's class -->
+                    <SolidColorBrush x:Key="AppSeverityCriticalBrush" Color="#A8071A" />
+                    <SolidColorBrush x:Key="AppSeverityCautionBrush" Color="#874400" />
+                    <SolidColorBrush x:Key="AppSeverityInfoBrush" Color="#0050B3" />
+                    <SolidColorBrush x:Key="AppSeverityNeutralBrush" Color="#666666" />
+
+                    <!-- A row: its property name on its fill, its muted text and the line below it -->
+                    <SolidColorBrush x:Key="AppPropertyHeadingBrush" Color="#1E5573" />
+                    <SolidColorBrush x:Key="AppPropertyHeadingBackgroundBrush" Color="#B8DCE2" />
+                    <SolidColorBrush x:Key="LE.SecondaryTextBrush" Color="#99000000" />
+                    <SolidColorBrush x:Key="LE.RowDividerBrush" Color="#33000000" />
+
+                    <!-- A scope's badge and its label -->
+                    <SolidColorBrush x:Key="LE.ScopeBadgeBrush" Color="#767676" />
+                    <SolidColorBrush x:Key="LE.ScopeBadgeTextBrush" Color="#FFFFFF" />
+
+                    <!-- JsonHighlightBlock — VS Code's Light+ -->
+                    <SolidColorBrush x:Key="LE.JsonKeyBrush" Color="#0070C0" />  <!-- steel-blue -->
+                    <SolidColorBrush x:Key="LE.JsonStringBrush" Color="#A31515" />  <!-- dark-red -->
+                    <SolidColorBrush x:Key="LE.JsonNumberBrush" Color="#098658" />  <!-- forest-green -->
+                    <SolidColorBrush x:Key="LE.JsonKeywordBrush" Color="#7B00D4" />  <!-- violet -->
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
+                    <!-- Split keys take the nearest shade of their Light hue that reads at 4.5:1 on both dark grounds -->
+                    <SolidColorBrush x:Key="LE.LinkBrush" Color="#008AB2" />
+                    <SolidColorBrush x:Key="LE.VisitedBrush" Color="#956DC5" />
+                    <SolidColorBrush x:Key="LE.EnvVarBrush" Color="#237FE7" />
+
+                    <SolidColorBrush x:Key="LE.BoolEnabled" Color="#35913A" />
+                    <SolidColorBrush x:Key="LE.BoolDisabled" Color="#DB4F4F" />
+                    <SolidColorBrush x:Key="LE.BoolUnset" Color="#9E9E9E" />
+
+                    <SolidColorBrush x:Key="LE.DangerText" Color="#DB4F4F" />
+                    <SolidColorBrush x:Key="LE.DangerBorder" Color="#C62828" />
+
                     <!-- Dark counterpart: text #9BCFF2 on #152C42 = 8.57:1;
                          pill 1.27:1 above a #161618 page. -->
                     <SolidColorBrush x:Key="LE.AccentBrush" Color="#9BCFF2" />
                     <SolidColorBrush x:Key="LE.AccentBackgroundBrush" Color="#152C42" />
+
+                    <SolidColorBrush x:Key="AppSeverityCriticalBrush" Color="#F99090" />
+                    <SolidColorBrush x:Key="AppSeverityCautionBrush" Color="#F0A03A" />
+                    <SolidColorBrush x:Key="AppSeverityInfoBrush" Color="#6BB1F2" />
+                    <SolidColorBrush x:Key="AppSeverityNeutralBrush" Color="#AAAAAA" />
+
+                    <SolidColorBrush x:Key="AppPropertyHeadingBrush" Color="#74C2DE" />
+                    <SolidColorBrush x:Key="AppPropertyHeadingBackgroundBrush" Color="#1B3A45" />
+                    <SolidColorBrush x:Key="LE.SecondaryTextBrush" Color="#99FFFFFF" />
+                    <SolidColorBrush x:Key="LE.RowDividerBrush" Color="#33FFFFFF" />
+
+                    <SolidColorBrush x:Key="LE.ScopeBadgeBrush" Color="#767676" />
+                    <SolidColorBrush x:Key="LE.ScopeBadgeTextBrush" Color="#FFFFFF" />
+
+                    <!-- JsonHighlightBlock — VS Code's Dark+ -->
+                    <SolidColorBrush x:Key="LE.JsonKeyBrush" Color="#569CD6" />  <!-- sky-blue -->
+                    <SolidColorBrush x:Key="LE.JsonStringBrush" Color="#CE9178" />  <!-- orange-tan -->
+                    <SolidColorBrush x:Key="LE.JsonNumberBrush" Color="#B5CEA8" />  <!-- sage-green -->
+                    <SolidColorBrush x:Key="LE.JsonKeywordBrush" Color="#C586C0" />  <!-- lavender -->
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Default">
+                    <!-- The Light values, for a theme variant that inherits neither Light nor Dark -->
+                    <SolidColorBrush x:Key="LE.LinkBrush" Color="#006B8A" />
+                    <SolidColorBrush x:Key="LE.VisitedBrush" Color="#6B3FA0" />
+                    <SolidColorBrush x:Key="LE.EnvVarBrush" Color="#1565C0" />
+
+                    <SolidColorBrush x:Key="LE.BoolEnabled" Color="#2E7D32" />
+                    <SolidColorBrush x:Key="LE.BoolDisabled" Color="#C62828" />
+                    <SolidColorBrush x:Key="LE.BoolUnset" Color="#767676" />
+
+                    <SolidColorBrush x:Key="LE.DangerText" Color="#C62828" />
+                    <SolidColorBrush x:Key="LE.DangerBorder" Color="#C62828" />
+
+                    <SolidColorBrush x:Key="LE.AccentBrush" Color="#0F4C81" />
+                    <SolidColorBrush x:Key="LE.AccentBackgroundBrush" Color="#DCEAF7" />
+
+                    <SolidColorBrush x:Key="AppSeverityCriticalBrush" Color="#A8071A" />
+                    <SolidColorBrush x:Key="AppSeverityCautionBrush" Color="#874400" />
+                    <SolidColorBrush x:Key="AppSeverityInfoBrush" Color="#0050B3" />
+                    <SolidColorBrush x:Key="AppSeverityNeutralBrush" Color="#666666" />
+
+                    <SolidColorBrush x:Key="AppPropertyHeadingBrush" Color="#1E5573" />
+                    <SolidColorBrush x:Key="AppPropertyHeadingBackgroundBrush" Color="#B8DCE2" />
+                    <SolidColorBrush x:Key="LE.SecondaryTextBrush" Color="#99000000" />
+                    <SolidColorBrush x:Key="LE.RowDividerBrush" Color="#33000000" />
+
+                    <SolidColorBrush x:Key="LE.ScopeBadgeBrush" Color="#767676" />
+                    <SolidColorBrush x:Key="LE.ScopeBadgeTextBrush" Color="#FFFFFF" />
+
+                    <SolidColorBrush x:Key="LE.JsonKeyBrush" Color="#0070C0" />
+                    <SolidColorBrush x:Key="LE.JsonStringBrush" Color="#A31515" />
+                    <SolidColorBrush x:Key="LE.JsonNumberBrush" Color="#098658" />
+                    <SolidColorBrush x:Key="LE.JsonKeywordBrush" Color="#7B00D4" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!-- LinkifiedTextBlock — URL and env-var token colors -->
-            <SolidColorBrush x:Key="LE.LinkBrush" Color="#006B8A" />  <!-- teal-blue: unvisited URL -->
-            <SolidColorBrush x:Key="LE.VisitedBrush" Color="#6B3FA0" />  <!-- purple: visited URL -->
-            <SolidColorBrush x:Key="LE.EnvVarBrush" Color="#1565C0" />  <!-- blue: env-var token -->
-
-            <!-- BoolToStatusBrushConverter — tri-state boolean indicator colors -->
-            <SolidColorBrush x:Key="LE.BoolEnabled" Color="#2E7D32" />  <!-- green: true / enabled -->
-            <SolidColorBrush x:Key="LE.BoolDisabled" Color="#C62828" />  <!-- red: false / disabled -->
-            <SolidColorBrush x:Key="LE.BoolUnset" Color="#9E9E9E" />  <!-- grey: null / unset -->
-
-            <!--
-            Warnings and problems — text and the border of a banner carrying it.
-
-            ⛔⛔ BOTH KEYS WERE REFERENCED BEFORE THEY EXISTED, AND NOTHING SAID SO.
-            OpenCodeKeybindEditorView.axaml has named LE.DangerText (7 times) and LE.DangerBorder
-            (twice) since the keybinds editor landed, while this file defined neither. An
-            unresolvable DynamicResource does not warn and does not fail the build: Avalonia simply
-            leaves the property at its default, so every conflict / incomplete / held / capturing
-            warning in that editor rendered as ORDINARY TEXT inside an INVISIBLE border. A live UIA
-            and screenshot pass over that page missed it too, because it never seeded a conflicting
-            keybind and so never displayed one of the nine elements.
-
-            The value is the same red as LE.BoolDisabled deliberately — that shade is already
-            declared theme-neutral at the top of this file, so reusing it introduces no new
-            unverified colour. The keys stay separate because "this boolean is false" and "this is a
-            problem" are different statements that may want to diverge later; sharing a value today
-            is not the same as being the same token.
-            -->
-            <SolidColorBrush x:Key="LE.DangerText" Color="#C62828" />  <!-- red: warning / problem text -->
-            <SolidColorBrush x:Key="LE.DangerBorder" Color="#C62828" />  <!-- red: warning banner border -->
+            <!-- ⚠ Outside the theme dictionaries ON PURPOSE. A dynamic resource on an object in a
+                 dictionary reads the dictionary's owner, the application, and follows its theme, so the
+                 one brush the converter hands out takes each theme's colour in place (measured
+                 2026-12-11, Avalonia 12.1.3). A host binds it as {StaticResource LE.EnvVarNameToBrush}. -->
+            <conv:EnvVarNameToBrushConverter x:Key="LE.EnvVarNameToBrush" Brush="{DynamicResource LE.EnvVarBrush}" />
         </ResourceDictionary>
     </Styles.Resources>
+
+    <!-- Each style selects by its class alone, so it sets its property on whatever carries the
+         class: a text block, a run and a content control take a foreground, a border its fill or
+         its line. A class names no type, and Avalonia's XAML compiler types a setter by its
+         style's, failing it with AVLN2200 where there is none, so each style names StyledElement,
+         all a class can select, in x:SetterTargetType. Each setter names its property's owner, by
+         which the compiler finds the property, and the selector alone decides what a style
+         matches. -->
+
+    <!-- The parts of a row that show no state. -->
+    <Style Selector=".RowDivider" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource LE.RowDividerBrush}" />
+    </Style>
+    <Style Selector=".PropertyHeading" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.Background" Value="{DynamicResource AppPropertyHeadingBackgroundBrush}" />
+    </Style>
+    <Style Selector=".PropertyHeadingLabel" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AppPropertyHeadingBrush}" />
+    </Style>
+    <Style Selector=".SecondaryText" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.SecondaryTextBrush}" />
+    </Style>
+    <Style Selector=".NewBadge" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.Background" Value="{DynamicResource LE.AccentBackgroundBrush}" />
+    </Style>
+    <Style Selector=".NewBadgeLabel" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.AccentBrush}" />
+    </Style>
+
+    <!-- A description's links and variables. Visited after Link, so a visited link takes its colour. -->
+    <Style Selector=".Link" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.LinkBrush}" />
+    </Style>
+    <Style Selector=".Link.Visited" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.VisitedBrush}" />
+    </Style>
+    <Style Selector=".EnvVar" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.EnvVarBrush}" />
+    </Style>
+
+    <!-- Highlighted JSON: punctuation and white space carry no class and take the text's colour. -->
+    <Style Selector=".JsonKey" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.JsonKeyBrush}" />
+    </Style>
+    <Style Selector=".JsonString" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.JsonStringBrush}" />
+    </Style>
+    <Style Selector=".JsonNumber" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.JsonNumberBrush}" />
+    </Style>
+    <Style Selector=".JsonKeyword" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.JsonKeywordBrush}" />
+    </Style>
+
+    <!-- States: a severity, which EditorClasses.Severity gives a host's own element too; a true,
+         false or unset value's word; and a scope's badge and its label, which a host colours for
+         each scope by the class of its id, in a style of its own added after the include. -->
+    <Style Selector=".SeverityCritical" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSeverityCriticalBrush}" />
+    </Style>
+    <Style Selector=".SeverityCaution" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSeverityCautionBrush}" />
+    </Style>
+    <Style Selector=".SeverityInfo" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSeverityInfoBrush}" />
+    </Style>
+    <Style Selector=".SeverityNeutral" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSeverityNeutralBrush}" />
+    </Style>
+    <Style Selector=".StatusEnabled" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.BoolEnabled}" />
+    </Style>
+    <Style Selector=".StatusDisabled" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.BoolDisabled}" />
+    </Style>
+    <Style Selector=".StatusUnset" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.BoolUnset}" />
+    </Style>
+    <Style Selector=".ScopeBadge" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.Background" Value="{DynamicResource LE.ScopeBadgeBrush}" />
+    </Style>
+    <Style Selector=".ScopeBadgeLabel" x:SetterTargetType="StyledElement">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.ScopeBadgeTextBrush}" />
+    </Style>
 
 </Styles>

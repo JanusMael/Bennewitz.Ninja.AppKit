@@ -140,7 +140,8 @@ or exempt it in `.github/repository.json` under `undocumented`, with the reason.
 
 **Changing a dependency version:** in `Directory.Packages.props` only. One pin serves every family, so
 a raise moves the floor of every package that references it: say so in that family's README. Moving
-Avalonia moves `Avalonia.Headless` with it, and XamlX's `ref` in `reference/sources.json` to the commit
+Avalonia moves `Avalonia.Headless` and `Avalonia.Themes.Fluent`, ScopedEditors' tests' alone, with it, and
+XamlX's `ref` in `reference/sources.json` to the commit
 Avalonia's submodule then records (`reference/README.md`); moving `Avalonia.Controls.DataGrid` can move
 ScopedEditors' trim baseline.
 
@@ -257,7 +258,7 @@ projects; every rename since is recorded in Bennewitz.Ninja.Templates'
 |---|---|---|
 | `Bennewitz.Ninja.ScopedEditors.Abstractions` | `ScopedEditors.Abstractions` | The scope and override model and the severity model (`IEditorSchema`, `IEditorScope`, `IEditorValue`, `IEditorWorkspace`, `AppSeverity`, `DangerAssessment`). References nothing |
 | `Bennewitz.Ninja.ScopedEditors.ViewModels` | `ScopedEditors.ViewModels` | Property-editor view-models, factories, navigation nodes and messages, with no UI-framework reference |
-| `Bennewitz.Ninja.ScopedEditors.Avalonia` | `ScopedEditors.AvaloniaUI` | Avalonia views, converters and behaviours, the bundled JetBrains Mono fonts, the opt-in `Themes/SemiBundle.axaml`, and `Themes/Editors.axaml`, which the bundle includes and a host on another theme includes alone |
+| `Bennewitz.Ninja.ScopedEditors.Avalonia` | `ScopedEditors.AvaloniaUI` | Avalonia views, converters and behaviours, the bundled JetBrains Mono fonts, the opt-in `Themes/SemiBundle.axaml`, and `Themes/Editors.axaml`, which the bundle includes and a host on another theme includes alone, and which brings the palette, its keys `EditorColors`' constants and its style classes `EditorClasses`' |
 
 The consumers are Avalonia desktop applications in OpenForge2k, which take
 `Themes/SemiBundle.axaml` from their `App.axaml`; `HeadlessTestApp` loads the same include. A test
@@ -275,7 +276,7 @@ or a non-UI host references `.Abstractions` or `.ViewModels` alone.
 | Every shipped assembly passes the family's AssemblyQuality rules | A release ships a violation of a rule nothing ran | `AssemblyQualityTests`, including `Every_shipped_assembly_is_in_the_scan` |
 | There is no bare `Bennewitz.Ninja.ScopedEditors` package | The trusted-publishing pattern `Bennewitz.Ninja.ScopedEditors.*` cannot authorise it, and it was never meant to exist | `packages.push`, header comment; `PackagingTests` |
 | A rooted trimmed publish produces exactly the ILLink warnings in `trimcheck/expected-warnings.txt` | A trim hazard in compiled XAML ships unseen, or ILLink silently stops analysing `ScopedEditors.AvaloniaUI` | CI's `trim` job; `scripts/check-trim-warnings.cs` |
-| Avalonia and `Avalonia.Headless` are pinned to the same version, which is the consumer's floor | A lower Avalonia loses the UI Automation selection fix a host relies on; a mismatched headless platform trips central transitive pinning | `Directory.Packages.props`, `UI` and `Testing` groups |
+| Avalonia, `Avalonia.Headless` and `Avalonia.Themes.Fluent`, which the tests alone reference, are pinned to the same version, which is the consumer's floor | A lower Avalonia loses the UI Automation selection fix a host relies on; a mismatched headless platform or Fluent theme trips central transitive pinning | `Directory.Packages.props`, `Avalonia` and `Testing` groups |
 | The family's README, `docs/scopededitors.md`, is the nuget.org description and carries no placeholder | The placeholder is published permanently on every id | `Directory.Build.props` packs each project's `FamilyReadme`, `docs/scopededitors.md`, as `README.md`; `PackageMetadataTests.The_packed_readme_is_not_the_template_placeholder` reads that file |
 
 ## ScopedEditors's commands

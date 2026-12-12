@@ -22,8 +22,8 @@
 
     <!-- IsEnabled is NOT on the outer Border so the lock icon can show its tooltip.
          Instead IsEnabled is applied only to the ContentControl (Row 3 editor) below. -->
-    <Border Padding="16,10"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+    <Border Classes="RowDivider"
+            Padding="16,10"
             BorderThickness="0,0,0,1">
 
         <StackPanel Spacing="4">
@@ -90,14 +90,14 @@
                          screen readers in object-navigation mode announce the
                          property name + description without relying on
                          auto-derivation. -->
-                    <Border Background="{DynamicResource AppPropertyHeadingBackgroundBrush}"
+                    <Border Classes="PropertyHeading"
                             CornerRadius="3" Padding="8,2"
                             VerticalAlignment="Center"
                             ToolTip.Tip="{Binding Path}">
                         <TextBlock x:Name="PropertyNameLabel"
                                    Text="{Binding DisplayName}"
                                    FontWeight="SemiBold"
-                                   Foreground="{DynamicResource AppPropertyHeadingBrush}"
+                                   Classes="PropertyHeadingLabel"
                                    VerticalAlignment="Center"
                                    AutomationProperties.Name="{Binding DisplayName}"
                                    AutomationProperties.HelpText="{Binding Description}" />
@@ -116,7 +116,7 @@
                     <TextBlock IsVisible="{Binding IsOverridden}"
                                Text="{x:Static loc:WrapperStrings.LabelOverridden}"
                                FontSize="10" FontStyle="Italic"
-                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                               Classes="SecondaryText"
                                VerticalAlignment="Center" />
 
                     <!-- Read-only lock icon -->
@@ -134,19 +134,20 @@
                                ToolTip.Tip="{x:Static loc:WrapperStrings.TipUndocumented}" />
 
                     <!-- New-since-last-snapshot badge.  Tint pill from the library's
-                         own Themes/EditorColors.axaml: no theme defines
-                         SystemAccentColorBrush, so the old key painted nothing at all.
+                         own palette, Themes/EditorColors.axaml, by the classes NewBadge
+                         and NewBadgeLabel: no theme defines SystemAccentColorBrush, so
+                         the old key painted nothing at all.
                          A tint plus matching-hue text rather than white on a solid
                          fill — the badge annotates the property-name heading beside it
                          and must not outweigh it. -->
                     <Border IsVisible="{Binding IsNew}"
-                            Background="{DynamicResource LE.AccentBackgroundBrush}"
+                            Classes="NewBadge"
                             CornerRadius="4" Padding="6,2"
                             VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static loc:WrapperStrings.TipNewSetting}">
                         <TextBlock Text="✨ NEW"
                                    FontSize="9" FontWeight="Bold"
-                                   Foreground="{DynamicResource LE.AccentBrush}" />
+                                   Classes="NewBadgeLabel" />
                     </Border>
                 </StackPanel>
             </DockPanel>
@@ -208,7 +209,7 @@
             <!-- Row 2: Description / help text (URLs are linkified) -->
             <ctrl:LinkifiedTextBlock SourceText="{Binding Description}"
                                      IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                     Classes="SecondaryText"
                                      Margin="0,0,0,4" />
 
             <!-- Row 3: The actual editor control, resolved from DataTemplates.
@@ -511,7 +512,7 @@
                 </Border>
                 <TextBlock Text="{Binding InheritedDisplay}"
                            FontSize="11"
-                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           Classes="SecondaryText"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            MaxWidth="600" />

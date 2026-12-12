@@ -11,6 +11,8 @@
        attribute every dispatch builds a fresh one; see Headless/HeadlessSessionTests.cs. -->
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless" />
+    <!-- Fluent's theme, under which the palette's tests run as under Semi (plans/00010, step 4). -->
+    <PackageReference Include="Avalonia.Themes.Fluent" />
   </ItemGroup>
 
   <ItemGroup>
