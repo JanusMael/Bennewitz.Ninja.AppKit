@@ -1518,21 +1518,54 @@ test.
 
    By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
    `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
-   ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must, with his
-   choices of 2026-12-03 to 2026-12-08 in its status line. It is still a draft, its eleventh, kept out of the
-   repository until he approves its text: each time he has been asked, he has chosen another review first, the last
-   on 2026-12-08 for draft 11, and each review's findings make the next draft. Draft 11's review left three questions
-   to him. He answered the first on 2026-12-08, "Leave the host's value alone": in an editor a host's template shows
-   in a row, no style of the package's reaches a part, and the editor's wrapper gives a part a name, a tooltip, an id
-   and words only where nothing has set them, so a value a theme's template writes, as a scroll bar's parts', stays
-   the theme's, and a host's control theme stays the host's; the package's own rows and controls keep their styles.
-   He answered the other two on 2026-12-10. A button in a Fluent text box is Fluent's clear or reveal button only when
-   it holds, by reference, the control theme Fluent gives that button, so a button a host's own style puts there stays
-   the host's: the package may leave one of Fluent's unnamed, where a host declares that theme's key itself, but never
-   gives a host's button Fluent's words. And the ids of a host's parts, numbered by their owners' places where nothing
-   above them has one, move as the items before them come and go, added, removed or scrolled out, which the plan
-   states as a limit, a host keeping them stable by giving its own controls ids. Then draft 12, then his approval;
-   once approved, it is committed on its own. His choices of 2026-12-04:
+   ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must. **It was
+   approved on 2026-12-11, at its fourteenth draft,** and committed on its own (JanusMael/Bennewitz.Ninja.AppKit#79),
+   its status line holding the maintainer's choices of 2026-12-02 to 2026-12-10. Until then each request for approval
+   brought another review first, and each review's findings made the next draft:
+   - Draft 11's review left three questions. The first was answered on 2026-12-08, "Leave the host's value alone":
+     in an editor a host's template shows in a row, no style of the package's reaches a part, and the editor's wrapper
+     gives a part a name, a tooltip, an id and words only where nothing has set them, so a value a theme's template
+     writes, as a scroll bar's parts', stays the theme's, and a host's control theme stays the host's; the package's
+     own rows and controls keep their styles. The other two were answered on 2026-12-10: a button in a Fluent text
+     box is Fluent's clear or reveal button only when it holds, by reference, the control theme Fluent gives that
+     button; and the ids of a host's parts, numbered by their owners' places where nothing above them has one, move
+     as the items before them come and go, added, removed or scrolled out, which the plan states as a limit, a host
+     keeping them stable by giving its own controls ids.
+   - Draft 12's review left three more, answered on 2026-12-10. The reading by Fluent's control theme stays, and a
+     host's own button that holds that theme, Fluent's reused or one the host declares under its key, is read as
+     Fluent's, taking Fluent's words wherever it sets none of its own. This record said on 2026-12-10 that the package
+     never gives a host's button Fluent's words, which was wrong. A host's own copy of the wrapper that marks itself a
+     row through a public attached property, `PropertyEditorWrapper.IsRow`, is covered as an editor a host's template
+     shows in a row is. And the wrapper's helper, in place of `AccessibilityNames.axaml`'s styles, gives the six names
+     that file gives a theme's parts wherever they are, only where nothing has set them.
+   - Draft 13's review found six objections, each verified against the sources and settled in draft 14. The largest:
+     neither theme file takes an `x:Class`, which would take away the `Build:` method through which a host's own
+     include of the file builds it, so the root of each names an internal `Styles` of the package's own, which steps 3
+     and 6 measure first.
+
+   XamlX's source, in `reference/` since 2026-12-11 (above), reads as the plan expects on each path an internal root
+   takes:
+   - the package's own build resolves an internal type of its own, refusing only a nested private one
+     (`CecilAssembly.cs` 66-78), and builds it through a public constructor, the only kind it picks (`TypeSystem.cs`
+     496-517);
+   - a file with no `x:Class` gets a `Build:` method that returns its root's type, public, as every file is unless an
+     `x:ClassModifier` says otherwise, on the public class `CompiledAvaloniaXaml.!AvaloniaResources`
+     (`XamlImperativeCompiler.cs` 47-54; Avalonia's `XamlCompilerTaskExecutor.cs` 283-290, 319-335, 367-373 and
+     394-398);
+   - a host's compiled include finds that method by its name and its visibility, checks only that the include's
+     `Loaded` type, `IStyle`, is assignable from what it returns, and emits a call to it, whose result the adder of
+     `Application.Styles` takes with no cast and no local of its type, so the host's code names the internal type in
+     the signature of the method it calls (Avalonia's `StyleInclude.cs` 53 and `XamlIncludeGroupTransformer.cs` 36-37,
+     112-116 and 148-166; `ValueWithManipulationsEmitter.cs` 16-24, `ResolvePropertyValueAddersTransformer.cs` 18-21
+     and 74-85, `PropertyAssignmentEmitter.cs` 48-53 and 94-97, `ILEmitContext.cs` 70-91 and `ILEmitHelpers.cs`
+     116-118);
+   - a run-time include goes through the loader in the package's own assembly, which holds an entry for every public
+     file with a `Build:` method and returns the object it builds (Avalonia's `StyleInclude.cs` 61,
+     `AvaloniaXamlLoader.cs` 79-87 and `XamlCompilerTaskExecutor.cs` 583-625).
+
+   Whether the runtime accepts a call whose signature names a type the caller cannot see is the runtime's, which these
+   sources do not hold, so steps 3 and 6 still measure it first, as the plan says. Its steps run in order, each in a
+   change of its own with a judge; this record ends step 1, and step 2, the words, is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -1561,7 +1594,7 @@ test.
      clear and reveal buttons. A value a theme's template sets itself, as the English names inside Semi's scroll
      bar, is replaced by a style whose selector has an activator (measured on 2026-12-03 under Semi 12.1.0), so in
      the package's own controls it is no limit: the scroll bar's parts take a name and an id and no tooltip, as
-     `plans/00010`'s draft gives ScopedEditors' own;
+     `plans/00010` gives ScopedEditors' own;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
