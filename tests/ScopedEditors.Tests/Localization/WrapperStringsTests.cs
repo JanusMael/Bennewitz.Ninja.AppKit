@@ -305,6 +305,11 @@ public sealed class WrapperStringsTests : IDisposable
             Assert.Equal("1,5 KB", WrapperStrings.LabelKilobytesFor(1.5));
             Assert.Equal("5,5 MB", WrapperStrings.LabelMegabytesFor(5.5));
             Assert.Equal("3,25 GB", WrapperStrings.LabelGigabytesFor(3.25));
+            Assert.Equal("Open https://example.com", WrapperStrings.TipOpenLinkFor("https://example.com"));
+            Assert.Equal("Go to EDITOR_HOME", WrapperStrings.NameGoToEnvVarFor("EDITOR_HOME"));
+            Assert.Equal("EDITOR_HOME — click to go to it", WrapperStrings.TipEnvVarFor("EDITOR_HOME", null));
+            Assert.Equal("EDITOR_HOME — click to go to it", WrapperStrings.TipEnvVarFor("EDITOR_HOME", "  "));
+            Assert.Equal("EDITOR_HOME\nIts files.\n\nClick to go to it.", WrapperStrings.TipEnvVarFor("EDITOR_HOME", "Its files."));
         }
 
         Assert.Equal(
@@ -569,12 +574,12 @@ public sealed class WrapperStringsTests : IDisposable
     }
 
     /// <summary>
-    /// The six methods the Avalonia package calls are public. The two packages can resolve at different versions, so
+    /// The nine methods the Avalonia package calls are public. The two packages can resolve at different versions, so
     /// an internal one renamed in one would fail the other at run time (<c>src/AGENTS.md</c>), and the friend grants
     /// let the build compile a call to an internal one, which this test alone sees.
     /// </summary>
     [Fact]
-    public void The_six_methods_the_Avalonia_package_calls_are_public()
+    public void The_nine_methods_the_Avalonia_package_calls_are_public()
     {
         string[] called =
         [
@@ -584,6 +589,9 @@ public sealed class WrapperStringsTests : IDisposable
             nameof(WrapperStrings.LabelGigabytesFor),
             nameof(WrapperStrings.NameSeverityFor),
             nameof(WrapperStrings.NameDangerFor),
+            nameof(WrapperStrings.TipOpenLinkFor),
+            nameof(WrapperStrings.NameGoToEnvVarFor),
+            nameof(WrapperStrings.TipEnvVarFor),
         ];
 
         Assert.Equal(called, called.Where(name => typeof(WrapperStrings).GetMethod(name, BindingFlags.Public | BindingFlags.Static) is not null));

@@ -11,11 +11,19 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// just the text-glyph hit region, matching the pattern used in EnvironmentEditorView.
 /// </summary>
 /// <remarks>
+/// <para>
 /// ⚠ <b>Lives here, not in an app, because both apps' Backup pages need it.</b> It was
 /// <c>ClaudeForge.Controls.TipCell</c> until OpenCodeForge grew a Backup / Restore grid of its
 /// own; the two products cannot reference each other, so the alternatives were a second copy or
 /// this move. Nothing about it is product-shaped — it is a <see cref="ContentControl"/> that
 /// forwards one property to <see cref="ToolTip"/>.
+/// </para>
+/// <para>
+/// To Avalonia's styling it is a <see cref="ContentControl"/>, its style key: a style naming
+/// <c>TipCell</c> selects nothing, and a host's selects it alone as <c>ContentControl.TipCell</c>.
+/// ⚠ Its transparent fill, which takes the pointer over the whole cell, is its default value, so a
+/// host's style that gives every <see cref="ContentControl"/> a background replaces it.
+/// </para>
 /// </remarks>
 public sealed class TipCell : ContentControl
 {
@@ -41,4 +49,13 @@ public sealed class TipCell : ContentControl
         TipProperty.Changed.AddClassHandler<TipCell>((cell, e) =>
             ToolTip.SetTip(cell, e.NewValue));
     }
+
+    /// <summary>Builds the cell, of the style class <see cref="EditorClasses.TipCell"/>.</summary>
+    public TipCell()
+    {
+        Classes.Add(EditorClasses.TipCell);
+    }
+
+    /// <inheritdoc />
+    protected override Type StyleKeyOverride => typeof(ContentControl);
 }

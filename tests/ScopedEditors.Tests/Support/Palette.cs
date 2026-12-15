@@ -148,10 +148,12 @@ internal static class Palette
     }
 
     /// <summary>
-    /// The classes of <see cref="EditorClasses"/> that name a part and colour nothing themselves: the part takes the
-    /// colour of its value's class, beside it, and a host styles the part by this one.
+    /// The classes of <see cref="EditorClasses"/> that colour nothing and only name what carries them, by which a host
+    /// styles it: two parts, each of which takes the colour of its value's class beside it, and two controls, each of
+    /// which a style by its own type would not select.
     /// </summary>
-    internal static readonly string[] NamesOfParts = [EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus];
+    internal static readonly string[] NamesOfParts =
+        [EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus, EditorClasses.LinkifiedText, EditorClasses.TipCell];
 
     /// <summary>Every other class of <see cref="EditorClasses"/> with the key the palette's style for it reads.</summary>
     internal static readonly Painted[] ByClass =

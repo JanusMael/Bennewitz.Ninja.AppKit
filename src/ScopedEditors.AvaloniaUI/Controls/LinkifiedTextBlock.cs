@@ -1,46 +1,55 @@
 using System.Text.RegularExpressions;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
-using Avalonia.Layout;
+using Avalonia.Interactivity;
+using Avalonia.Logging;
 using Avalonia.Media;
+using Bennewitz.Ninja.ScopedEditors.Abstractions;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
-using Bennewitz.Ninja.ScopedEditors.Messages;
-using CommunityToolkit.Mvvm.Messaging;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 
 /// <summary>
-/// A <see cref="TextBlock"/> that renders a description string with any embedded
-/// URLs as inline, clickable hyperlinks. Hyperlinks live inside
-/// <c>TextBlock.Inlines</c> so they wrap with the surrounding prose — the
-/// previous <see cref="HyperlinkButton"/> / <see cref="WrapPanel"/> combination
-/// broke onto its own line whenever a URL appeared.
-/// <para>
-/// A link carries the style class <see cref="EditorClasses.Link"/>, and <see cref="EditorClasses.Visited"/> as well
-/// once its address has been opened in this session, recorded in a session-scoped <see cref="HashSet{T}"/>; an
-/// environment variable's name carries <see cref="EditorClasses.EnvVar"/>. The palette's styles colour each by its
-/// class (<c>plans/00010</c>, decision 4), so a description on screen follows a change of theme, and a host's key, or
-/// its style for the class, wins.
-/// </para>
-/// <para>
-/// Avalonia's <see cref="Run"/> inlines do not expose pointer events, so URL
-/// segments are wrapped in <see cref="InlineUIContainer"/> around a nested
-/// <see cref="TextBlock"/> — those do raise <see cref="InputElement.PointerPressedEvent"/>.
-/// </para>
+/// A <see cref="TextBlock"/> that shows a description with each address in it as a link and, where the host gives an
+/// <see cref="IEnvVarLinks"/>, each environment variable's name as one too.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A link is a <see cref="HyperlinkButton"/> in the text's own line, which wraps with the prose around it: Tab reaches
+/// it, Enter and Space press it and UI Automation invokes it, and its name and its tooltip say what a press does
+/// (<c>plans/00010</c>, decision 9). An address opens in the user's browser. A variable's name goes where the host's
+/// <see cref="IEnvVarLinks.Navigate"/> takes it; with no contract in reach it is plain text, as is an address that is no
+/// absolute one, since a link that can do nothing is none.
+/// </para>
+/// <para>
+/// An address carries the style class <see cref="EditorClasses.Link"/>, and <see cref="EditorClasses.Visited"/> as well
+/// once it has been opened in this process; a variable's name carries <see cref="EditorClasses.EnvVar"/>. The palette's
+/// styles colour each by its class (decision 4), so a description on screen follows a change of theme, and a host's key,
+/// or its style for the class, wins. The styles of <c>Themes/EditorControls.axaml</c> take back what a theme gives a
+/// button, so that each looks like the text of its line.
+/// </para>
+/// <para>
+/// To Avalonia's styling the text is a <see cref="TextBlock"/>, its style key: the host's theme and styles for one reach
+/// it, a style naming <c>LinkifiedTextBlock</c> selects nothing, and a host's selects it alone as
+/// <c>TextBlock.LinkifiedText</c>, by its style class <see cref="EditorClasses.LinkifiedText"/>. Its automation id is
+/// <c>LinkifiedText</c> unless the host sets one, and each link's is built from it.
+/// </para>
+/// </remarks>
 public sealed partial class LinkifiedTextBlock : TextBlock
 {
-    /// <summary>Session-scoped visited set. Cleared when the process exits; a test that adds to it removes what it added.</summary>
-    internal static readonly HashSet<Uri> VisitedUris = new();
+    /// <summary>What is written when handing an address over fails: the family's form, filled by the logger.</summary>
+    internal const string LinkFailedLine = "[Editor.LinkFailed] reason={Reason}";
 
     /// <summary>
-    /// Optional host-provided lookup for environment-variable descriptions.
-    /// When set, hover tooltips on env-var tokens show the description followed by
-    /// a "click to navigate" hint. Set once at application startup.
+    /// The host's contract for environment variables, inherited: set once on a window or a view, it reaches every
+    /// description below it, whenever it is set.
     /// </summary>
-    public static Func<string, string?>? EnvVarDescriptionProvider { get; set; }
+    public static readonly AttachedProperty<IEnvVarLinks?> EnvVarLinksProperty =
+        AvaloniaProperty.RegisterAttached<LinkifiedTextBlock, StyledElement, IEnvVarLinks?>("EnvVarLinks", inherits: true);
 
     /// <summary>
     /// The source text to linkify. Separate from <see cref="TextBlock.Text"/>
@@ -50,6 +59,37 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     public static readonly StyledProperty<string?> SourceTextProperty =
         AvaloniaProperty.Register<LinkifiedTextBlock, string?>(nameof(SourceText));
 
+    /// <summary>
+    /// What a link's words take from their button, each bound as a value of their own. A value they only inherited would
+    /// lose to a host's style for every text block, and to the colour a theme gives the part that presents a button's
+    /// content, or any text in a disabled control.
+    /// </summary>
+    private static readonly AvaloniaProperty[] TakenFromTheButton =
+    [
+        ForegroundProperty, TextDecorationsProperty, FontFamilyProperty, FontSizeProperty, FontStyleProperty, FontWeightProperty, FontStretchProperty,
+    ];
+
+    /// <summary>
+    /// The addresses opened in this process, which a line built later marks, each by its <see cref="Uri.AbsoluteUri"/>:
+    /// two <see cref="Uri"/>s that lead to two parts of one page are equal, since a comparison leaves the fragment out.
+    /// </summary>
+    private static readonly HashSet<string> Visited = new(StringComparer.Ordinal);
+
+    /// <summary>The links of the line as it is now.</summary>
+    private readonly List<LinkInLine> _links = [];
+
+    /// <summary>True while a link that had the focus before the text was arranged is given it back.</summary>
+    private bool _givingTheFocusBack;
+
+    /// <summary>Create a new <see cref="LinkifiedTextBlock"/>.</summary>
+    public LinkifiedTextBlock()
+    {
+        Classes.Add(EditorClasses.LinkifiedText);
+        AutomationProperties.SetAutomationId(this, EditorAutomationIds.LinkifiedText);
+        TextWrapping = TextWrapping.Wrap;
+        AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= _givingTheFocusBack);
+    }
+
     /// <summary>The source text to linkify. Set this rather than <see cref="TextBlock.Text"/>,
     /// which clears the generated inlines on the next layout pass.</summary>
     public string? SourceText
@@ -58,15 +98,87 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         set => SetValue(SourceTextProperty, value);
     }
 
-    static LinkifiedTextBlock()
+    /// <summary>
+    /// Hands the address of a pressed link to the user's browser and says whether it was taken: through the launcher of
+    /// the window the link is in, unless a test replaces it, and <see cref="ResetForTests"/> puts it back.
+    /// </summary>
+    internal static Func<Visual, Uri, Task<bool>> OpenLink { get; set; } = OpenWithLauncher;
+
+    /// <inheritdoc />
+    protected override Type StyleKeyOverride => typeof(TextBlock);
+
+    /// <summary>The contract for environment variables in reach of <paramref name="element"/>, or null.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The contract set on it, or else on the nearest element above it that has one.</returns>
+    public static IEnvVarLinks? GetEnvVarLinks(StyledElement element)
     {
-        SourceTextProperty.Changed.AddClassHandler<LinkifiedTextBlock>((x, _) => x.Rebuild());
+        ArgumentNullException.ThrowIfNull(element);
+        return element.GetValue(EnvVarLinksProperty);
     }
 
-    /// <summary>Create a new <see cref="LinkifiedTextBlock"/>.</summary>
-    public LinkifiedTextBlock()
+    /// <summary>Gives <paramref name="element"/> and everything below it a contract for environment variables.</summary>
+    /// <param name="element">A window, a view or a description.</param>
+    /// <param name="value">The contract, or null for none.</param>
+    public static void SetEnvVarLinks(StyledElement element, IEnvVarLinks? value)
     {
-        TextWrapping = TextWrapping.Wrap;
+        ArgumentNullException.ThrowIfNull(element);
+        element.SetValue(EnvVarLinksProperty, value);
+    }
+
+    /// <summary>Puts <see cref="OpenLink"/> back and forgets which addresses were opened. Test-only.</summary>
+    internal static void ResetForTests()
+    {
+        OpenLink = OpenWithLauncher;
+        Visited.Clear();
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // A contract builds a line again only where there is one: a host may have filled the text itself, through Text.
+        if (change.Property == SourceTextProperty || (change.Property == EnvVarLinksProperty && !string.IsNullOrEmpty(SourceText)))
+        {
+            Rebuild();
+        }
+        else if (change.Property == AutomationProperties.AutomationIdProperty)
+        {
+            _links.ForEach(Identify);
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// ⚠ Each time a text block is arranged it takes the controls in its text out of the visual tree and puts them back
+    /// (Avalonia 12.1.3), which takes the keyboard's focus from one that has it. A text is arranged again whenever it
+    /// moves in its parent, so Tab to a link that a scroll viewer had to bring into view lost the focus at once, and the
+    /// next Tab began again at the window's first control. So the link that had the focus is given it back, and the
+    /// request that makes of a scroll viewer, to bring the link into view, goes no further than the text: it would pull
+    /// back whoever scrolls the text away from the link.
+    /// </remarks>
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        HyperlinkButton? focused = _links.Find(link => link.Button.IsFocused)?.Button;
+        bool shown = focused?.Classes.Contains(":focus-visible") == true;
+
+        Size arranged = base.ArrangeOverride(finalSize);
+        if (focused is null)
+        {
+            return arranged;
+        }
+
+        _givingTheFocusBack = true;
+        try
+        {
+            focused.Focus(shown ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+        }
+        finally
+        {
+            _givingTheFocusBack = false;
+        }
+
+        return arranged;
     }
 
     // Matches http:// and https:// URLs, stopping at whitespace.
@@ -77,9 +189,13 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     [GeneratedRegex(@"\b([A-Z][A-Z0-9_]*[_0-9][A-Z0-9_]*)\b")]
     private static partial Regex EnvVarPattern();
 
+    private static Task<bool> OpenWithLauncher(Visual from, Uri address) =>
+        TopLevel.GetTopLevel(from)?.Launcher.LaunchUriAsync(address) ?? Task.FromResult(false);
+
     private void Rebuild()
     {
         // Reset both — Text must be null for Inlines to render.
+        _links.Clear();
         Inlines?.Clear();
         SetCurrentValue(TextProperty, null);
 
@@ -93,141 +209,146 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         }
 
         Inlines ??= new InlineCollection();
-
-        MatchCollection matches = UrlPattern().Matches(source);
-        if (matches.Count == 0)
-        {
-            AddTextWithEnvVars(source);
-            return;
-        }
-
+        EditorAutomationIds.Sequence roles = new();
         int pos = 0;
-        foreach (Match m in matches)
+        foreach (Match m in UrlPattern().Matches(source))
         {
-            if (m.Index > pos)
-            {
-                AddTextWithEnvVars(source[pos..m.Index]);
-            }
-
-            Inlines.Add(MakeLinkInline(m.Value));
-            pos = m.Index + m.Length;
-        }
-
-        if (pos < source.Length)
-        {
-            AddTextWithEnvVars(source[pos..]);
-        }
-    }
-
-    private void AddTextWithEnvVars(string text)
-    {
-        string[] parts = EnvVarPattern().Split(text);
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (parts[i].Length == 0)
+            if (!Uri.TryCreate(m.Value, UriKind.Absolute, out Uri? address))
             {
                 continue;
             }
 
+            AddTextWithEnvVars(source[pos..m.Index], roles);
+            AddAddress(m.Value, address, roles);
+            pos = m.Index + m.Length;
+        }
+
+        AddTextWithEnvVars(source[pos..], roles);
+    }
+
+    private void AddTextWithEnvVars(string text, EditorAutomationIds.Sequence roles)
+    {
+        if (GetEnvVarLinks(this) is not { } links)
+        {
+            AddText(text);
+            return;
+        }
+
+        string[] parts = EnvVarPattern().Split(text);
+        for (int i = 0; i < parts.Length; i++)
+        {
             if (i % 2 == 1)
             {
-                Inlines!.Add(MakeEnvVarInline(parts[i]));
+                AddEnvVar(parts[i], links, roles);
             }
             else
             {
-                Inlines!.Add(new Run { Text = parts[i] });
+                AddText(parts[i]);
             }
         }
     }
 
-    /// <summary>
-    /// Creates a clickable inline for an environment-variable token.
-    /// Left-clicking sends a <see cref="NavigateToEnvVarMessage"/> via
-    /// <see cref="WeakReferenceMessenger.Default"/> so the main window can
-    /// navigate to the Environment section and filter to this variable.
-    /// </summary>
-    private InlineUIContainer MakeEnvVarInline(string varName)
+    private void AddText(string text)
     {
-        // No underline — env-var tokens are in-app deep links, not external URLs.
-        // The colour of the class EnvVar, distinct from a link's, is enough to signal interactivity.
-        TextBlock tb = new()
+        if (text.Length > 0)
         {
-            Text = varName,
-            TextDecorations = null,
-            Cursor = new Cursor(StandardCursorType.Hand),
-            VerticalAlignment = VerticalAlignment.Center,
-            FontSize = FontSize,
-            FontFamily = FontFamily,
+            Inlines!.Add(new Run { Text = text });
+        }
+    }
+
+    /// <summary>Adds the link of the variable <paramref name="name"/>, which goes where <paramref name="links"/> takes it.</summary>
+    private void AddEnvVar(string name, IEnvVarLinks links, EditorAutomationIds.Sequence roles)
+    {
+        HyperlinkButton button = AddLink(name, EditorClasses.EnvVar, roles.Next(EditorAutomationIds.EnvVar, name));
+        AutomationProperties.SetName(button, WrapperStrings.NameGoToEnvVarFor(name));
+        ToolTip.SetTip(button, WrapperStrings.TipEnvVarFor(name, links.Describe(name)));
+        button.Click += (_, e) =>
+        {
+            e.Handled = true;
+            links.Navigate(name);
         };
-        tb.Classes.Add(EditorClasses.EnvVar);
-        string tipText = BuildEnvVarTooltip(varName);
-        ToolTip.SetTip(tb, tipText);
-        tb.PointerPressed += (_, e) => OnEnvVarPressed(varName, e);
-        return new InlineUIContainer { Child = tb, BaselineAlignment = BaselineAlignment.Center };
     }
 
-    private static string BuildEnvVarTooltip(string varName)
+    /// <summary>Adds the link of <paramref name="address"/>, spelled <paramref name="url"/> in the text.</summary>
+    private void AddAddress(string url, Uri address, EditorAutomationIds.Sequence roles)
     {
-        string? desc = EnvVarDescriptionProvider?.Invoke(varName);
-        return desc is null
-            ? $"{varName} — click to navigate to the Environment section"
-            : $"{varName}\n{desc}\n\nClick to navigate to the Environment section.";
-    }
+        HyperlinkButton button = AddLink(url, EditorClasses.Link, roles.Next(EditorAutomationIds.Link, url), address);
+        string open = WrapperStrings.TipOpenLinkFor(url);
+        AutomationProperties.SetName(button, open);
+        ToolTip.SetTip(button, open);
+        button.Click += OnClick;
 
-    private static void OnEnvVarPressed(string varName, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
+        // Async void, as an event handler has to be, so whatever opening throws is caught: escaping, it would reach the
+        // dispatcher and end the process over a link.
+        async void OnClick(object? sender, RoutedEventArgs e)
         {
-            return;
+            e.Handled = true;
+            try
+            {
+                if (!await OpenLink(this, address))
+                {
+                    return;
+                }
+            }
+            catch (Exception exception)
+            {
+                Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(this, LinkFailedLine, exception.GetType().Name);
+                return;
+            }
+
+            // Every link of the line as it is by now, which may have been built again meanwhile.
+            Visited.Add(address.AbsoluteUri);
+            _links.ForEach(MarkIfVisited);
+        }
+    }
+
+    /// <summary>Adds to the line a button that shows <paramref name="words"/> as the text around it is shown.</summary>
+    /// <param name="words">The words.</param>
+    /// <param name="ofKind">The style class of its kind.</param>
+    /// <param name="role">Its role in the line, which its automation id ends with.</param>
+    /// <param name="address">The address it opens, or null for a variable's.</param>
+    /// <returns>
+    /// The button, to which its caller adds what a press does. ⚠ That handler marks the click handled: a click goes on up
+    /// the tree, where a button the text is in would take it for its own.
+    /// </returns>
+    private HyperlinkButton AddLink(string words, string ofKind, string role, Uri? address = null)
+    {
+        // A text block and never a string, which both themes draw without its first underscore, making the letter after
+        // it an access key. In neither automation view, since the button's name holds the words.
+        TextBlock text = new() { Text = words };
+        AutomationProperties.SetAccessibilityView(text, AccessibilityView.Raw);
+
+        // ⚠ NavigateUri stays unset: given one, the button opens it itself, past OpenLink.
+        HyperlinkButton button = new() { Content = text, Classes = { ofKind } };
+        foreach (AvaloniaProperty property in TakenFromTheButton)
+        {
+            text[!property] = button[!property];
         }
 
-        WeakReferenceMessenger.Default.Send(new NavigateToEnvVarMessage(varName));
-        e.Handled = true;
+        LinkInLine link = new(button, role, address);
+        Identify(link);
+        MarkIfVisited(link);
+        _links.Add(link);
+        Inlines!.Add(new InlineUIContainer { Child = button, BaselineAlignment = BaselineAlignment.Center });
+        return button;
     }
 
-    private InlineUIContainer MakeLinkInline(string url)
+    /// <summary>Gives <paramref name="link"/> its automation id: the text's own, then the link's role.</summary>
+    private void Identify(LinkInLine link) =>
+        AutomationProperties.SetAutomationId(link.Button, AutomationProperties.GetAutomationId(this) + link.Role);
+
+    private static void MarkIfVisited(LinkInLine link)
     {
-        TextBlock link = new()
+        if (link.Address is { } address && Visited.Contains(address.AbsoluteUri))
         {
-            Text = url,
-            TextDecorations = global::Avalonia.Media.TextDecorations.Underline,
-            Cursor = new Cursor(StandardCursorType.Hand),
-            VerticalAlignment = VerticalAlignment.Center,
-            // Inherit enclosing TextBlock's font properties where possible.
-            FontSize = FontSize,
-            FontFamily = FontFamily,
-        };
-        link.Classes.Add(EditorClasses.Link);
-        link.Classes.Set(EditorClasses.Visited, IsVisited(url));
-
-        link.PointerPressed += (_, e) => OnLinkPressed(link, url, e);
-
-        return new InlineUIContainer { Child = link, BaselineAlignment = BaselineAlignment.Center };
-    }
-
-    private static bool IsVisited(string url)
-    {
-        return Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) && VisitedUris.Contains(uri);
-    }
-
-    private void OnLinkPressed(TextBlock linkBlock, string url, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
+            link.Button.IsVisited = true;
+            link.Button.Classes.Set(EditorClasses.Visited, true);
         }
-
-        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
-        {
-            return;
-        }
-
-        VisitedUris.Add(uri);
-        linkBlock.Classes.Set(EditorClasses.Visited, true);
-
-        TopLevel? top = TopLevel.GetTopLevel(this);
-        _ = top?.Launcher.LaunchUriAsync(uri);
-
-        e.Handled = true;
     }
+
+    /// <summary>A link of the line.</summary>
+    /// <param name="Button">What is pressed.</param>
+    /// <param name="Role">Its role in the line, with its address or its name.</param>
+    /// <param name="Address">The address it opens, or null for a variable's.</param>
+    private sealed record LinkInLine(HyperlinkButton Button, string Role, Uri? Address);
 }

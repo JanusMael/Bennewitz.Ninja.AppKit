@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Reflection;
 using System.Xml.Linq;
 using Avalonia;
@@ -393,26 +392,5 @@ public sealed class EditorsThemeTests : IDisposable
             spinner.GetVisualDescendants().OfType<RepeatButton>(),
             candidate => string.Equals(candidate.Name, part, StringComparison.Ordinal));
         return ControlAutomationPeer.CreatePeerForElement(button).GetName();
-    }
-
-    /// <summary>Takes every line Avalonia's logger is given.</summary>
-    private sealed class CapturingSink : ILogSink
-    {
-        private readonly ConcurrentQueue<(LogEventLevel Level, string Area, string Template, object?[] Values)> _lines = new();
-
-        public bool IsEnabled(LogEventLevel level, string area) => true;
-
-        public void Log(LogEventLevel level, string area, object? source, string messageTemplate) =>
-            _lines.Enqueue((level, area, messageTemplate, []));
-
-        public void Log(LogEventLevel level, string area, object? source, string messageTemplate, params object?[] propertyValues) =>
-            _lines.Enqueue((level, area, messageTemplate, propertyValues));
-
-        /// <summary>Each line whose first value is one of the keys: its level, area, template and values, in order.</summary>
-        internal (LogEventLevel Level, string Area, string Template, string Values)[] About(IReadOnlyCollection<string> keys) =>
-        [
-            .. _lines.Where(line => line.Values is [string key, ..] && keys.Contains(key))
-                     .Select(line => (line.Level, line.Area, line.Template, string.Join(' ', line.Values))),
-        ];
     }
 }

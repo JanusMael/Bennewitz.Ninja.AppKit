@@ -22,7 +22,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// ⚠ <b>A style added while shown takes every element's styles away, and Avalonia applies them again only to a layoutable
 /// element, at its next measure</b> (measured 2026-12-11, Avalonia 12.1.3). A <see cref="Run"/> is none, so the block
 /// applies its runs' styles again at its own measure; without that a run keeps the text's colour until it is attached
-/// again. A description's link and variable are text blocks inside the text, which are layoutable.
+/// again. A description's link and variable are buttons inside the text, which are layoutable.
 /// </remarks>
 public sealed class JsonHighlightBlockTests
 {
@@ -143,6 +143,7 @@ public sealed class JsonHighlightBlockTests
             application.RequestedThemeVariant = ThemeVariant.Light;
             JsonHighlightBlock block = new() { Json = Json };
             LinkifiedTextBlock description = new() { SourceText = "Read from EDITOR_HOME_DIR. See https://example.com/docs" };
+            LinkifiedTextBlock.SetEnvVarLinks(description, new FakeEnvVarLinks());
             Window window = new() { Width = 600, Height = 300, Content = new StackPanel { Children = { block, description } } };
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -150,13 +151,10 @@ public sealed class JsonHighlightBlockTests
             try
             {
                 Run[] runs = RunsOf(block);
-                TextBlock[] inlines =
-                [
-                    .. description.Inlines!.OfType<InlineUIContainer>().Select(container => container.Child).OfType<TextBlock>(),
-                ];
-                Assert.Equal(2, inlines.Length);
+                HyperlinkButton[] links = DescriptionLinks.In(description);
+                Assert.Equal(2, links.Length);
                 List<string> wrong = [];
-                AssertColoured(runs, inlines, palette, ThemeVariant.Light, wrong);
+                AssertColoured(runs, links, palette, ThemeVariant.Light, wrong);
                 Assert.True(wrong.Count == 0, "Before any style is added:\n  " + string.Join("\n  ", wrong));
 
                 application.Styles.Add(new Style(selector => selector.OfType<Border>().Class("NothingHere"))
@@ -166,11 +164,11 @@ public sealed class JsonHighlightBlockTests
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
-                AssertColoured(runs, inlines, palette, ThemeVariant.Light, wrong);
+                AssertColoured(runs, links, palette, ThemeVariant.Light, wrong);
 
                 application.RequestedThemeVariant = ThemeVariant.Dark;
                 Dispatcher.UIThread.RunJobs();
-                AssertColoured(runs, inlines, palette, ThemeVariant.Dark, wrong);
+                AssertColoured(runs, links, palette, ThemeVariant.Dark, wrong);
 
                 Assert.True(wrong.Count == 0, $"Under {theme}, after a style was added while shown:\n  " + string.Join("\n  ", wrong));
             }
@@ -201,11 +199,11 @@ public sealed class JsonHighlightBlockTests
     }
 
     /// <summary>
-    /// Adds to <paramref name="wrong"/> each run of a token, and each of <paramref name="inlines"/>, not drawn in its key's
-    /// colour for <paramref name="variant"/>.
+    /// Adds to <paramref name="wrong"/> each run of a token, and the words of each of <paramref name="links"/>, not drawn in
+    /// its key's colour for <paramref name="variant"/>.
     /// </summary>
     private static void AssertColoured(
-        Run[] runs, TextBlock[] inlines, ResourceDictionary palette, ThemeVariant variant, List<string> wrong)
+        Run[] runs, HyperlinkButton[] links, ResourceDictionary palette, ThemeVariant variant, List<string> wrong)
     {
         foreach ((string name, string key) in Tokens)
         {
@@ -216,10 +214,11 @@ public sealed class JsonHighlightBlockTests
             }
         }
 
-        foreach (TextBlock inline in inlines)
+        foreach (HyperlinkButton link in links)
         {
-            string key = inline.Classes.Contains(EditorClasses.Link) ? EditorColors.LinkBrush : EditorColors.EnvVarBrush;
-            Check($"The description's \"{inline.Text}\"", inline.Foreground, Palette.ColourIn(palette, variant, key), key);
+            string key = link.Classes.Contains(EditorClasses.Link) ? EditorColors.LinkBrush : EditorColors.EnvVarBrush;
+            TextBlock words = DescriptionLinks.WordsOf(link);
+            Check($"The description's \"{words.Text}\"", words.Foreground, Palette.ColourIn(palette, variant, key), key);
         }
 
         void Check(string what, IBrush? foreground, Color wanted, string key)

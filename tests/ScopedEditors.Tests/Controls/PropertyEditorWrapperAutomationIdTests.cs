@@ -19,9 +19,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// are read back.
 /// </para>
 /// <para>
-/// ⭐ The array case exercises the one id that is not a plain binding: an item's remove button takes
+/// ⭐ The array case exercises an id that is not a plain binding: an item's remove button takes
 /// the row's path from the array's view-model, one <c>ItemsControl</c> up, and the item from its own
-/// context, through a <c>MultiBinding</c>.
+/// context, through a <c>MultiBinding</c>. A description's links are another: the row binds the
+/// description's id once the description has built its links, and each link's id follows it.
 /// </para>
 /// </remarks>
 public sealed class PropertyEditorWrapperAutomationIdTests
@@ -30,7 +31,7 @@ public sealed class PropertyEditorWrapperAutomationIdTests
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
 
     [Fact]
-    public Task A_value_input_takes_the_path_and_the_reset_button_adds_its_role()
+    public Task A_value_input_takes_the_path_and_the_description_and_the_reset_button_add_their_roles()
     {
         return Session.Dispatch(() =>
         {
@@ -39,12 +40,38 @@ public sealed class PropertyEditorWrapperAutomationIdTests
             string[] ids = IdsOnARow(vm);
 
             MessageAssert.Equal(
-                ["settings.name", "settings.name#reset"],
+                ["settings.name", "settings.name#description", "settings.name#reset"],
                 ids,
                 $"A string row declared these automation ids: {string.Join(", ", ids)}. Its text box "
-                + "should take the property's path, and its reset button the path and #reset.");
+                + "should take the property's path, its description the path and #description, and its "
+                + "reset button the path and #reset.");
         }, CancellationToken.None);
     }
+
+    /// <summary>
+    /// Each link of a row's description takes the description's id and its own role, a variable the description names twice
+    /// numbered from the second: where the window has a contract for variables, whose arrival builds the links again, and
+    /// where it has none, so that an address's link stands from before the row bound the description's id.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task A_description_s_links_take_the_description_s_id_and_their_own_roles(bool variables) => Session.Dispatch(() =>
+    {
+        FakeEditorSchema schema = new("settings.name") { Description = "Read from A_B and A_B, see https://example.com/docs" };
+        StringPropertyEditorViewModel vm = new(schema, FakeEditorScope.User);
+
+        string[] ofTheVariables = variables ? ["settings.name#description#env2:A_B", "settings.name#description#env:A_B"] : [];
+        Assert.Equal(
+            [
+                "settings.name",
+                "settings.name#description",
+                .. ofTheVariables,
+                "settings.name#description#link:https://example.com/docs",
+                "settings.name#reset",
+            ],
+            IdsOnARow(vm, variables ? new FakeEnvVarLinks() : null));
+    }, CancellationToken.None);
 
     [Fact]
     public Task An_array_item_s_remove_button_takes_the_path_and_the_item()
@@ -62,6 +89,7 @@ public sealed class PropertyEditorWrapperAutomationIdTests
             MessageAssert.Equal(
                 [
                     "settings.tags#add",
+                    "settings.tags#description",
                     "settings.tags#new-item",
                     "settings.tags#remove:a",
                     "settings.tags#remove:b",
@@ -75,13 +103,15 @@ public sealed class PropertyEditorWrapperAutomationIdTests
     }
 
     /// <summary>
-    /// Renders one row for <paramref name="vm"/> and returns every non-blank automation id on it, in
-    /// ordinal order. A hidden control still counts: its id is declared whether or not it is shown.
+    /// Renders one row for <paramref name="vm"/>, in a window that has the contract <paramref name="variables"/>, and
+    /// returns every non-blank automation id on it, in ordinal order. A hidden control still counts: its id is declared
+    /// whether or not it is shown.
     /// </summary>
-    private static string[] IdsOnARow(PropertyEditorViewModel vm)
+    private static string[] IdsOnARow(PropertyEditorViewModel vm, IEnvVarLinks? variables = null)
     {
         PropertyEditorWrapper row = new() { DataContext = vm };
         Window window = new() { Width = 800, Height = 400, Content = row };
+        LinkifiedTextBlock.SetEnvVarLinks(window, variables);
         window.Show();
 
         try

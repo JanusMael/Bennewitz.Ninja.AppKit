@@ -178,6 +178,7 @@
 
             <!-- Row 2: Description / help text (URLs are linkified) -->
             <ctrl:LinkifiedTextBlock SourceText="{Binding Description}"
+                                     AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#description'}"
                                      IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}"
                                      Classes="SecondaryText"
                                      Margin="0,0,0,4" />
