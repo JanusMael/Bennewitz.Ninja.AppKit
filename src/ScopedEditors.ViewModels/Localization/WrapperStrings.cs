@@ -431,6 +431,28 @@ public static class WrapperStrings
     public static string NameDangerFor(AppSeverity severity, string explanation) =>
         Filled(nameof(NameDanger), NameSeverityFor(severity), explanation);
 
+    /// <summary><see cref="TipOpenLink"/>, with <paramref name="address"/> put in.</summary>
+    /// <param name="address">The link's address, as the text spells it.</param>
+    /// <returns>The host's text, or its default where the host's cannot take the value.</returns>
+    public static string TipOpenLinkFor(string address) => Filled(nameof(TipOpenLink), address);
+
+    /// <summary><see cref="NameGoToEnvVar"/>, with <paramref name="name"/> put in.</summary>
+    /// <param name="name">The variable's name.</param>
+    /// <returns>The host's text, or its default where the host's cannot take the value.</returns>
+    public static string NameGoToEnvVarFor(string name) => Filled(nameof(NameGoToEnvVar), name);
+
+    /// <summary>
+    /// <see cref="TipEnvVarDescribed"/>, with <paramref name="name"/> and <paramref name="description"/> put in, or
+    /// <see cref="TipEnvVar"/> with the name alone where the host has no description.
+    /// </summary>
+    /// <param name="name">The variable's name.</param>
+    /// <param name="description">What the host says it is for; null or blank for nothing.</param>
+    /// <returns>The host's text, or its default where the host's cannot take the values.</returns>
+    public static string TipEnvVarFor(string name, string? description) =>
+        string.IsNullOrWhiteSpace(description)
+            ? Filled(nameof(TipEnvVar), name)
+            : Filled(nameof(TipEnvVarDescribed), name, description);
+
     /// <summary><see cref="LabelInherits"/>, with <paramref name="value"/> put in.</summary>
     internal static string LabelInheritsFor(string value) => Filled(nameof(LabelInherits), value);
 

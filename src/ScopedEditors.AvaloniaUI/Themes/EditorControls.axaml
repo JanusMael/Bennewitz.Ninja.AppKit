@@ -1,0 +1,45 @@
+<!--
+    The look of the controls the package builds, where the application's theme would give them
+    another (plans/00010, decision 7). Themes/Editors.axaml includes it after the palette, whose
+    styles colour each part by its class and set nothing else.
+
+    Each style selects by a class the package's own control carries, so a host's controls keep
+    their theme. A class is an activator, without which a style loses to a value a theme's
+    template sets. A host's style for the same part wins when its selector holds a class too and
+    it comes after the include.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- A description's links, each a button in a line of text (LinkifiedTextBlock): in the
+         line's own font, with no padding, border or fill, and no press that shrinks it, in any
+         state, under Semi and under Fluent. The whole font is set, though a theme gives a link
+         button only a size and a weight, since a host may give the links of its own pages more.
+
+         ⚠ The fill is transparent, never null: a null fill takes no pointer, and on the headless
+         platform neither does text, so under Semi a link with no fill could not be clicked there. -->
+    <Style Selector="TextBlock.LinkifiedText HyperlinkButton">
+        <Setter Property="FontFamily" Value="{Binding $parent[TextBlock].FontFamily}" />
+        <Setter Property="FontSize" Value="{Binding $parent[TextBlock].FontSize}" />
+        <Setter Property="FontStyle" Value="{Binding $parent[TextBlock].FontStyle}" />
+        <Setter Property="FontWeight" Value="{Binding $parent[TextBlock].FontWeight}" />
+        <Setter Property="FontStretch" Value="{Binding $parent[TextBlock].FontStretch}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="TextBlock.LinkifiedText HyperlinkButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- An address is underlined. A variable's name leads about the application and is no address,
+         so its colour alone tells it from the text around it. -->
+    <Style Selector="TextBlock.LinkifiedText HyperlinkButton.Link">
+        <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="TextBlock.LinkifiedText HyperlinkButton.EnvVar">
+        <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
+    </Style>
+
+</Styles>

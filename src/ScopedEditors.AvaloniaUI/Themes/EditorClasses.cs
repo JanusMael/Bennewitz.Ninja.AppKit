@@ -16,6 +16,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 /// host colouring another property of a part sets it in a style of its own selected by the part's class.
 /// </para>
 /// <para>
+/// A class that colours nothing only names a control or a part, so that a host's style reaches it alone. Each control
+/// the package ships carries one, as <see cref="LinkifiedText"/>, since to Avalonia's styling it is the standard
+/// control it derives from, and a style naming its own type selects nothing (decision 7).
+/// </para>
+/// <para>
 /// No name here is one Semi's or Fluent's own styles select, as Semi's <c>Secondary</c> and <c>Danger</c> are.
 /// </para>
 /// </remarks>
@@ -39,6 +44,12 @@ public static class EditorClasses
     /// <summary>The label of the badge that marks a setting new, <see cref="EditorColors.AccentBrush"/>.</summary>
     public const string NewBadgeLabel = "NewBadgeLabel";
 
+    /// <summary>
+    /// A <see cref="Controls.LinkifiedTextBlock"/>, a text that shows its addresses as links: it colours nothing, and a
+    /// host's style reaches the package's text alone by it, as <c>TextBlock.LinkifiedText</c>.
+    /// </summary>
+    public const string LinkifiedText = "LinkifiedText";
+
     /// <summary>A link, <see cref="EditorColors.LinkBrush"/>.</summary>
     public const string Link = "Link";
 
@@ -47,6 +58,12 @@ public static class EditorClasses
 
     /// <summary>An environment variable's name, <see cref="EditorColors.EnvVarBrush"/>.</summary>
     public const string EnvVar = "EnvVar";
+
+    /// <summary>
+    /// A <see cref="Controls.TipCell"/>, a cell whose tooltip covers it whole: it colours nothing, and a host's style
+    /// reaches the package's cell alone by it, as <c>ContentControl.TipCell</c>.
+    /// </summary>
+    public const string TipCell = "TipCell";
 
     /// <summary>A key in highlighted JSON, <see cref="EditorColors.JsonKeyBrush"/>.</summary>
     public const string JsonKey = "JsonKey";

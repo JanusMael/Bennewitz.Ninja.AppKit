@@ -1,7 +1,6 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -66,8 +65,8 @@ public sealed class PropertyEditorWrapperColourTests
         new("banner's outline", (row, _) => LayerOfTheBanner(row, 1), EditorClasses.DangerBanner, Border.BorderBrushProperty, EditorColors.AppSeverityCautionBrush),
         new("banner's glyph", (row, _) => GlyphIn(Shown<DangerAssessment>(row)[0]), EditorClasses.SeverityCaution, TextBlock.ForegroundProperty, EditorColors.AppSeverityCautionBrush),
         new("description", (row, _) => DescriptionOf(row), EditorClasses.SecondaryText, TextBlock.ForegroundProperty, EditorColors.SecondaryTextBrush),
-        new("description's link", (row, _) => InlineChild(row, EditorClasses.Link), EditorClasses.Link, TextBlock.ForegroundProperty, EditorColors.LinkBrush),
-        new("description's variable", (row, _) => InlineChild(row, EditorClasses.EnvVar), EditorClasses.EnvVar, TextBlock.ForegroundProperty, EditorColors.EnvVarBrush),
+        new("description's link", (row, _) => WordsOfTheLink(row, EditorClasses.Link), EditorClasses.Link, TextBlock.ForegroundProperty, EditorColors.LinkBrush),
+        new("description's variable", (row, _) => WordsOfTheLink(row, EditorClasses.EnvVar), EditorClasses.EnvVar, TextBlock.ForegroundProperty, EditorColors.EnvVarBrush),
         new("word beside the value", (row, _) => WordBesideTheValue(row), EditorClasses.StatusUnset, TextBlock.ForegroundProperty, EditorColors.BoolUnset),
         new("badge of the scope inherited from", (row, _) => Shown<IEditorScope>(row)[1], EditorClasses.ScopeBadge, Border.BackgroundProperty, EditorColors.ScopeBadgeBrush),
         new("label of that scope's badge", (row, _) => LabelIn(Shown<IEditorScope>(row)[1]), EditorClasses.ScopeBadgeLabel, TextBlock.ForegroundProperty, EditorColors.ScopeBadgeTextBrush),
@@ -234,8 +233,8 @@ public sealed class PropertyEditorWrapperColourTests
 
     /// <summary>
     /// Shows a row of a tri-state setting that is new, overridden here, inherits a value from another scope, holds a
-    /// danger its value is in and has a description holding a variable's name and a link, so the row shows every part of
-    /// <see cref="Parts"/>.
+    /// danger its value is in and has a description holding an address and a variable's name, a link too by the contract
+    /// its window is given, so the row shows every part of <see cref="Parts"/>.
     /// </summary>
     private static (PropertyEditorWrapper Row, BooleanPropertyEditorViewModel Vm, Window Window) ShowARowOfEveryPart()
     {
@@ -249,6 +248,7 @@ public sealed class PropertyEditorWrapperColourTests
 
         PropertyEditorWrapper row = new() { DataContext = vm };
         Window window = new() { Width = 900, Height = 400, Content = row };
+        LinkifiedTextBlock.SetEnvVarLinks(window, new FakeEnvVarLinks());
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (row, vm, window);
@@ -289,8 +289,7 @@ public sealed class PropertyEditorWrapperColourTests
     private static LinkifiedTextBlock DescriptionOf(PropertyEditorWrapper row) =>
         Assert.Single(row.GetVisualDescendants().OfType<LinkifiedTextBlock>());
 
-    private static TextBlock InlineChild(PropertyEditorWrapper row, string className) =>
-        Assert.Single(
-            DescriptionOf(row).Inlines!.OfType<InlineUIContainer>().Select(container => container.Child).OfType<TextBlock>(),
-            block => block.Classes.Contains(className));
+    /// <summary>The words of the description's one link that carries <paramref name="className"/>, which take its colour from it.</summary>
+    private static TextBlock WordsOfTheLink(PropertyEditorWrapper row, string className) =>
+        DescriptionLinks.WordsOf(DescriptionLinks.OfKind(DescriptionOf(row), className));
 }
