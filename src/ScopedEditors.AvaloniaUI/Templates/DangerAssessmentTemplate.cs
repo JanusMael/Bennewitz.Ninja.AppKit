@@ -27,6 +27,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Templates;
 /// what holds the explanation would give it that colour again.
 /// </para>
 /// <para>
+/// The explanation wraps at 720, and sooner where the banner has less room, so all of it can be read: a content control
+/// clips what its content draws past its edge.
+/// </para>
+/// <para>
 /// The explanation is read as its text, with the danger's text as its help text: its severity's word and then the
 /// explanation, through <see cref="WrapperStrings.NameDangerFor"/>. The glyph is in neither automation view, and nor is
 /// the root, which is named by the severity's word, the name a button or a list item that shows an assessment takes.
@@ -84,15 +88,25 @@ public sealed class DangerAssessmentTemplate : IDataTemplate
         glyph.FontSize = AppSeverityToFontSizeConverter.SizeFor(danger.Severity, GlyphBase);
         glyph.VerticalAlignment = VerticalAlignment.Top;
 
-        // Inside the outline's line by the banner's padding.
-        StackPanel content = new() { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(9, 5) };
+        // Inside the outline's line by the banner's padding. The glyph is docked at the left and the explanation takes what
+        // is left of the width: a stack would give it any width it asks for, past the outline in a narrow row.
+        DockPanel content = new() { HorizontalSpacing = 6, Margin = new Thickness(9, 5) };
         content.Children.Add(glyph);
         Panel root = new() { Children = { tint, outline, content } };
         AutomationProperties.SetName(root, WrapperStrings.NameSeverityFor(danger.Severity));
 
         if (danger.Explanation is { } explanation)
         {
-            TextBlock text = new() { Text = explanation, FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 720 };
+            // At the left, since a stretched control held to a maximum width is centred in any room wider than that, which
+            // would part the explanation from its glyph.
+            TextBlock text = new()
+            {
+                Text = explanation,
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 720,
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
             AutomationProperties.SetHelpText(text, WrapperStrings.NameDangerFor(danger.Severity, explanation));
             content.Children.Add(text);
         }

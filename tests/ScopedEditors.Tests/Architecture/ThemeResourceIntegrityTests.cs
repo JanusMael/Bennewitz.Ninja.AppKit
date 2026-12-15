@@ -35,7 +35,8 @@ namespace ScopedEditors.Tests.Architecture;
 /// pass whatever the package used. They are what shows that the scan reads C# at all. It finds no key
 /// anywhere else there, which by itself reads the same as a pattern that has stopped matching, so the
 /// scan asserts that the same pattern finds the constants' keys; and a constants file moved elsewhere
-/// fails there too, rather than vouching for every key.
+/// fails there too, rather than vouching for every key. The constants sit in one folder and a lookup
+/// would come back in another, so the scan asserts that it read one of those too.
 /// </para>
 /// </remarks>
 public sealed class ThemeResourceIntegrityTests
@@ -266,7 +267,8 @@ public sealed class ThemeResourceIntegrityTests
         }
 
         HashSet<string> constants = new(StringComparer.Ordinal);
-        foreach (PackageSources.SourceText file in PackageSources.CSharp())
+        IReadOnlyList<PackageSources.SourceText> code = PackageSources.CSharp();
+        foreach (PackageSources.SourceText file in code)
         {
             foreach (Match m in CodeReferencePattern.Matches(file.Text))
             {
@@ -286,13 +288,20 @@ public sealed class ThemeResourceIntegrityTests
         // asks for 16, its constants name all 19 and the rest of its C# names none. Each floor sits
         // below its count so ordinary churn does not trip it, while a broken pattern or a collapsed
         // scan root does. There is none for the keys code resolves, whose right number is zero: the
-        // constants, read by the same pattern from the same files, show that the scan sees C#.
+        // constants, found by the same pattern in the same scan, show that it sees a key in C#, and
+        // the converters, which asked for the package's keys while code did, that it reads past the
+        // constants' own folder.
         Assert.True(
             constants.Count >= 6,
             $"Expected at least 6 LE.* keys among EditorColors' constants in {Constants}, found "
             + $"{constants.Count}. Either the C# scan or its pattern is broken, so a key resolved from code "
             + "would go unseen, or the constants have moved, and would be read as code that resolves every "
             + "key: then point Constants at the file that declares them.");
+        Assert.True(
+            code.Any(file => file.Path.StartsWith(PackageSources.Project + "/Converters/", StringComparison.Ordinal)),
+            $"The C# scan read {code.Count} file(s) and none under {PackageSources.Project}/Converters, so a key resolved from "
+            + "code there would go unseen. Either the scan is broken, or the converters have moved: then name the folder "
+            + "they are in.");
         Assert.True(
             declared.Count >= 6,
             $"Expected at least 6 LE.* declarations under {PackageSources.Project}, found "

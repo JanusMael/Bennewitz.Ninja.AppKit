@@ -1,10 +1,12 @@
 using System.Text.RegularExpressions;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
 
 namespace ScopedEditors.Tests.Architecture;
 
 /// <summary>
-/// Every surface in this package that renders a danger-annotated view-model renders its severity.
+/// Every surface in this package that renders a danger-annotated view-model renders its severity, through
+/// the package's template and never by a glyph of its own, and gives the danger's text as a help text.
 /// Carried across from ClaudeForge's <c>DangerSurfaceMarkupTests</c>.
 /// </summary>
 /// <remarks>
@@ -63,6 +65,66 @@ public sealed class DangerSurfaceMarkupTests
     /// sighted-only signal, and the accessible text without the glyph is invisible.
     /// </summary>
     private static readonly string[] RequiredBindings = ["HasDangerSeverity", "DangerAccessibleText"];
+
+    /// <summary>
+    /// The danger's text bound to a property a screen reader reads, <c>HelpText</c> or <c>Name</c> or another, anywhere in
+    /// the attribute's value, so a converter after it, in braces of its own, hides nothing.
+    /// </summary>
+    private static readonly Regex DangerTextRead = new(
+        @"AutomationProperties\.(?<property>\w+)\s*=\s*""\{[^""]*\bDangerAccessibleText\b",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// No markup draws a severity's glyph itself: a control presents the severity, and the package's template draws the
+    /// glyph, at its severity's scale and read by its word.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ Each surface once drew the glyph in its own markup at a size of its own, so the loudest tier came out the smallest,
+    /// and the surface added next copied the one beside it. <c>PropertyEditorWrapperDangerTests</c> reads the glyphs of the
+    /// rows it renders; this holds the next surface the day it is added. Markup reaches a glyph through
+    /// <see cref="AppSeverityToGlyphConverter"/> alone, which is there for hosts, so no file here may name it.
+    /// </remarks>
+    [Fact]
+    public void No_markup_draws_a_severity_s_glyph_itself()
+    {
+        // None is the right number: the templates are C#. MarkupText fails when it reads no file.
+        string[] drawing =
+        [
+            .. PackageSources.MarkupText()
+                .Where(file => file.Text.Contains(nameof(AppSeverityToGlyphConverter), StringComparison.Ordinal))
+                .Select(file => file.Path),
+        ];
+
+        Assert.True(
+            drawing.Length == 0,
+            $"{string.Join(", ", drawing)} draws a severity's glyph through {nameof(AppSeverityToGlyphConverter)}. Let a "
+            + "ContentControl present the severity, and AppSeverityTemplate draws it.");
+    }
+
+    /// <summary>
+    /// The danger's text is bound as a help text and never as a name, which nothing would read: a text block is read by its
+    /// own text whatever name it is given, and a content control is in neither automation view.
+    /// </summary>
+    [Fact]
+    public void The_danger_s_text_is_bound_as_a_help_text_and_never_as_a_name()
+    {
+        (string Path, string Property)[] read =
+        [
+            .. PackageSources.MarkupText()
+                .SelectMany(file => DangerTextRead.Matches(file.Text).Select(match => (file.Path, match.Groups["property"].Value))),
+        ];
+
+        Assert.True(
+            read.Any(binding => binding.Property == "HelpText"),
+            $"No markup under {PackageSources.Project} binds DangerAccessibleText as a help text. The property wrapper does, so "
+            + "the pattern has stopped matching, and this test is no longer checking anything.");
+
+        string[] named = [.. read.Where(binding => binding.Property == "Name").Select(binding => binding.Path)];
+        Assert.True(
+            named.Length == 0,
+            $"{string.Join(", ", named)} binds DangerAccessibleText as AutomationProperties.Name, which nothing reads. Bind it "
+            + "as AutomationProperties.HelpText on the control that presents the severity.");
+    }
 
     [Fact]
     public void Every_danger_surface_renders_its_severity()

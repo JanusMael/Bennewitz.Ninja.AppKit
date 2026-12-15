@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
@@ -15,7 +16,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// What a screen reader reads of a rendered row's danger (<c>plans/00010</c>, decisions 6 and 9): its severity by the
 /// severity's word, with <c>DangerAccessibleText</c> as its help text, and, while the value is the unsafe one, its banner
 /// by its explanation with the same; the tooltip of the glyph, which says it to whoever points at it; and the size of
-/// the two glyphs.
+/// the two glyphs, and where the row puts them.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -119,6 +120,39 @@ public sealed class PropertyEditorWrapperDangerTests
                 }
             });
         }, CancellationToken.None);
+
+    /// <summary>
+    /// A row's severity is centred in its line, and its banner stands at the left, 2 clear of what is above and below it,
+    /// no wider than its explanation needs, so it reads as one setting's problem and not as a page's alert; and in a row
+    /// narrower than that, the whole explanation is within the row.
+    /// </summary>
+    [Fact]
+    public Task A_row_s_severity_is_centred_and_its_banner_is_no_wider_than_it_needs_nor_than_the_row() => Session.Dispatch(() =>
+    {
+        (PropertyEditorWrapper row, Action<DangerAssessment> find) = ClassifiedRow();
+        ShownContent.WhileShown([row], _ =>
+        {
+            find(new DangerAssessment(AppSeverity.Critical, IsDangerNow: true, string.Join(' ', Enumerable.Repeat(Why, 4))));
+            row.UpdateLayout();
+            ContentControl severity = Assert.Single(row.GetVisualDescendants().OfType<ContentControl>(), control => control.Content is AppSeverity);
+            ContentControl banner = Assert.Single(row.GetVisualDescendants().OfType<ContentControl>(), control => control.Content is DangerAssessment);
+            StackPanel lines = Assert.IsType<StackPanel>(banner.Parent);
+
+            Assert.Equal(VerticalAlignment.Center, severity.VerticalAlignment);
+            Assert.Equal(new Thickness(0, 2), banner.Margin);
+            Assert.Equal(0, banner.Bounds.X);
+            Assert.True(
+                banner.Bounds.Width == banner.DesiredSize.Width && banner.Bounds.Width < lines.Bounds.Width,
+                $"The banner is {banner.Bounds.Width} wide, where it needs {banner.DesiredSize.Width} of the row's {lines.Bounds.Width}.");
+
+            row.MaxWidth = Math.Floor(banner.Bounds.Width * 2 / 3);
+            row.UpdateLayout();
+            TextBlock explanation = Assert.Single(
+                banner.GetVisualDescendants().OfType<TextBlock>(), text => !text.Classes.Contains(EditorClasses.SeverityGlyph));
+            double right = explanation.TranslatePoint(new Point(explanation.Bounds.Width, 0), lines)!.Value.X;
+            Assert.True(right < lines.Bounds.Width, $"The explanation reaches {right} in a row that holds {lines.Bounds.Width}.");
+        });
+    }, CancellationToken.None);
 
     /// <summary>
     /// A row of a setting a product's classifier has something to say of, and what has it find a danger, as a change of
