@@ -77,10 +77,10 @@ public sealed class LinkifiedTextBlockTests
                     void Check(TextBlock link, string what, string key)
                     {
                         Color wanted = Palette.ColourIn(palette, variant, key);
-                        if (link.Foreground is not ISolidColorBrush solid || solid.Color != wanted)
+                        if (Palette.Drawn(link.Foreground) != wanted)
                         {
                             wrong.Add($"The link {what} in {variant} is drawn in "
-                                      + $"{link.Foreground?.ToString() ?? "nothing"}, where {key} is {wanted}");
+                                      + $"{Palette.Describe(link.Foreground)}, where {key} is {wanted}");
                         }
                     }
                 }

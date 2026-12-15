@@ -115,10 +115,10 @@ public sealed class JsonHighlightBlockTests
                         Color wanted = Palette.HostColour(key, ThemeVariant.Dark);
                         foreach (Run run in runs.Where(run => run.Classes.Contains(name)))
                         {
-                            if (run.Foreground is not ISolidColorBrush solid || solid.Color != wanted)
+                            if (Palette.Drawn(run.Foreground) != wanted)
                             {
                                 wrong.Add($"The run of {name} \"{run.Text}\" in {variant} is drawn in "
-                                          + $"{run.Foreground?.ToString() ?? "nothing"}, where the host's style gives {wanted}");
+                                          + $"{Palette.Describe(run.Foreground)}, where the host's style gives {wanted}");
                             }
                         }
                     }
@@ -224,9 +224,9 @@ public sealed class JsonHighlightBlockTests
 
         void Check(string what, IBrush? foreground, Color wanted, string key)
         {
-            if (foreground is not ISolidColorBrush solid || solid.Color != wanted)
+            if (Palette.Drawn(foreground) != wanted)
             {
-                wrong.Add($"{what} in {variant} is drawn in {foreground?.ToString() ?? "nothing"}, where {key} is {wanted}");
+                wrong.Add($"{what} in {variant} is drawn in {Palette.Describe(foreground)}, where {key} is {wanted}");
             }
         }
     }

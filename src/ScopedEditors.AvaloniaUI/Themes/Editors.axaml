@@ -1,8 +1,10 @@
 <!--
     Everything the editors need from an application but the theme itself (plans/00010,
     decision 2): the library-level colour tokens (LE.*) of EditorColors.axaml, which a host
-    overrides in its own Application.Resources, and the screen-reader names
-    AccessibilityNames.axaml gives the template parts a theme leaves unnamed.
+    overrides in its own Application.Resources, the screen-reader names
+    AccessibilityNames.axaml gives the template parts a theme leaves unnamed, and the four data
+    templates by which any control shows a severity, a danger, a tri-state value's status and a
+    scope (decision 6).
 
     A host on Semi takes it through SemiBundle.axaml, which includes it after Semi's theme. A
     host on another theme includes it alone, in its App.axaml or in a window's styles:
@@ -17,6 +19,12 @@
 
     Built, the root sets WrapperStrings.ReportFallback, where none is set, before the two files
     below read their words, so a host's text that fails for one of them is reported.
+
+    The templates are not declared below: an application's styles cannot hold a data template, so
+    the root, once in an application's or a control's styles, puts them at the end of that
+    owner's DataTemplates and keeps them last there. A template the host declares in that owner,
+    in its markup before or after the include or in code later, or nearer the value, is found
+    first. Removed from the owner's styles, the file takes them away again.
 -->
 <themes:EditorsStyles xmlns="https://github.com/avaloniaui"
                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

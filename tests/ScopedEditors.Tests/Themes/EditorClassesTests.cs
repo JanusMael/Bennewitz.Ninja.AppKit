@@ -107,10 +107,10 @@ public sealed class EditorClassesTests
 
                     void Check(string what, IBrush? foreground)
                     {
-                        if (foreground is not ISolidColorBrush solid || solid.Color != wanted)
+                        if (Palette.Drawn(foreground) != wanted)
                         {
                             wrong.Add($"A {what} given {severity} in {variant} is drawn in "
-                                      + $"{foreground?.ToString() ?? "nothing"}, where {key} is {wanted}");
+                                      + $"{Palette.Describe(foreground)}, where {key} is {wanted}");
                         }
                     }
                 }

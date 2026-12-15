@@ -11,11 +11,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 /// </summary>
 /// <remarks>
 /// <para>
-/// ⭐ <b>The companion to <see cref="AppSeverityToBrushConverter"/>, and the reason the pair
-/// exists.</b> The status-pill principle in OpenForge2k's <c>docs/UI-STYLE-GUIDE.md</c> is that
-/// every indicator is dual-coded: colour alone excludes colour-blind users, and roughly 8% of men
-/// have some form of red-green deficiency — exactly the axis Critical-vs-Caution sits on. The
-/// SHAPE carries the same information the colour does.
+/// ⭐ <b>The companion to a severity's colour, which its class of <see cref="Themes.EditorClasses"/>
+/// carries, and the reason there are two.</b> The status-pill principle in OpenForge2k's
+/// <c>docs/UI-STYLE-GUIDE.md</c> is that every indicator is dual-coded: colour alone excludes
+/// colour-blind users, and roughly 8% of men have some form of red-green deficiency — exactly the
+/// axis Critical-vs-Caution sits on. The SHAPE carries the same information the colour does.
 /// </para>
 /// <para>
 /// ⚠ <b>Geometric shapes, deliberately not emoji.</b> Emoji glyphs need a system emoji font to

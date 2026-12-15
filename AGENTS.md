@@ -257,8 +257,8 @@ projects; every rename since is recorded in Bennewitz.Ninja.Templates'
 | Package id | Assembly | What it ships |
 |---|---|---|
 | `Bennewitz.Ninja.ScopedEditors.Abstractions` | `ScopedEditors.Abstractions` | The scope and override model and the severity model (`IEditorSchema`, `IEditorScope`, `IEditorValue`, `IEditorWorkspace`, `AppSeverity`, `DangerAssessment`). References nothing |
-| `Bennewitz.Ninja.ScopedEditors.ViewModels` | `ScopedEditors.ViewModels` | Property-editor view-models, factories, navigation nodes and messages, with no UI-framework reference |
-| `Bennewitz.Ninja.ScopedEditors.Avalonia` | `ScopedEditors.AvaloniaUI` | Avalonia views, converters and behaviours, the bundled JetBrains Mono fonts, the opt-in `Themes/SemiBundle.axaml`, and `Themes/Editors.axaml`, which the bundle includes and a host on another theme includes alone, and which brings the palette, its keys `EditorColors`' constants and its style classes `EditorClasses`' |
+| `Bennewitz.Ninja.ScopedEditors.ViewModels` | `ScopedEditors.ViewModels` | Property-editor view-models, the status of a boolean's value among them, factories, navigation nodes and messages, with no UI-framework reference |
+| `Bennewitz.Ninja.ScopedEditors.Avalonia` | `ScopedEditors.AvaloniaUI` | Avalonia views, converters and behaviours, the data templates by which any control shows a severity, a danger, a boolean's status or a scope, the bundled JetBrains Mono fonts, the opt-in `Themes/SemiBundle.axaml`, and `Themes/Editors.axaml`, which the bundle includes and a host on another theme includes alone, and which brings the templates and the palette, its keys `EditorColors`' constants and its style classes `EditorClasses`' |
 
 The consumers are Avalonia desktop applications in OpenForge2k, which take
 `Themes/SemiBundle.axaml` from their `App.axaml`; `HeadlessTestApp` loads the same include. A test

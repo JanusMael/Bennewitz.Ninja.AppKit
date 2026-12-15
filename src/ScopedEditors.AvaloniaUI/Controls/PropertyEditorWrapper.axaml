@@ -9,16 +9,15 @@
              x:DataType="vm:PropertyEditorViewModel">
 
     <UserControl.Resources>
-        <conv:ScopeToBrushConverter x:Key="ScopeToBrush" />
-        <conv:ScopeToDisplayNameConverter x:Key="ScopeToName" />
-        <conv:BoolToStatusTextConverter x:Key="BoolToStatusText" />
-        <conv:BoolToStatusBrushConverter x:Key="BoolToStatusBrush" />
-        <conv:AppSeverityToBrushConverter x:Key="SeverityToBrush" />
-        <conv:AppSeverityToGlyphConverter x:Key="SeverityToGlyph" />
-        <conv:AppSeverityToFontSizeConverter x:Key="SeverityToFontSize" />
-        <conv:AppSeverityToTintBrushConverter x:Key="SeverityToTint" />
         <conv:FirstNonBlankConverter x:Key="FirstNonBlank" />
     </UserControl.Resources>
+
+    <!-- ⭐ A STATE IS SHOWN AS A VALUE (plans/00010, decision 6). A severity, a danger, a boolean's
+         status and a scope are each the Content of a ContentControl, which one of the package's
+         data templates draws, its colour carried by a style class. Themes/Editors.axaml puts the
+         templates last among those of the application, window or control whose styles include it,
+         so a template of the host's own for a state is found first. Without that file a state
+         shows as its value's own text. -->
 
     <!-- IsEnabled is NOT on the outer Border so the lock icon can show its tooltip.
          Instead IsEnabled is applied only to the ContentControl (Row 3 editor) below. -->
@@ -51,35 +50,32 @@
                         alone excludes colour-blind users and Critical-vs-Caution sits exactly on
                         the red-green axis. Geometric shapes rather than emoji — emoji need a
                         system emoji font and render as tofu without one (see avalonia-gotchas.md
-                        in Bennewitz.Ninja.XamlQuality).
+                        in Bennewitz.Ninja.XamlQuality). AppSeverityTemplate draws it, scaled for its
+                        severity from the FontSize here.
 
                         ⛔ AutomationProperties.HelpText is NOT decoration here. A coloured shape
-                        conveys nothing to a screen reader, so DangerAccessibleText names the tier
-                        AND the consequence; without it this whole surface would be sighted-only.
-                        HelpText and not Name: on a TextBlock the Text ALWAYS wins and an explicit
-                        Name is ignored outright (measured via UIA - see avalonia-gotchas.md in
-                        Bennewitz.Ninja.XamlQuality).
+                        conveys nothing to a screen reader, so what the template builds is read by the
+                        severity's word, and takes as its own the help text of the control that shows
+                        it: DangerAccessibleText, the tier AND the consequence. Without it a screen
+                        reader would hear how much the setting matters and never why. HelpText and not
+                        Name: a ContentControl is in neither automation view, so a name on it is
+                        read by nothing.
 
                         Hidden entirely when the product says nothing about this path, so a
                         product with no danger table renders exactly as before.
                     -->
-                    <TextBlock IsVisible="{Binding HasDangerSeverity}"
-                               Text="{Binding Danger.Severity, Converter={StaticResource SeverityToGlyph}}"
-                               Foreground="{Binding Danger.Severity, Converter={StaticResource SeverityToBrush}}"
-                               FontSize="{Binding Danger.Severity, Converter={StaticResource SeverityToFontSize}, ConverterParameter=14}"
-                               FontFamily="{x:Static conv:AppSeverityToGlyphConverter.GlyphFontFamily}"
-                               VerticalAlignment="Center"
-                               AutomationProperties.HelpText="{Binding DangerAccessibleText}"
-                               ToolTip.Tip="{Binding DangerAccessibleText}" />
+                    <ContentControl Content="{Binding Danger.Severity}"
+                                    IsVisible="{Binding HasDangerSeverity}"
+                                    FontSize="14"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.HelpText="{Binding DangerAccessibleText}"
+                                    ToolTip.Tip="{Binding DangerAccessibleText}" />
 
-                    <!-- 2026-05-16 — Property-name pill (background + foreground both
-                         theme-aware via App-side tokens).  Tokens are defined in the
-                         CONSUMER App.axaml (the host app's) rather than this
-                         library because the library has no theme-dictionaries
-                         infrastructure of its own.  When the brushes are absent
-                         (consumer didn't define them), the Border/TextBlock fall
-                         back to transparent bg + default foreground, which is the
-                         same visual as the pre-pill behaviour. -->
+                    <!-- 2026-05-16 — Property-name pill. Its fill and its label each take their
+                         key of the palette through their class, so both follow the theme and
+                         a host overrides either: by its key, or in a style for the class.
+                         Without Themes/Editors.axaml the pill has no fill and its label the
+                         colour it inherits. -->
                     <!-- ToolTip.Tip on the Border alone: since Avalonia 11.1 a tooltip
                          covers its host's children, so hovering the TextBlock opens
                          the Border's tip ("A tooltip covers its host's children, so
@@ -104,13 +100,9 @@
                     </Border>
 
                     <!-- Scope badge — only shown when a value exists at some scope -->
-                    <Border IsVisible="{Binding EffectiveScope, Converter={x:Static ObjectConverters.IsNotNull}}"
-                            Background="{Binding EffectiveScope, Converter={StaticResource ScopeToBrush}}"
-                            CornerRadius="4" Padding="6,2"
-                            VerticalAlignment="Center">
-                        <TextBlock Text="{Binding EffectiveScope, Converter={StaticResource ScopeToName}}"
-                                   FontSize="10" Foreground="White" FontWeight="Bold" />
-                    </Border>
+                    <ContentControl Content="{Binding EffectiveScope}"
+                                    IsVisible="{Binding EffectiveScope, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    VerticalAlignment="Center" />
 
                     <!-- Override indicator -->
                     <TextBlock IsVisible="{Binding IsOverridden}"
@@ -161,6 +153,8 @@
                 actually held is the unsafe one, so it never becomes wallpaper: on a page whose
                 settings are all at safe defaults, no banner renders at all.
 
+                Drawn by DangerAssessmentTemplate from the whole assessment.
+
                 ⛔ Coloured from the SEVERITY tokens, deliberately NOT from LE.DangerText /
                 LE.DangerBorder:
 
@@ -177,34 +171,10 @@
                 ⚠ HorizontalAlignment=Left so the banner sizes to its sentence. Stretched across
                 the full row it read as a page-wide alert rather than one row's problem.
             -->
-            <!-- ⛔ The explanation TextBlock below sets NO Foreground, deliberately. It used to
-                 take the severity brush, which is an ACCENT chosen to clear the 3.0:1 non-text
-                 floor; as body text the floor is 4.5:1 and the light theme measured 3.19:1
-                 (finding F4). Inheriting gives ordinary body text, which reaches 14.8:1 or better
-                 on the tint — and inheriting rather than naming a token is what lets BOTH apps
-                 render this, since OpenCodeForge declares no AppPrimaryTextBrush.
-                 The tint and the border still carry the severity, so nothing is lost. -->
-            <Border IsVisible="{Binding IsDangerNow}"
-                    Background="{Binding Danger.Severity, Converter={StaticResource SeverityToTint}}"
-                    BorderBrush="{Binding Danger.Severity, Converter={StaticResource SeverityToBrush}}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="8,4"
-                    Margin="0,2,0,2"
-                    HorizontalAlignment="Left">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding Danger.Severity, Converter={StaticResource SeverityToGlyph}}"
-                               Foreground="{Binding Danger.Severity, Converter={StaticResource SeverityToBrush}}"
-                               FontSize="{Binding Danger.Severity, Converter={StaticResource SeverityToFontSize}, ConverterParameter=14}"
-                               FontFamily="{x:Static conv:AppSeverityToGlyphConverter.GlyphFontFamily}"
-                               VerticalAlignment="Top" />
-                    <TextBlock Text="{Binding Danger.Explanation}"
-                               FontSize="11"
-                               TextWrapping="Wrap"
-                               MaxWidth="720"
-                               AutomationProperties.HelpText="{Binding DangerAccessibleText}" />
-                </StackPanel>
-            </Border>
+            <ContentControl Content="{Binding Danger}"
+                            IsVisible="{Binding IsDangerNow}"
+                            Margin="0,2,0,2"
+                            HorizontalAlignment="Left" />
 
             <!-- Row 2: Description / help text (URLs are linkified) -->
             <ctrl:LinkifiedTextBlock SourceText="{Binding Description}"
@@ -268,11 +238,10 @@
                                     </MultiBinding>
                                 </ToolTip.Tip>
                             </CheckBox>
-                            <TextBlock Text="{Binding Value, Converter={StaticResource BoolToStatusText}}"
-                                       Foreground="{Binding Value, Converter={StaticResource BoolToStatusBrush}}"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                            <ContentControl Content="{Binding Status}"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            VerticalAlignment="Center" />
                         </StackPanel>
                     </DataTemplate>
 
@@ -504,12 +473,8 @@
             <StackPanel Orientation="Horizontal" Spacing="6"
                         Margin="0,4,0,0"
                         IsVisible="{Binding HasInheritedFromOtherScope}">
-                <Border Background="{Binding InheritedFromScope, Converter={StaticResource ScopeToBrush}}"
-                        CornerRadius="4" Padding="6,2"
-                        VerticalAlignment="Center">
-                    <TextBlock Text="{Binding InheritedFromScope, Converter={StaticResource ScopeToName}}"
-                               FontSize="10" Foreground="White" FontWeight="Bold" />
-                </Border>
+                <ContentControl Content="{Binding InheritedFromScope}"
+                                VerticalAlignment="Center" />
                 <TextBlock Text="{Binding InheritedDisplay}"
                            FontSize="11"
                            Classes="SecondaryText"

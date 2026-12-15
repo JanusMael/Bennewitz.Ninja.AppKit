@@ -1896,6 +1896,186 @@ test.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
   `trimcheck/expected-warnings.txt` and none new.
 
+**`plans/00010` step 5: the templates**, built 2026-12-15 as decisions 2, 6 and 14 give them. Nothing is released.
+- **Measured first**, as the step's row asks, on 2026-12-11, in a scratch library whose `Editors.axaml`, its root an
+  internal `Styles`, puts two stand-in templates in its owner's list, and an app of its own on Avalonia 12.1.3, each
+  case in a process of its own:
+  - **A host's template is found first, and the package's stay last.** With the host's template for a severity declared
+    in a compiled `App.axaml` after the include or before it, beside a second include of the file, or added in code
+    after an include made at run time, a severity took the host's and a status, for which the host had none, the
+    package's; one the host added for a status once the window showed was taken by each status presented after it. With
+    the file included in a window's styles, each took the window's own, added before the include or after it. The
+    package's two stayed last when the host put a template first, moved one of the package's first or cleared the list.
+    Taken out, the include took them along, and included again put them back; included through the bundle and alone,
+    they stayed until the last of the two left.
+  - **A template's root reads the help text of the control that shows it.** Bound to that of the templated parent of
+    the presenter it sits in, the root's was the content control's, the button's or the list item's, and followed a
+    change of it; it was none where that control had none, and in an items control inside a content control that had
+    one. Fluent and Semi gave the same.
+  - **Found while measuring**, each a limit for step 9's README. Content already shown keeps the template that built it
+    when a host adds one of its own, until its value is presented anew, since Avalonia presents nothing again when a
+    list of templates changes. And whoever subscribes to the owner's `DataTemplates.CollectionChanged` after the package
+    does is told of the package's moves before the change that called for them, whose index is then stale; nothing in
+    Avalonia subscribes to one.
+
+  So the step went on, where either of the first two failing would have brought the plan back to the maintainer.
+- **The templates** are four `IDataTemplate` classes in `ScopedEditors.AvaloniaUI/Templates`, built in C#, in the trim
+  analyser's sight. Each matches every value of its type and no other, builds new content for each and recycles none,
+  and names its content's root for what it shows, in words and with no symbol:
+
+  | Template | Shows | Its parts' classes | A screen reader reads |
+  |---|---|---|---|
+  | `AppSeverityTemplate` | A severity's glyph, at its severity's scale times the font size it inherits | `SeverityGlyph` and its severity's | The severity's word, with the help text of the control that shows it |
+  | `DangerAssessmentTemplate` | A banner: the glyph and the explanation, an outline and a tint behind them | The glyph's as above; the outline's and the tint's `DangerBanner` and the severity's | The explanation, with the danger's text as its help text |
+  | `BooleanStatusTemplate` | A tri-state value's word | `BooleanStatus` and its value's | The word |
+  | `EditorScopeTemplate` | A scope's badge and its label | The badge's `ScopeBadge` and `Scope-` with the scope's id; the label's `ScopeBadgeLabel` | The label |
+
+  A glyph is in neither automation view. A severity's content has no word to read, so its root is in the content view as
+  text, read by its name; the other roots are in neither view. `AppSeverityTemplate.Names` gives a severity's word for a
+  control that takes no name from what it shows, such as a menu item.
+- **The value.** `ScopedEditors.ViewModels` gains `BooleanStatus`, `Unset`, `Enabled` and `Disabled`, which
+  `BooleanPropertyEditorViewModel.Status` gives and raises with `Value`. `WrapperStrings.NameSeverityFor` and
+  `NameDangerFor`, which the templates call, are public, as the four that `BytesToHumanReadableConverter` calls are,
+  since the two packages can resolve at different versions.
+- **Where they are put.** Avalonia tells `EditorsStyles`, the root of `Themes/Editors.axaml`, of each application or
+  control whose styles it joins or leaves, however deep in them it sits. The first include to join an owner puts the
+  four at the end of its `DataTemplates`, where the internal `TemplatePlacement` keeps them through every change of the
+  list, answering none it makes itself; the last to leave takes them away. A weak table holds each owner's placement,
+  so the package keeps no owner alive.
+- **The row.** `PropertyEditorWrapper.axaml` shows its severity, its danger's banner, the word beside a tri-state value
+  and its two scopes each through a `ContentControl`, each part in the size, the weight and the corners it had. The
+  severity's control carries `DangerAccessibleText` as its help text, which the template's root reads, and as its
+  tooltip, where the glyph's text block carried both and was read as its symbol. It looks as it did: 37 states of a row
+  drawn from `main` and from the branch, under Semi and Fluent in Light and Dark, gave 148 pairs of pictures, each of
+  one size (measured 2026-12-15). 68 are the same pixel for pixel, and the others differ in three places alone: a
+  banner's tint, by 2 of 255 at most, and its outline, by 12 in at most 38 pixels, most at its corners; a banner with no
+  explanation, narrower by the 6 that stood before its empty text; and the badge of a scope no host colours, below.
+- **The palette** gains four styles, one for `.DangerBanner` with each severity's class, which set a border's line. The
+  outline shows that line and the tint is filled with the line's own brush, at `DangerAssessmentTemplate.TintAlpha`,
+  0.10, so a key a host declares, or its style for the line, recolours both. Over the tint on each theme's window, the
+  outline and the glyph read at 4.99:1 or better and the explanation at 13.71:1 or better; the first to fall short as
+  the tint rises is Neutral's outline in Light, above 0.44 (computed 2026-12-15). `EditorClasses` names 25 classes, with
+  `DangerBanner`, and `SeverityGlyph` and `BooleanStatus`, which colour nothing and by which a host reaches each such
+  part.
+- **What goes.** `ScopeToBrushConverter`, `AppSeverityToBrushConverter`, `AppSeverityToTintBrushConverter`,
+  `BoolToStatusBrushConverter` and `BrushHelper`, whose lookups read the application. No Templates sync had come, so
+  there was no suppression to remove, and the next has none to add to this package: with the pin alone raised to
+  CodeQuality `2026.4.1203` in scratch copies, the package as it was failed its build with seven findings, four
+  `BNCQ3003` and three `BNCQ3006`, and as it is gives none, nor under `2026.4.1212`, the newest (measured 2026-12-15;
+  item 2 of Next has what the tests give). The converters that read nothing of the application stay for hosts, though
+  the package's own markup uses none of them now: `AppSeverityToGlyphConverter`, `AppSeverityToFontSizeConverter`,
+  `BoolToStatusTextConverter` and `ScopeToDisplayNameConverter`.
+- **The guards that gave way** (decision 14), each replacement seen red with the defect its predecessor caught before
+  the predecessor went:
+
+  | What went | What it caught | What catches it now |
+  |---|---|---|
+  | `ThemedBrushTrackingTests` | A colour that keeps the theme it was looked up in | `StateTemplateColourTests`, `EditorColorsTests` and `PropertyEditorWrapperColourTests`, each through changes of theme while shown, and `EnvVarNameToBrushConverterTests` |
+  | `SeverityGlyphFontSizeMarkupTests` | A severity's glyph at one size for every severity | `StateTemplateTests` for the glyph and the banner's, and `PropertyEditorWrapperDangerTests` off a rendered row |
+  | `ThemeResourceIntegrityTests`' floor of keys read from C# | A scan of C# that reads nothing | Its floor of `EditorColors`' constants, which the same pattern reads from the same files |
+  | `DangerSurfaceMarkupTests`' test of the glyph's annotation | The danger's text bound as a name, which nothing reads | `PropertyEditorWrapperDangerTests`, which reads a rendered row's severity in both views |
+
+  `DangerSurfaceMarkupTests`' test of the banner now holds that one `ContentControl` presents the danger and shows by
+  `IsDangerNow`, where it looked for the word anywhere in the file, and passed a banner shown for every danger. Four of
+  the breaks its test of the annotation passed over turn the new reading red: no help text, no tooltip, the template's
+  root left out of the content view, and the glyph left in both.
+- **Choices within the plan**, where it names no form; one departure from it, how a banner with no explanation is read,
+  is under Drift from `plans/00010`:
+  - a value its enum does not declare is matched too: a severity is drawn as Neutral is and named by its number, and a
+    status is shown as unset, where AppServices' `ThemeModeTemplate` matches its declared modes alone.
+    `EditorClasses.ClassOf` gives such a severity Neutral's class, where it threw;
+  - the outline and the tint are layers behind the banner's content, since an opacity on what holds the explanation
+    would fade it with the tint;
+  - the prefix of a scope's class, `Scope-`, has no constant: a host writes the whole class in a selector;
+  - the two classes that colour nothing are listed beside the palette's rows, so every constant of `EditorClasses`
+    either has a style or is named there as one that has none.
+- **What breaks**, so the commit is marked `!`; step 9's upgrading note names each (decision 16):
+  - the four converters are gone, `AppSeverityToBrushConverter.KeyFor` among them, and `TintAlpha` is
+    `DangerAssessmentTemplate`'s. ClaudeForge uses them, and is told after the release (decision 17);
+  - the key `scope-brush-{id}` is read no more. A host colours a scope's badge by a style for its class,
+    `Border.Scope-user`, added after the include; a badge with none is #767676, where it was #9E9E9E, on which its white
+    label read at 2.68:1;
+  - the templates come with `Themes/Editors.axaml`, so an application that includes `EditorColors.axaml` without it, as
+    the README still says, shows each state as its value's own text;
+  - wherever the file is included, a control given one of the four values to present shows the package's template for
+    it, where it showed the value's own text; and a template a host declares for one draws it in a row as well, where
+    the row drew it itself;
+  - a severity in a row is read by its word, where it was read by its symbol.
+- **Comments and docs.** The root `AGENTS.md`'s table of packages names the templates and the status. `src/AGENTS.md`'s
+  rows for the palette's keys, the danger surface, a glyph's size and names say what holds each now, and three rows are
+  new: a state shown as a value, where the templates are put, and the banner. `tests/AGENTS.md` names what the new
+  tests share, and its rule for a hit test is corrected (below). `docs/scopededitors.md` still tells a host on another
+  theme to include `EditorColors.axaml` and says nothing of templates; step 9 rewrites it, with the limits above and
+  the upgrading note. The ScopedEditors column of "Common controls" is step 8's.
+- **The order a hit test needs.** On 2026-12-14, in two texts the maintainer approved, the XamlQuality session was sent
+  step 4's five findings on Avalonia, which it took in JanusMael/Bennewitz.Ninja.Inspections#198, and the answer to its
+  question on the fourth, taken in JanusMael/Bennewitz.Ninja.Inspections#199; both merged that day. The message had
+  given the order the wrong way round, as `tests/AGENTS.md` did: a test runs its jobs and then forces the render tick.
+  On the headless platform at one frame a second, where its own timer cannot come due within a run, `RunJobs()` and then
+  the tick found what a window shows 5 times of 5, and the tick and then `RunJobs()` none of 5 (measured 2026-12-14).
+  `TipCellTests` runs its jobs on both sides of the tick, so it was right, and is unchanged.
+- **The tests**, 55 more, less the 4 that went:
+  - `Templates/StateTemplateTests`, 18: under Semi and Fluent, with nothing declared, each value shows the same as a
+    content control's content, a button's and a list box's item, read whole with its classes and its root's name; a
+    control taken through every value shows each in new content; each template builds anew and recycles none, and
+    matches every value of its type and nothing else; a button and a list item are named by what they show, in the
+    package's words and in a host's, with no symbol; each value is read once in each view, by its word or its text, and
+    no glyph is; `Names` gives each severity's word, and a menu item bound through it is named by it; the glyph's size
+    and font, the banner's, its explanation's size and wrap, and a scope label's and a status word's size and weight;
+    and, under a resolver that marks every key, every word shown or read is the host's;
+  - `Templates/StateTemplateColourTests`, 14: each part takes its key and follows each change of theme while shown, in
+    a disabled control too, whose plain text Semi fades; a host's style for a part's class colours every such part and
+    no other, and one for a scope's id that scope's badge alone; the banner's layers, its explanation's colour, and the
+    contrast of its outline, its glyph and its explanation over its tint;
+  - `Templates/AppSeverityTemplateHelpTextTests`, 6: a severity in a content control, a `TipCell`, a button and a list
+    box's item is read by its word and that control's help text, through each change of it; by its word alone where the
+    control has a tooltip and no help text, and in an items control inside a control that has one; and in a popup, whose
+    content is the same each time it opens, it reads the help text of the moment, and follows nothing while not shown;
+  - `Templates/TemplatePlacementTests`, 11: the four in the application once, through the bundle, alone and both; taken
+    out and put back with the include; in a window's styles, that window's alone, and the window let go once it has
+    closed; a host's template declared before the include or after it, added once values are shown, or on a window; and
+    the list through ten changes by a host;
+  - `Controls/PropertyEditorWrapperDangerTests`, 4, and `PropertyEditorWrapperScopeTests`, 1: what a rendered row's
+    danger is read as in each view through six assessments, its tooltip, and its two glyphs' sizes, whatever font size
+    the row inherits; and each of its two badges naming its own scope, which a row loaded from a value cannot tell
+    apart;
+  - `BooleanPropertyEditorViewModelTests`, 1 more: `Status` for each value, raised once with each change.
+
+  `PropertyEditorWrapperColourTests` reads the row's states through the templates, and the status word's size and
+  weight; `WrapperStringsTests` holds six public methods, where it held four. The palette's tests compare what a brush
+  draws, its opacity taken into its colour, since Semi fades a disabled control's text by that alone.
+- **Seen red.** Each of 67 planted breaks turned the tests aimed at it red, and left green those named to pass, one at a
+  time, in copies of the branch's tree, each green before its first and after its last:
+  - where a guard gave way, 21: a glyph's colour looked up once as it is built, a banner's line read by
+    `StaticResource`, and the converter handing out a brush of the moment; a severity's glyph at a literal size or
+    unscaled, the banner's at one size, and the row's base left out; the pattern or the folder the C# scan reads, or the
+    place of the constants, wrong, and a mistyped key or one kept for hosts asked for in C#; the danger's text bound as
+    a name, as no help text, as no tooltip, or as neither, and a severity's root out of the content view or its glyph
+    in both; and a severity shown always, no banner, or one shown for every danger;
+  - a severity's template, 10: its help text not taken, followed while not shown, read once, or taken from the nearest
+    content control; the glyph in the font it inherits; the root with no name, or named with the glyph; declared values
+    matched alone; `Names` past the resolver; and one content handed out again;
+  - the banner, 9: its tint at half the colour, or filled with another brush; a severity's class on what holds the
+    explanation, and no help text on it; an unexplained danger read by nothing; the whole banner faded, or with no
+    outline; and the explanation with no wrap, or no limit to its width;
+  - the status and the scope, 9: a boolean matched too, a word past the resolver, content recycled, and a size of its
+    own or none from the row; and a badge with no class of its id, showing its id, or its label at the size or the
+    weight it inherits;
+  - where the templates are put, 10: the placement answering its own changes, or none; the four put first, taken away by
+    the first include to leave, or by none; the placement answering on once the last has left, one made for each
+    include, or all in a table that holds their owners; and the styles told of no owner, or leaving none;
+  - the palette, 3, the view models, 3, and the row, 2: a banner's line from another severity's key, or with no style,
+    and a key's brush faded; `Status` not raised, and either public method internal; and the word beside the value shown
+    from the value itself, and the lower badge naming the scope in effect.
+
+  A first run planted 60 of them while the four predecessors still stood. Every break was caught, but one test aimed at
+  a severity's root with no name passed over it: a button whose content has no name is named by its value's own text,
+  and `Critical` reads there as its word does. That test now runs in a host's words too. Six, for the looks the markup
+  had set, were added for the second run, and the table that holds its owners, with the test that catches it, after it.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1440
+  tests, 1424 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -1959,16 +2139,16 @@ test.
    Whether the runtime accepts a call whose signature names a type the caller cannot see is the runtime's, which these
    sources do not hold: step 3 measured that it does, before its code, and step 6 measures its own root first, as the
    plan says. Its steps run in order, each in a change of its own with a judge: step 1 ended with this record, steps 2,
-   the words, 3, `Themes/Editors.axaml` with the bundle including it, and 4, the palette, are recorded above, and step
-   5, the templates, is next. His choices of 2026-12-04:
+   the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
+   recorded above, and step 6, the controls, is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
-     reaches every element holding it, as `BrushHelper`'s shared brushes do today.
-   - A Templates sync that brings CodeQuality `2026.4.1203` need not wait for the plan. It suppresses the seven
-     findings in `ScopedEditors.AvaloniaUI` where each is, with its reason, and states each test assembly's
-     isolation; the plan removes each suppression with what it suppresses. Templates' `v2026.4.1204`, released on
-     2026-12-04, pins it (read on 2026-12-09).
+     reaches every element holding it, as `BrushHelper`'s shared brushes did until step 5.
+   - A Templates sync that brings CodeQuality `2026.4.1203` need not wait for the plan: it was to suppress the seven
+     findings in `ScopedEditors.AvaloniaUI` where each was, with its reason, and the plan to remove each suppression
+     with what it suppressed. None came before step 5 took out what all seven reported, so a sync has none of them to
+     suppress (item 2).
 
    On 2026-12-04 the XamlQuality session was sent two findings of the plan's measurement of Semi 12.1.0, in a text
    the maintainer approved: a style replaces a value a control template sets only when its selector has an
@@ -1992,65 +2172,32 @@ test.
      `plans/00010` gives ScopedEditors' own;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
-2. **CodeQuality `2026.4.1202` is on nuget.org**, carrying Inspections' `plans/00015`, which supersedes its
-   `plans/00012`. Its session told this one on 2026-12-01, and again on 2026-12-02. Its three warnings are
-   on by default, and each runs only where the compilation references its Avalonia stack:
-   - `BNCQ3004`: a headless test assembly states its isolation;
-   - `BNCQ3005`: whether an application exists does not decide whether work runs on the UI thread;
-   - `BNCQ3006`: a converter reads neither the application's `ActualThemeVariant` nor its
-     `RequestedThemeVariant`, itself or through a call it hands the application to. Inspections measured
-     those two as the only members of `Application` that throw off the UI thread; its resources and styles
-     read there without one.
+2. **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
+   released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). Each rule
+   that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
+   the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
+   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package (measured 2026-12-15):
+   - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation. The XamlQuality
+     session gives the fix as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary
+     tests share the assembly, as they do in both;
+   - eight `BNCQ1013`, which keeps a console app's run off the process's console and static state, in
+     `tests/EntryPointProbe`. Its writes to the console are on purpose, so each is suppressed with that reason, as
+     `plans/00011` expects (its Scope).
 
-   Inspections measured it over this repository at `7a6b091`:
-   - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation;
-   - three `BNCQ3006`, all in ScopedEditors: `ScopeToBrushConverter` itself, and
-     `AppSeverityToBrushConverter` and `AppSeverityToTintBrushConverter` through `BrushHelper.ResolveThemed`
-     and `BrushHelper.ColorFor`.
-
-   With warnings as errors, each finding fails the build until it is fixed or suppressed. Its session gives
-   the fix for `BNCQ3004` as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where
-   ordinary tests share the assembly, as they do in both. `plans/00006` leaves ScopedEditors' converters to
-   a plan of their own, designed against `BNCQ3006` as released. CodeQuality reaches this repository through
-   a Templates sync, on the maintainer's word; Templates' `v2026.4.1204` brings it, pinning `2026.4.1203` (read on
-   2026-12-09).
-
-   On 2026-12-02 the XamlQuality session told this one that Inspections' `plans/00013` is approved, adding two
-   rules to CodeQuality's next release, each on by default:
-   - `BNCQ1011`: a key given to a parameter marked `[ResourceKey]` is a named constant of its key class, a
-     literal reported even when it equals one; it runs where the compilation can name the attribute;
+   The seven reported in `ScopedEditors.AvaloniaUI` while `plans/00010` was designed, four `BNCQ3003` and three
+   `BNCQ3006`, went with `BrushHelper` and the converters that called it or the application (step 5, above). From the
+   sync on, the plan's later steps build under the rules it was designed against, and under two that came after it:
+   - `BNCQ1011`: a key given to a parameter marked `[ResourceKey]` is a named constant of its key class, a literal
+     reported even when it equals one. It follows a key through a tuple, and none out of an array or a table, and
+     reports a marked parameter of a method nothing in the compilation calls;
    - `BNCQ3003`: an Avalonia resource lookup, `TryGetResource`, `FindResource`, `TryFindResource`,
-     `GetResourceObservable` or a new `DynamicResourceExtension` or `StaticResourceExtension`, takes its key
-     from a marked parameter; it runs where the compilation references `Avalonia.Base` and no test framework.
-
-   Its reading of `origin/main`, outside the tests: nothing in `AppServices.AvaloniaUI`, and four `BNCQ3003` in
-   `ScopedEditors.AvaloniaUI`, `BrushHelper`'s three `TryGetResource` and `ScopeToBrushConverter`'s one, which
-   ScopedEditors' plan meets beside `BNCQ3006`. `AppServices.Tests` names `DialogColors.Brush` only in a
-   `nameof`, so `BNCQ1011` finds nothing there either.
-
-   On 2026-12-03 the XamlQuality session told this one that both rules shipped in CodeQuality `2026.4.1203`, on
-   nuget.org (read that day), each on by default, with four changes from its message of 2026-12-02:
-   - `BNCQ1011` follows a key through a tuple, as AssemblyQuality's `BNAQ1011` does in IL, which is what leaves
-     `AppServices.AvaloniaUI` clean: `DialogChrome.cs` 77 passes a colour deconstructed from a tuple of
-     `DialogColors`' constants;
-   - it follows no key out of an array or a table, so each call passes one named constant;
-   - a marked parameter of a method nothing in the compilation calls is reported;
-   - each finding names every value the key can take, and where each is written.
-
-   Its reading at `4c1a4b3`: nothing in `AppServices.AvaloniaUI`; in `ScopedEditors.AvaloniaUI` the four `BNCQ3003`,
-   `BrushHelper.cs` 26, 73 and 186 and `ScopeToBrushConverter.cs` 36. In a scratch copy with `BrushHelper`'s
-   `Resolve`, `ResolveThemed` and `ResolveThemedTint` marked, two `BNCQ3003` remain, `ColorFor`'s lookup and
-   `ScopeToBrushConverter`'s, and `BNCQ1011` reports eight: six literals passed in `BoolToStatusBrushConverter`
-   and `LinkifiedTextBlock`, and `KeyFor`'s computed key twice. ScopedEditors' plan is designed against it, beside
-   `BNCQ3006` (item 1). Both releases reach this repository through a Templates sync, on the maintainer's word;
-   Templates' `v2026.4.1204`, released on 2026-12-04, pins `2026.4.1203` (read on 2026-12-09). Neither message asks
-   anything, so neither needs an answer.
-
-   CodeQuality `2026.4.1208` is on nuget.org (read on 2026-12-09), carrying `BNCQ1013`, Inspections' `plans/00017`:
-   the rule Templates' `plans/00015` asked for in its decision 7, which keeps a console app's run off the process's
-   console and static state. No release of Templates pins it yet (read on 2026-12-09). Once this repository's pin
-   reaches it, `plans/00011` expects it to report `tests/EntryPointProbe`'s writes to the console, which are on
-   purpose, each then suppressed with that reason (its Scope).
+     `GetResourceObservable` or a new `DynamicResourceExtension` or `StaticResourceExtension`, takes its key from a
+     marked parameter; it runs where the compilation references `Avalonia.Base` and no test framework;
+   - `BNCQ3005`: whether an application exists does not decide whether work runs on the UI thread;
+   - `BNCQ3006`: a converter reads neither the application's `ActualThemeVariant` nor its `RequestedThemeVariant`,
+     itself or through a call it hands the application to;
+   - `BNCQ1014`: a view-model names no colour;
+   - `BNCQ1015`: each key of a strongly-typed resource class is read, through its property and never by its name.
 3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
@@ -2533,6 +2680,16 @@ test.
   the rule's documentation prescribes. The rule reads no call through `WriteLogLine`, so the entry point's
   two templates were never its to hold, as two rows of `src/AGENTS.md` had it: `AppMainTests` holds them, as
   `LogLineFormTests` holds the templates behind the guarded `Write`, this plan's own answer for those.
+
+## Drift from `plans/00010`
+
+- **A banner with no explanation is read by its severity's word.** Decision 6 keeps the roots of three of the four
+  templates in neither automation view, "the words each shows being text blocks the views read". An assessment whose
+  `Explanation` is null shows its glyph and no word, so a screen reader would find nothing in its banner. Step 5's
+  `DangerAssessmentTemplate` puts that one root in the content view as text, read by the severity's word, as
+  `AppSeverityTemplate`'s root is. Held by
+  `StateTemplateTests.Each_value_is_read_once_by_its_word_or_its_text_and_no_glyph_is_in_a_view`, red with the root left
+  in neither view.
 
 ## What the merge changed for consumers
 

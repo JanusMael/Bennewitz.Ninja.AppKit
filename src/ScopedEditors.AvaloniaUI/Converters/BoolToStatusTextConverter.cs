@@ -10,9 +10,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 /// word through <see cref="WrapperStrings.LabelStatusUnset"/>, <see cref="WrapperStrings.LabelStatusEnabled"/>
 /// and <see cref="WrapperStrings.LabelStatusDisabled"/>, read at each conversion.
 ///
-/// Pair with <see cref="BoolToStatusBrushConverter"/> to give the checkbox row a
-/// coloured status word so users can tell at a glance whether a setting is on,
-/// off, or inheriting from a lower scope.
+/// For a host that shows the word of a value of its own. The package's row shows its value's
+/// <see cref="ViewModels.BooleanStatus"/>, which <see cref="Templates.BooleanStatusTemplate"/>
+/// draws as the word in the value's colour, so users can tell at a glance whether a setting is
+/// on, off, or inheriting from a lower scope.
 /// </summary>
 public sealed class BoolToStatusTextConverter : IValueConverter
 {

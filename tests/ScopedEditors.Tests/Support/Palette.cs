@@ -147,7 +147,13 @@ internal static class Palette
         public string Name => "." + string.Join('.', Classes);
     }
 
-    /// <summary>Every class of <see cref="EditorClasses"/> with the key the palette's style for it reads.</summary>
+    /// <summary>
+    /// The classes of <see cref="EditorClasses"/> that name a part and colour nothing themselves: the part takes the
+    /// colour of its value's class, beside it, and a host styles the part by this one.
+    /// </summary>
+    internal static readonly string[] NamesOfParts = [EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus];
+
+    /// <summary>Every other class of <see cref="EditorClasses"/> with the key the palette's style for it reads.</summary>
     internal static readonly Painted[] ByClass =
     [
         new([EditorClasses.RowDivider], EditorColors.RowDividerBrush, Carrier.Line),
@@ -167,6 +173,10 @@ internal static class Palette
         new([EditorClasses.SeverityCaution], EditorColors.AppSeverityCautionBrush, Carrier.Text),
         new([EditorClasses.SeverityInfo], EditorColors.AppSeverityInfoBrush, Carrier.Text),
         new([EditorClasses.SeverityNeutral], EditorColors.AppSeverityNeutralBrush, Carrier.Text),
+        new([EditorClasses.DangerBanner, EditorClasses.SeverityCritical], EditorColors.AppSeverityCriticalBrush, Carrier.Line),
+        new([EditorClasses.DangerBanner, EditorClasses.SeverityCaution], EditorColors.AppSeverityCautionBrush, Carrier.Line),
+        new([EditorClasses.DangerBanner, EditorClasses.SeverityInfo], EditorColors.AppSeverityInfoBrush, Carrier.Line),
+        new([EditorClasses.DangerBanner, EditorClasses.SeverityNeutral], EditorColors.AppSeverityNeutralBrush, Carrier.Line),
         new([EditorClasses.StatusEnabled], EditorColors.BoolEnabled, Carrier.Text),
         new([EditorClasses.StatusDisabled], EditorColors.BoolDisabled, Carrier.Text),
         new([EditorClasses.StatusUnset], EditorColors.BoolUnset, Carrier.Text),
@@ -233,16 +243,23 @@ internal static class Palette
         return ColourOf(value, $"{key} for {variant}");
     }
 
-    /// <summary>The colour of a solid brush, failing for anything else.</summary>
+    /// <summary>
+    /// The colour <paramref name="paint"/> draws, or null where it is no solid brush. The brush's own opacity is taken into
+    /// the colour's, since a theme fades a disabled control's text by that alone.
+    /// </summary>
+    internal static Color? Drawn(object? paint) => paint is ISolidColorBrush solid
+        ? Color.FromArgb((byte)Math.Round(solid.Color.A * solid.Opacity), solid.Color.R, solid.Color.G, solid.Color.B)
+        : null;
+
+    /// <summary>What <paramref name="paint"/> draws, as a failure names it.</summary>
+    internal static string Describe(object? paint) => Drawn(paint)?.ToString() ?? paint?.ToString() ?? "nothing";
+
+    /// <summary><see cref="Drawn"/>, failing where it has none.</summary>
     internal static Color ColourOf(object? value, string what)
     {
-        if (value is ISolidColorBrush solid)
-        {
-            return solid.Color;
-        }
-
-        Assert.Fail($"{what} is {value?.ToString() ?? "nothing"}, not a solid colour.");
-        return default;
+        Color? drawn = Drawn(value);
+        Assert.True(drawn is not null, $"{what} is {Describe(value)}, not a solid colour.");
+        return drawn.Value;
     }
 
     /// <summary>A control that carries <paramref name="painted"/>'s classes and nothing else.</summary>

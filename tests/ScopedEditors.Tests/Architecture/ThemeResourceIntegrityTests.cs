@@ -24,17 +24,18 @@ namespace ScopedEditors.Tests.Architecture;
 /// the hosts with each other, so it stays with the apps.
 /// </para>
 /// <para>
-/// ⭐ <b>C# is read as well as markup</b>, because a key can be resolved from code:
-/// <c>BoolToStatusBrushConverter</c> resolves its three until <c>plans/00010</c>'s step 5 removes it.
-/// A mistyped key there falls back to its hard-coded hex without a sound, so both directions look at
-/// code: the typo is a key resolved but never declared, and the key it was meant to be is declared but
-/// never used.
+/// ⭐ <b>C# is read as well as markup</b>, because a key can be resolved from code. None is: since
+/// <c>plans/00010</c>'s step 5 the palette's own markup alone looks a colour up. A lookup that came back
+/// with a mistyped key would miss without a sound, so both directions go on reading code: the typo is a
+/// key resolved but never declared, and the key it was meant to be is declared but never used.
 /// </para>
 /// <para>
-/// ⚠ <b><c>EditorColors</c>' constants are not read</b>, <c>Themes/EditorColors.cs</c>: each names its
-/// key, so read they would count every key as resolved from code, and the reverse check would pass
-/// whatever the package used. The scan asserts it passed over the file, so a constants file moved
-/// elsewhere fails here rather than vouching for every key.
+/// ⚠ <b><c>EditorColors</c>' constants are no use of a key</b>, <c>Themes/EditorColors.cs</c>: each names
+/// its own, so counted they would make every key one that code resolves, and the reverse check would
+/// pass whatever the package used. They are what shows that the scan reads C# at all. It finds no key
+/// anywhere else there, which by itself reads the same as a pattern that has stopped matching, so the
+/// scan asserts that the same pattern finds the constants' keys; and a constants file moved elsewhere
+/// fails there too, rather than vouching for every key.
 /// </para>
 /// </remarks>
 public sealed class ThemeResourceIntegrityTests
@@ -65,7 +66,7 @@ public sealed class ThemeResourceIntegrityTests
         @"""(LE\.[A-Za-z0-9_]+)""",
         RegexOptions.Compiled);
 
-    /// <summary>The file that declares <c>EditorColors</c>' constants, which the C# scan passes over.</summary>
+    /// <summary>The file that declares <c>EditorColors</c>' constants, whose keys are read and count as no use.</summary>
     private const string Constants = PackageSources.Project + "/Themes/EditorColors.cs";
 
     /// <summary>A key this package declares for hosts, and never resolves itself.</summary>
@@ -98,8 +99,8 @@ public sealed class ThemeResourceIntegrityTests
             + "plans/00003 Phase 0; no app there resolves it as of 2026-09-23."),
         new("LE.DangerText",
             "Warning and problem text, with the same known consumer and the same state as "
-            + "LE.DangerBorder. The wrapper's own banner deliberately takes the severity tokens instead: "
-            + "see PropertyEditorWrapper.axaml."),
+            + "LE.DangerBorder. The package's own banner, DangerAssessmentTemplate's, deliberately takes "
+            + "its severity's key instead: see PropertyEditorWrapper.axaml."),
         new("LE.EnvVarNameToBrush",
             "The palette's one converter, an EnvVarNameToBrushConverter whose brush is LE.EnvVarBrush, "
             + "which a host binds as {StaticResource LE.EnvVarNameToBrush} to colour an environment "
@@ -141,10 +142,11 @@ public sealed class ThemeResourceIntegrityTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// ⚠ <b>Quieter than the markup case, not louder.</b> <c>BrushHelper</c> falls back to its
-    /// hard-coded hex, so the control still gets a colour, just never the declared default or a host's
-    /// override of the key that was meant. A key that exists only in code is also missing from
-    /// <c>EditorColors.axaml</c>, the token list a host reads to learn what it can override.
+    /// ⚠ <b>Quieter than the markup case, not louder.</b> A lookup in code that finds nothing takes
+    /// whatever it was written to fall back to, so the control still gets a colour, just never the
+    /// declared default or a host's override of the key that was meant. A key that exists only in code is
+    /// also missing from <c>EditorColors.axaml</c>, the token list a host reads to learn what it can
+    /// override.
     /// </para>
     /// <para>
     /// Not in the original, which checked markup alone. There a typo in code surfaced only when it
@@ -170,7 +172,7 @@ public sealed class ThemeResourceIntegrityTests
             undeclared.Length == 0,
             $"{undeclared.Length} LE.* key(s) are resolved from C# but never declared:\n"
             + string.Join('\n', lines)
-            + "\n\nBrushHelper falls back to its hard-coded hex without a sound. If the literal is "
+            + "\n\nA lookup in code that finds nothing falls back without a sound. If the literal is "
             + "a typo, the declared default and any host override of the intended key are ignored; if it "
             + "is a new key, EditorColors.axaml, the list hosts read, does not mention it. Declare it in "
             + "src/ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml, or correct the literal.");
@@ -263,31 +265,34 @@ public sealed class ThemeResourceIntegrityTests
             }
         }
 
-        bool passedTheConstants = false;
+        HashSet<string> constants = new(StringComparer.Ordinal);
         foreach (PackageSources.SourceText file in PackageSources.CSharp())
         {
-            // EditorColors' constants name every key and resolve none; see the remarks above.
-            if (file.Path == Constants)
-            {
-                passedTheConstants = true;
-                continue;
-            }
-
             foreach (Match m in CodeReferencePattern.Matches(file.Text))
             {
-                AddReference(fromCode, m.Groups[1].Value, file.Path);
+                // EditorColors' constants name every key and resolve none; see the remarks above.
+                if (file.Path == Constants)
+                {
+                    constants.Add(m.Groups[1].Value);
+                }
+                else
+                {
+                    AddReference(fromCode, m.Groups[1].Value, file.Path);
+                }
             }
         }
 
-        Assert.True(
-            passedTheConstants,
-            $"{Constants} is not among the C# under {PackageSources.Project}, so the scan passes over nothing "
-            + "and would read wherever the constants went as code that resolves every key. Point Constants at "
-            + "the file that declares EditorColors.");
-
         // A scan that finds nothing proves nothing. Today the package declares 19 keys, its markup
-        // asks for 16 and its code for 3. The declaration and code floors sit below those counts so
-        // ordinary churn does not trip them, while a broken pattern or a collapsed scan root does.
+        // asks for 16, its constants name all 19 and the rest of its C# names none. Each floor sits
+        // below its count so ordinary churn does not trip it, while a broken pattern or a collapsed
+        // scan root does. There is none for the keys code resolves, whose right number is zero: the
+        // constants, read by the same pattern from the same files, show that the scan sees C#.
+        Assert.True(
+            constants.Count >= 6,
+            $"Expected at least 6 LE.* keys among EditorColors' constants in {Constants}, found "
+            + $"{constants.Count}. Either the C# scan or its pattern is broken, so a key resolved from code "
+            + "would go unseen, or the constants have moved, and would be read as code that resolves every "
+            + "key: then point Constants at the file that declares them.");
         Assert.True(
             declared.Count >= 6,
             $"Expected at least 6 LE.* declarations under {PackageSources.Project}, found "
@@ -296,11 +301,6 @@ public sealed class ThemeResourceIntegrityTests
             fromMarkup.Count >= 2,
             $"Expected at least 2 distinct LE.* references in the markup under {PackageSources.Project}, "
             + $"found {fromMarkup.Count}. The scan or the reference pattern is broken.");
-        Assert.True(
-            fromCode.Count >= 1,
-            "Expected at least one LE.* brush to be resolved from C# (BoolToStatusBrushConverter does). "
-            + "Finding none means the C# scan or its pattern is broken, which would make every code-only "
-            + "token look dead.");
 
         return new TokenScan(declared, fromMarkup, fromCode);
     }

@@ -569,12 +569,12 @@ public sealed class WrapperStringsTests : IDisposable
     }
 
     /// <summary>
-    /// The four methods the Avalonia package calls are public. The two packages can resolve at different versions, so
+    /// The six methods the Avalonia package calls are public. The two packages can resolve at different versions, so
     /// an internal one renamed in one would fail the other at run time (<c>src/AGENTS.md</c>), and the friend grants
     /// let the build compile a call to an internal one, which this test alone sees.
     /// </summary>
     [Fact]
-    public void The_four_methods_the_Avalonia_package_calls_are_public()
+    public void The_six_methods_the_Avalonia_package_calls_are_public()
     {
         string[] called =
         [
@@ -582,6 +582,8 @@ public sealed class WrapperStringsTests : IDisposable
             nameof(WrapperStrings.LabelKilobytesFor),
             nameof(WrapperStrings.LabelMegabytesFor),
             nameof(WrapperStrings.LabelGigabytesFor),
+            nameof(WrapperStrings.NameSeverityFor),
+            nameof(WrapperStrings.NameDangerFor),
         ];
 
         Assert.Equal(called, called.Where(name => typeof(WrapperStrings).GetMethod(name, BindingFlags.Public | BindingFlags.Static) is not null));
@@ -634,7 +636,7 @@ public sealed class WrapperStringsTests : IDisposable
     private static string Danger(AppSeverity severity)
     {
         StringPropertyEditorViewModel editor = new(new FakeEditorSchema("settings.shell"), FakeEditorScope.User);
-        editor.AttachDangerClassifier(new FixedClassifier(new DangerAssessment(severity, IsDangerNow: true, Explanation)));
+        editor.AttachDangerClassifier(new FakeDangerClassifier(new DangerAssessment(severity, IsDangerNow: true, Explanation)));
         return editor.DangerAccessibleText;
     }
 
@@ -697,13 +699,5 @@ public sealed class WrapperStringsTests : IDisposable
     private void Record(string key, string reason, Exception? exception)
     {
         _reports.Enqueue((key, reason, exception));
-    }
-
-    /// <summary>A classifier that finds the one assessment it was given, wherever it is asked.</summary>
-    private sealed class FixedClassifier(DangerAssessment assessment) : IDangerClassifier
-    {
-        public IReadOnlyCollection<string> ClassifiedPaths => ["settings.shell"];
-
-        public DangerAssessment Classify(string path, IEditorScope? scope, object? currentValue) => assessment;
     }
 }

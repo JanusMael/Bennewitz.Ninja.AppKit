@@ -10,12 +10,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 /// </summary>
 /// <remarks>
 /// <para>
-/// ⭐ <b>The third member of the pair that was a pair.</b>
-/// <see cref="AppSeverityToGlyphConverter"/> makes severity a shape and
-/// <see cref="AppSeverityToBrushConverter"/> makes it a colour, on the same argument each time:
-/// severity is a type, and what it looks like is a function of it. Size was the one dimension
-/// still hardcoded, at NINE render sites, which is why Critical and Caution were necessarily
-/// drawn at the same point size.
+/// ⭐ <b>The third of a severity's three looks.</b> <see cref="AppSeverityToGlyphConverter"/> makes
+/// severity a shape, and its class of <see cref="Themes.EditorClasses"/> makes it a colour, on the
+/// same argument each time: severity is a type, and what it looks like is a function of it. Size
+/// was the one dimension still hardcoded, at NINE render sites, which is why Critical and Caution
+/// were necessarily drawn at the same point size.
 /// </para>
 /// <para>
 /// ⛔ <b>Equal point sizes do NOT mean equal drawn sizes, and that is the whole defect.</b>
@@ -51,8 +50,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 /// <para>
 /// ⛔ <b>A malformed parameter falls back rather than throwing.</b> A converter that throws inside
 /// a template takes the whole page down, which is a far worse outcome than one glyph at the
-/// default size. That does mean a typo in markup is invisible at runtime, so it is
-/// <c>SeverityGlyphFontSizeMarkupTests</c> that actually catches it, not this method.
+/// default size. That does mean a typo in a host's markup is invisible at run time. The package's
+/// own markup passes none: <see cref="Templates.AppSeverityTemplate"/> and
+/// <see cref="Templates.DangerAssessmentTemplate"/> ask <see cref="SizeFor"/>.
 /// </para>
 /// </remarks>
 public sealed class AppSeverityToFontSizeConverter : IValueConverter
@@ -72,9 +72,8 @@ public sealed class AppSeverityToFontSizeConverter : IValueConverter
     /// How much louder than the base this severity is drawn.
     /// </summary>
     /// <remarks>
-    /// Public and static for the same reason <see cref="AppSeverityToBrushConverter.KeyFor"/> is:
-    /// the tests assert against the function the converter actually calls, rather than against
-    /// their own copy of the table.
+    /// Public and static, so the tests assert against the function the converter and the package's
+    /// templates actually call, rather than against their own copy of the table.
     /// </remarks>
     public static double ScaleFor(AppSeverity severity) => severity switch
     {
