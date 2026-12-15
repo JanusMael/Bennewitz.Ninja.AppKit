@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 using Bennewitz.Ninja.ScopedEditors.ViewModels;
@@ -15,9 +17,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Templates;
 /// <para>
 /// The word is the host's, <see cref="WrapperStrings.LabelStatusEnabled"/>, <see cref="WrapperStrings.LabelStatusDisabled"/>
 /// or <see cref="WrapperStrings.LabelStatusUnset"/>, read when the content is built, in a <see cref="TextBlock"/> of the style
-/// classes <see cref="EditorClasses.BooleanStatus"/> and its value's. It takes the font size and weight its content
-/// inherits. A screen reader reads the word's own text; the panel that holds it, which is in neither automation view, is
-/// named by the word, the name a button or a list item that shows a status takes.
+/// classes <see cref="EditorClasses.BooleanStatus"/> and its value's. Its font size and weight are bound to those its
+/// content inherits, so whatever presents a status sets both, and a host's style for every <see cref="TextBlock"/>, which
+/// replaces a value a text only inherits, changes neither. A screen reader reads the word's own text; the panel that holds
+/// it, which is in neither automation view, is named by the word, the name a button or a list item that shows a status
+/// takes.
 /// </para>
 /// <para>
 /// <c>Themes/Editors.axaml</c> puts one at the end of the data templates of the application or the control whose styles
@@ -48,6 +52,8 @@ public sealed class BooleanStatusTemplate : IDataTemplate
         TextBlock word = new() { Text = text };
         word.Classes.AddRange([EditorClasses.BooleanStatus, ofValue]);
         Panel root = new() { Children = { word } };
+        word.Bind(TextBlock.FontSizeProperty, root.GetObservable(TextElement.FontSizeProperty));
+        word.Bind(TextBlock.FontWeightProperty, root.GetObservable(TextElement.FontWeightProperty));
         AutomationProperties.SetName(root, text);
         return root;
     }

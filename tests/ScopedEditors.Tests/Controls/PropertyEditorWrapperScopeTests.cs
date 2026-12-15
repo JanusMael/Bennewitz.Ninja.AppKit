@@ -11,7 +11,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// <summary>
 /// The two badges of a rendered row each name their own scope (<c>plans/00010</c>, decision 6): the one beside the
 /// property's name the scope whose value is in effect, and the one below the editor the scope the value is inherited
-/// from; each follows a change of it, and is shown only while there is one.
+/// from; each follows a change of it, and is shown, and takes room, only while there is one.
 /// </summary>
 /// <remarks>
 /// A row loaded from a value inherits from the scope in effect, so both badges name one scope there, and either could
@@ -66,6 +66,13 @@ public sealed class PropertyEditorWrapperScopeTests
                 expected.SequenceEqual(shown),
                 $"With {with}, the row's badges name {(shown.Length == 0 ? "nothing" : string.Join(", ", shown))}, not "
                 + $"{(expected.Length == 0 ? "nothing" : string.Join(", ", expected))}.");
+
+            // A control left visible with no scope to show is empty, and still takes the line's spacing.
+            row.UpdateLayout();
+            StackPanel line = Assert.IsType<StackPanel>(row.FindControl<TextBlock>("PropertyNameLabel")?.Parent?.Parent);
+            Assert.All(
+                line.Children.Where(part => part.IsVisible),
+                part => Assert.True(part.Bounds.Width > 0, $"With {with}, the row's first line keeps room for a {part.GetType().Name} that shows nothing."));
         }
     }, CancellationToken.None);
 }

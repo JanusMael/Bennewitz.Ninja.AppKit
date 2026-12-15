@@ -323,7 +323,7 @@ public sealed class TemplatePlacementTests
 
     private static string BannerOf(string severity, string glyph) =>
         $"Panel named '{severity}' [ Border .DangerBanner.Severity{severity}, Border .DangerBanner.Severity{severity}, "
-        + $"StackPanel [ '{glyph}' .SeverityGlyph.Severity{severity}, '{Why}' ] ]";
+        + $"DockPanel [ '{glyph}' .SeverityGlyph.Severity{severity}, '{Why}' ] ]";
 
     private static IEnumerable<Type> TypesIn(IDataTemplateHost owner) => owner.DataTemplates.Select(template => template.GetType());
 

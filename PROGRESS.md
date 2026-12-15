@@ -1946,10 +1946,11 @@ test.
   and its two scopes each through a `ContentControl`, each part in the size, the weight and the corners it had. The
   severity's control carries `DangerAccessibleText` as its help text, which the template's root reads, and as its
   tooltip, where the glyph's text block carried both and was read as its symbol. It looks as it did: 37 states of a row
-  drawn from `main` and from the branch, under Semi and Fluent in Light and Dark, gave 148 pairs of pictures, each of
-  one size (measured 2026-12-15). 68 are the same pixel for pixel, and the others differ in three places alone: a
-  banner's tint, by 2 of 255 at most, and its outline, by 12 in at most 38 pixels, most at its corners; a banner with no
-  explanation, narrower by the 6 that stood before its empty text; and the badge of a scope no host colours, below.
+  in a window 900 wide, drawn from `main` and from the branch, under Semi and Fluent in Light and Dark, gave 148 pairs
+  of pictures, each of one size (measured 2026-12-15). 68 are the same pixel for pixel, and the others differ in three
+  places alone: a banner's tint, by 2 of 255 at most, and its outline, by 12 in at most 38 pixels, most at its corners;
+  a banner with no explanation, narrower by the 6 that stood before its empty text; and the badge of a scope no host
+  colours, below. In a window narrower than its text, a banner's explanation now wraps (below).
 - **The palette** gains four styles, one for `.DangerBanner` with each severity's class, which set a border's line. The
   outline shows that line and the tint is filled with the line's own brush, at `DangerAssessmentTemplate.TintAlpha`,
   0.10, so a key a host declares, or its style for the line, recolours both. Over the tint on each theme's window, the
@@ -1971,9 +1972,9 @@ test.
   | What went | What it caught | What catches it now |
   |---|---|---|
   | `ThemedBrushTrackingTests` | A colour that keeps the theme it was looked up in | `StateTemplateColourTests`, `EditorColorsTests` and `PropertyEditorWrapperColourTests`, each through changes of theme while shown, and `EnvVarNameToBrushConverterTests` |
-  | `SeverityGlyphFontSizeMarkupTests` | A severity's glyph at one size for every severity | `StateTemplateTests` for the glyph and the banner's, and `PropertyEditorWrapperDangerTests` off a rendered row |
-  | `ThemeResourceIntegrityTests`' floor of keys read from C# | A scan of C# that reads nothing | Its floor of `EditorColors`' constants, which the same pattern reads from the same files |
-  | `DangerSurfaceMarkupTests`' test of the glyph's annotation | The danger's text bound as a name, which nothing reads | `PropertyEditorWrapperDangerTests`, which reads a rendered row's severity in both views |
+  | `SeverityGlyphFontSizeMarkupTests` | A severity's glyph at one size for every severity, in any markup file | `StateTemplateTests` for the glyph and the banner's, `PropertyEditorWrapperDangerTests` off a rendered row, and `DangerSurfaceMarkupTests`, which lets no markup file draw a glyph itself |
+  | `ThemeResourceIntegrityTests`' floor of keys read from C# | A scan of C# that reads nothing, or too little | Its floor of `EditorColors`' constants, which the same pattern reads from the same files, and one of the converters' files, in another folder |
+  | `DangerSurfaceMarkupTests`' test of the glyph's annotation | The danger's text bound as a name, which nothing reads, in any markup file | `PropertyEditorWrapperDangerTests`, which reads a rendered row's severity in both views, and a test in its old place that every markup file binds the text as a help text alone |
 
   `DangerSurfaceMarkupTests`' test of the banner now holds that one `ContentControl` presents the danger and shows by
   `IsDangerNow`, where it looked for the word anywhere in the file, and passed a banner shown for every danger. Four of
@@ -1986,6 +1987,8 @@ test.
     `EditorClasses.ClassOf` gives such a severity Neutral's class, where it threw;
   - the outline and the tint are layers behind the banner's content, since an opacity on what holds the explanation
     would fade it with the tint;
+  - a banner's explanation wraps within the banner, at 720 at the most. `main` laid it out 720 wide in any window, so in
+    a narrower one each line ran on past the outline and off the window;
   - the prefix of a scope's class, `Scope-`, has no constant: a host writes the whole class in a selector;
   - the two classes that colour nothing are listed beside the palette's rows, so every constant of `EditorClasses`
     either has a style or is named there as one that has none.
@@ -2002,11 +2005,12 @@ test.
     the row drew it itself;
   - a severity in a row is read by its word, where it was read by its symbol.
 - **Comments and docs.** The root `AGENTS.md`'s table of packages names the templates and the status. `src/AGENTS.md`'s
-  rows for the palette's keys, the danger surface, a glyph's size and names say what holds each now, and three rows are
-  new: a state shown as a value, where the templates are put, and the banner. `tests/AGENTS.md` names what the new
-  tests share, and its rule for a hit test is corrected (below). `docs/scopededitors.md` still tells a host on another
-  theme to include `EditorColors.axaml` and says nothing of templates; step 9 rewrites it, with the limits above and
-  the upgrading note. The ScopedEditors column of "Common controls" is step 8's.
+  rows for the palette's keys, the danger surface, a glyph's size and names say what holds each now, and four rows are
+  new: a state shown as a value, the size and the weight of its text, where the templates are put, and the banner.
+  `tests/AGENTS.md` names what the new tests share, and its rule for a hit test is corrected (below).
+  `docs/scopededitors.md` still tells a host on another theme to include `EditorColors.axaml` and says nothing of
+  templates; step 9 rewrites it, with the limits above and the upgrading note. The ScopedEditors column of "Common
+  controls" is step 8's.
 - **The order a hit test needs.** On 2026-12-14, in two texts the maintainer approved, the XamlQuality session was sent
   step 4's five findings on Avalonia, which it took in JanusMael/Bennewitz.Ninja.Inspections#198, and the answer to its
   question on the fourth, taken in JanusMael/Bennewitz.Ninja.Inspections#199; both merged that day. The message had
@@ -2014,15 +2018,16 @@ test.
   On the headless platform at one frame a second, where its own timer cannot come due within a run, `RunJobs()` and then
   the tick found what a window shows 5 times of 5, and the tick and then `RunJobs()` none of 5 (measured 2026-12-14).
   `TipCellTests` runs its jobs on both sides of the tick, so it was right, and is unchanged.
-- **The tests**, 55 more, less the 4 that went:
-  - `Templates/StateTemplateTests`, 18: under Semi and Fluent, with nothing declared, each value shows the same as a
+- **The tests**, 62 more, seven of them added after the judge, less the 4 that went:
+  - `Templates/StateTemplateTests`, 22: under Semi and Fluent, with nothing declared, each value shows the same as a
     content control's content, a button's and a list box's item, read whole with its classes and its root's name; a
     control taken through every value shows each in new content; each template builds anew and recycles none, and
     matches every value of its type and nothing else; a button and a list item are named by what they show, in the
     package's words and in a host's, with no symbol; each value is read once in each view, by its word or its text, and
     no glyph is; `Names` gives each severity's word, and a menu item bound through it is named by it; the glyph's size
-    and font, the banner's, its explanation's size and wrap, and a scope label's and a status word's size and weight;
-    and, under a resolver that marks every key, every word shown or read is the host's;
+    and font, the banner's, its explanation's size and wrap, and a scope label's and a status word's size and weight,
+    each of them under a host's style for every text block too; where a banner's parts and a badge's label sit, and
+    the corners of both; and, under a resolver that marks every key, every word shown or read is the host's;
   - `Templates/StateTemplateColourTests`, 14: each part takes its key and follows each change of theme while shown, in
     a disabled control too, whose plain text Semi fades; a host's style for a part's class colours every such part and
     no other, and one for a scope's id that scope's badge alone; the banner's layers, its explanation's colour, and the
@@ -2035,17 +2040,19 @@ test.
     out and put back with the include; in a window's styles, that window's alone, and the window let go once it has
     closed; a host's template declared before the include or after it, added once values are shown, or on a window; and
     the list through ten changes by a host;
-  - `Controls/PropertyEditorWrapperDangerTests`, 4, and `PropertyEditorWrapperScopeTests`, 1: what a rendered row's
-    danger is read as in each view through six assessments, its tooltip, and its two glyphs' sizes, whatever font size
-    the row inherits; and each of its two badges naming its own scope, which a row loaded from a value cannot tell
-    apart;
+  - `Controls/PropertyEditorWrapperDangerTests`, 5, and `PropertyEditorWrapperScopeTests`, 1: what a rendered row's
+    danger is read as in each view through six assessments, its tooltip, its two glyphs' sizes, whatever font size the
+    row inherits, and where the row puts its severity and its banner; and each of its two badges naming its own scope,
+    which a row loaded from a value cannot tell apart, the upper one taking no room while no scope is in effect;
+  - `DangerSurfaceMarkupTests`, 2: no markup file draws a severity's glyph itself, and each binds the danger's text as a
+    help text and never as a name;
   - `BooleanPropertyEditorViewModelTests`, 1 more: `Status` for each value, raised once with each change.
 
   `PropertyEditorWrapperColourTests` reads the row's states through the templates, and the status word's size and
   weight; `WrapperStringsTests` holds six public methods, where it held four. The palette's tests compare what a brush
   draws, its opacity taken into its colour, since Semi fades a disabled control's text by that alone.
-- **Seen red.** Each of 67 planted breaks turned the tests aimed at it red, and left green those named to pass, one at a
-  time, in copies of the branch's tree, each green before its first and after its last:
+- **Seen red** before the judge. Each of 67 planted breaks turned the tests aimed at it red, and left green those named
+  to pass, one at a time, in copies of the branch's tree, each green before its first and after its last:
   - where a guard gave way, 21: a glyph's colour looked up once as it is built, a banner's line read by
     `StaticResource`, and the converter handing out a brush of the moment; a severity's glyph at a literal size or
     unscaled, the banner's at one size, and the row's base left out; the pattern or the folder the C# scan reads, or the
@@ -2072,9 +2079,41 @@ test.
   a severity's root with no name passed over it: a button whose content has no name is named by its value's own text,
   and `Critical` reads there as its word does. That test now runs in a host's words too. Six, for the looks the markup
   had set, were added for the second run, and the table that holds its owners, with the test that catches it, after it.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1440
-  tests, 1424 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
-  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **The judge**, in a clone of its own, reproduced the build, the suite's totals with `main`'s 16 skips by name, the
+  conventions check, the trimmed publish, the contrasts over the tint, 43 of the 67 breaks and each statement of item 2
+  of Next, compared the three packages' public types with `main`'s, where the four converters alone are gone, and read
+  CI green. It did not run the other 24 breaks or the first measurements again, nor build ClaudeForge against the
+  branch, and had no real screen reader or screen. It refuted two claims, that each replacement catches what its
+  predecessor caught and that a row looks as it did, and 13 of its own 46 breaks passed every test. What it found, each
+  fixed:
+  - **two guards that went had read every markup file**, and their replacements read one rendered row: a glyph drawn by
+    hand elsewhere in that row, at a size of its own and with the danger's text as its name, passed. Two tests of
+    `DangerSurfaceMarkupTests` read them all again;
+  - **a host's style for every text block reached the word beside a tri-state value**, whose size and weight
+    `BooleanStatusTemplate` left it to inherit, where `main` had set both on the text. They are bound to its root's now,
+    as the size of a severity's glyph is;
+  - **a scan of C# narrowed to the folder of the constants passed** `ThemeResourceIntegrityTests`, a key mistyped in a
+    converter with it. The scan now fails unless it has read the converters too;
+  - **no test of the templates showed a danger its value is clear of**, so a template that matched the others alone
+    passed. Two rows of their table are such dangers now;
+  - **a banner's explanation was clipped at the outline in a window narrower than it**, where `main` ran it off the
+    window. The judge asked for a line here; it wraps instead (above);
+  - **no test held eight of the looks**: the banner's padding, corners and spacing and its glyph's place, the badge's
+    corners and padding, and in the row the banner's margin and width, the severity's place, and an absent scope's
+    badge taking room. Three tests do.
+
+  Each of the 13 now turns the tests aimed at it red, as do 19 more aimed at the fixes and the first 67 planted again:
+  99 of 99, in copies of the tree green before and after. Three of the 19 had passed every test at first: a size set at
+  the priority of a control template's own values holds against a plain style, all that the new test gave its host, and
+  gives way to one with a condition in its selector, as a style for the texts of a compact window has. The test's has
+  one now, which outranks every value but a local one. The 148 pictures of a row are byte for byte what they were.
+  The judge's own 176, of a row in 11 states under both themes, in Light and Dark and under four kinds of host, differ
+  from the branch's of before in the 420-wide window, where the explanation wraps, and under a host's style for a text
+  block's size or weight, where the word is `main`'s again.
+- **Verified on Windows**, after the judge's fixes. The solution's Release build, not incremental, with warnings as
+  errors: 0 warnings. 1447 tests, 1431 passed and 16 skipped, the skips those of before by name. `repo-conventions
+  check` conforms, and the rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none
+  new.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on

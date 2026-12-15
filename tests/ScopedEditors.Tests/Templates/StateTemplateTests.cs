@@ -8,7 +8,9 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
@@ -21,8 +23,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Templates;
 /// <summary>
 /// The four data templates (<c>plans/00010</c>, decision 6): what each shows for each of its values, as a content
 /// control's content, a button's and a list box's item, with nothing for a host to declare; the classes its parts
-/// carry; the names and the views a screen reader finds them by; the sizes of its glyphs and its texts; and the
-/// host's words.
+/// carry; the names and the views a screen reader finds them by; the sizes of its glyphs and its texts, and where they
+/// sit; and the host's words.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,6 +43,9 @@ public sealed class StateTemplateTests : IDisposable
 {
     private const string Why = "Runs shell commands unattended.";
 
+    /// <summary>An explanation longer than any banner is wide.</summary>
+    private static readonly string AtLength = string.Join(' ', Enumerable.Repeat(Why, 20));
+
     /// <summary>A value, the name of what is shown for it, what is shown, and what a screen reader reads of it.</summary>
     private sealed record Row(object Value, string Name, string Shown, string Read);
 
@@ -49,7 +54,8 @@ public sealed class StateTemplateTests : IDisposable
 
     /// <summary>
     /// The templates. An enum's value that it does not declare is there too, since each template matches every value of
-    /// its type: a severity drawn as Neutral is and named by its number, and a status shown as unset.
+    /// its type: a severity drawn as Neutral is and named by its number, and a status shown as unset. So are dangers whose
+    /// value is clear of them, shown as the others are, since whatever presents a danger decides when its banner shows.
     /// </summary>
     private static readonly Entry[] Entries =
     [
@@ -63,14 +69,14 @@ public sealed class StateTemplateTests : IDisposable
         ]),
         new(new DangerAssessmentTemplate(),
         [
-            Banner(AppSeverity.Neutral, "Neutral", "○", EditorClasses.SeverityNeutral),
-            Banner(AppSeverity.Info, "Info", "●", EditorClasses.SeverityInfo),
-            Banner(AppSeverity.Caution, "Caution", "⚠", EditorClasses.SeverityCaution),
-            Banner(AppSeverity.Critical, "Critical", "⊗", EditorClasses.SeverityCritical),
-            Banner((AppSeverity)7, "7", "○", EditorClasses.SeverityNeutral),
+            Banner(AppSeverity.Neutral, isDangerNow: false, "Neutral", "○", EditorClasses.SeverityNeutral),
+            Banner(AppSeverity.Info, isDangerNow: true, "Info", "●", EditorClasses.SeverityInfo),
+            Banner(AppSeverity.Caution, isDangerNow: false, "Caution", "⚠", EditorClasses.SeverityCaution),
+            Banner(AppSeverity.Critical, isDangerNow: true, "Critical", "⊗", EditorClasses.SeverityCritical),
+            Banner((AppSeverity)7, isDangerNow: true, "7", "○", EditorClasses.SeverityNeutral),
             new(new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, Explanation: null), "Caution",
                 "Panel named 'Caution' [ Border .DangerBanner.SeverityCaution, Border .DangerBanner.SeverityCaution, "
-                + "StackPanel [ '⚠' .SeverityGlyph.SeverityCaution ] ]",
+                + "DockPanel [ '⚠' .SeverityGlyph.SeverityCaution ] ]",
                 "Text 'Caution'"),
         ]),
         new(new BooleanStatusTemplate(),
@@ -380,10 +386,7 @@ public sealed class StateTemplateTests : IDisposable
     public Task A_long_explanation_wraps_at_720() => Session.Dispatch(() =>
     {
         ContentControl brief = new() { Content = new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, Why) };
-        ContentControl wordy = new()
-        {
-            Content = new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, string.Join(' ', Enumerable.Repeat(Why, 20))),
-        };
+        ContentControl wordy = new() { Content = new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, AtLength) };
 
         ShownContent.WhileShown([brief, wordy], _ =>
         {
@@ -395,14 +398,83 @@ public sealed class StateTemplateTests : IDisposable
                 wrapped.Height >= 2 * oneLine.Height,
                 $"A long explanation is {wrapped.Height} high and a short one {oneLine.Height}: it does not wrap.");
         });
+    }, CancellationToken.None);
 
-        static TextBlock ExplanationIn(Control shown) => Assert.Single(
-            shown.GetVisualDescendants().OfType<TextBlock>(), text => !text.Classes.Contains(EditorClasses.SeverityGlyph));
+    /// <summary>
+    /// Where a banner has less room than its explanation takes on one line, the explanation wraps within the banner's
+    /// padding, and takes one line again once there is room.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ Given all the width it asks for, it runs on past the outline, and the content control that shows the banner clips
+    /// it there: in a narrow window half of each line of a warning was lost.
+    /// </remarks>
+    [Fact]
+    public Task An_explanation_wraps_within_a_banner_that_has_less_room_than_one_line_of_it_takes() => Session.Dispatch(() =>
+    {
+        ContentControl banner = new()
+        {
+            Content = new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, Why),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+
+        ShownContent.WhileShown([banner], _ =>
+        {
+            TextBlock explanation = ExplanationIn(banner);
+            Size roomy = banner.Bounds.Size;
+            Assert.Single(explanation.TextLayout.TextLines);
+
+            banner.MaxWidth = Math.Floor(roomy.Width * 2 / 3);
+            banner.UpdateLayout();
+            double right = PlaceIn(banner, explanation).Right;
+            Assert.True(
+                right <= banner.Bounds.Width - 9,
+                $"In a banner {banner.Bounds.Width} wide the explanation reaches {right}, past the padding at its side.");
+            Assert.Equal(2, explanation.TextLayout.TextLines.Count);
+
+            banner.ClearValue(Layoutable.MaxWidthProperty);
+            banner.UpdateLayout();
+            Assert.Equal(roomy, banner.Bounds.Size);
+            Assert.Single(explanation.TextLayout.TextLines);
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// A banner's glyph and explanation sit 9 in from its sides and 5 from its top and bottom, 6 apart, the glyph beside the
+    /// first line of an explanation that wraps, however wide the banner is stretched; a scope's label sits 6 in from its
+    /// badge's sides and 2 from its top and bottom; and the corners of each are rounded by 4.
+    /// </summary>
+    [Fact]
+    public Task The_parts_of_a_banner_and_of_a_scope_s_badge_keep_their_places_and_both_their_corners() => Session.Dispatch(() =>
+    {
+        ContentControl banner = new() { Content = new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, AtLength) };
+        ContentControl scope = new() { Content = FakeEditorScope.User, HorizontalAlignment = HorizontalAlignment.Left };
+
+        ShownContent.WhileShown([banner, scope], _ =>
+        {
+            Control root = banner.Presenter!.Child!;
+            Rect glyph = PlaceIn(root, GlyphIn(banner));
+            Rect explanation = PlaceIn(root, ExplanationIn(banner));
+            Assert.True(
+                explanation.Right + 9 < root.Bounds.Width && explanation.Height >= 2 * glyph.Height,
+                $"The banner, {root.Bounds.Size}, is not stretched past its explanation, {explanation.Size}, or that does not wrap.");
+            Assert.Equal(new Point(9, 5), glyph.Position);
+            Assert.Equal(new Point(glyph.Right + 6, 5), explanation.Position);
+            Assert.Equal(explanation.Bottom + 5, root.Bounds.Height);
+            Assert.Equal(
+                [new CornerRadius(4), new CornerRadius(4)],
+                root.GetVisualChildren().OfType<Border>().Select(layer => layer.CornerRadius));
+
+            Border badge = Assert.IsType<Border>(scope.Presenter!.Child);
+            Rect label = badge.Child!.Bounds;
+            Assert.Equal(new Point(6, 2), label.Position);
+            Assert.Equal(new Size(label.Right + 6, label.Bottom + 2), badge.Bounds.Size);
+            Assert.Equal(new CornerRadius(4), badge.CornerRadius);
+        });
     }, CancellationToken.None);
 
     /// <summary>
     /// The label of a scope's badge is drawn at 10 and bold whatever the badge is shown in, and a status's word at the
-    /// size and the weight it inherits, which whatever shows it sets.
+    /// size and the weight it inherits, which whatever shows it sets, following a change of either.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -420,6 +492,60 @@ public sealed class StateTemplateTests : IDisposable
 
                 TextBlock word = Assert.Single(status.GetVisualDescendants().OfType<TextBlock>());
                 Assert.Equal((30, FontWeight.Light), (word.FontSize, word.FontWeight));
+
+                status.FontSize = 12;
+                status.FontWeight = FontWeight.Black;
+                Assert.Equal((12, FontWeight.Black), (word.FontSize, word.FontWeight));
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// A host's style for every text block, as many an <c>App.axaml</c> has, changes no size and no weight a template gives
+    /// a part, or that whatever shows a state gives its glyph or its word.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// ⚠ A value a text only inherits gives way to such a style, so a status's word that was left to inherit its size and
+    /// its weight from the property row took the host's, where the row had set both on the text itself.
+    /// </para>
+    /// <para>
+    /// The style here has a condition in its selector, as one for the texts of a compact window has, so it outranks every
+    /// value but a local one. Against a plain style a value set at the priority of a control template's own would hold, and
+    /// in that window it would not.
+    /// </para>
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_host_s_style_for_every_text_block_changes_no_size_and_no_weight_a_state_is_shown_at(HostTheme theme) =>
+        Session.Dispatch(() =>
+        {
+            Application application = Application.Current!;
+            Palette.Use(application, theme);
+            application.Styles.Add(new Style(selector => selector.OfType<TextBlock>().Not(text => text.Class("Roomy")))
+            {
+                Setters = { new Setter(TextBlock.FontSizeProperty, 25d), new Setter(TextBlock.FontWeightProperty, FontWeight.Thin) },
+            });
+
+            ContentControl severity = new() { Content = AppSeverity.Critical, FontSize = 14 };
+            ContentControl danger = new() { Content = new DangerAssessment(AppSeverity.Critical, IsDangerNow: true, Why) };
+            ContentControl status = new() { Content = BooleanStatus.Enabled, FontSize = 11, FontWeight = FontWeight.SemiBold };
+            ContentControl scope = new() { Content = FakeEditorScope.User };
+            TextBlock hosts = new() { Text = "A text block of the host's." };
+
+            ShownContent.WhileShown([severity, danger, status, scope, hosts], _ =>
+            {
+                Assert.Equal((25, FontWeight.Thin), (hosts.FontSize, hosts.FontWeight));
+
+                double glyph = 14 * AppSeverityToFontSizeConverter.ScaleFor(AppSeverity.Critical);
+                Assert.Equal(glyph, GlyphIn(severity).FontSize, 1e-9);
+                Assert.Equal(glyph, GlyphIn(danger).FontSize, 1e-9);
+                Assert.Equal(11, ExplanationIn(danger).FontSize);
+
+                TextBlock word = Assert.Single(status.GetVisualDescendants().OfType<TextBlock>());
+                Assert.Equal((11, FontWeight.SemiBold), (word.FontSize, word.FontWeight));
+
+                TextBlock label = Assert.Single(scope.GetVisualDescendants().OfType<TextBlock>());
+                Assert.Equal((10, FontWeight.Bold), (label.FontSize, label.FontWeight));
             });
         }, CancellationToken.None);
 
@@ -440,7 +566,7 @@ public sealed class StateTemplateTests : IDisposable
             (AppSeverity.Critical, "Border named '‹NameSeverityCritical›' [ '⊗' .SeverityGlyph.SeverityCritical ]", "Text '‹NameSeverityCritical›'"),
             (new DangerAssessment(AppSeverity.Critical, IsDangerNow: true, Why),
                 "Panel named '‹NameSeverityCritical›' [ Border .DangerBanner.SeverityCritical, Border .DangerBanner.SeverityCritical, "
-                + $"StackPanel [ '⊗' .SeverityGlyph.SeverityCritical, '{Why}' ] ]",
+                + $"DockPanel [ '⊗' .SeverityGlyph.SeverityCritical, '{Why}' ] ]",
                 $"Text '{Why}' (‹NameDanger› ‹NameSeverityCritical› {Why})"),
             (BooleanStatus.Unset, "Panel named '‹LabelStatusUnset›' [ '‹LabelStatusUnset›' .BooleanStatus.StatusUnset ]", "Text '‹LabelStatusUnset›'"),
             (BooleanStatus.Enabled, "Panel named '‹LabelStatusEnabled›' [ '‹LabelStatusEnabled›' .BooleanStatus.StatusEnabled ]",
@@ -472,17 +598,24 @@ public sealed class StateTemplateTests : IDisposable
     private static string Marked(string key) => key == nameof(WrapperStrings.NameDanger) ? $"‹{key}› {{0}} {{1}}" : $"‹{key}›";
 
     /// <summary>The row of a danger of <paramref name="severity"/> with an explanation.</summary>
-    private static Row Banner(AppSeverity severity, string word, string glyph, string ofSeverity) =>
-        new(new DangerAssessment(severity, IsDangerNow: true, Why),
+    private static Row Banner(AppSeverity severity, bool isDangerNow, string word, string glyph, string ofSeverity) =>
+        new(new DangerAssessment(severity, isDangerNow, Why),
             word,
             $"Panel named '{word}' [ Border .DangerBanner.{ofSeverity}, Border .DangerBanner.{ofSeverity}, "
-            + $"StackPanel [ '{glyph}' .SeverityGlyph.{ofSeverity}, '{Why}' ] ]",
+            + $"DockPanel [ '{glyph}' .SeverityGlyph.{ofSeverity}, '{Why}' ] ]",
             $"Text '{Why}' ({word}: {Why})");
 
     private static ListBoxItem ItemOf(ListBox list) => Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
 
     private static TextBlock GlyphIn(Control shown) =>
         Assert.Single(shown.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains(EditorClasses.SeverityGlyph));
+
+    private static TextBlock ExplanationIn(Control banner) =>
+        Assert.Single(banner.GetVisualDescendants().OfType<TextBlock>(), text => !text.Classes.Contains(EditorClasses.SeverityGlyph));
+
+    /// <summary>Where <paramref name="part"/> sits in <paramref name="whole"/>, which holds it at whatever depth.</summary>
+    private static Rect PlaceIn(Control whole, Control part) =>
+        new(part.TranslatePoint(default, whole) ?? throw new InvalidOperationException("The two share no window."), part.Bounds.Size);
 
     /// <summary>Whether a name holds a character of category <see cref="UnicodeCategory.OtherSymbol"/>, or an arrow.</summary>
     private static bool HoldsASymbol(string name) =>
