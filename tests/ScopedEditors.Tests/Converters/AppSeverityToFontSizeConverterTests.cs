@@ -206,7 +206,7 @@ public sealed class AppSeverityToFontSizeConverterTests
     }
 
     /// <remarks>
-    /// Mirrors <c>AppSeverityToBrushConverter</c>: an unrecognised value is the quiet tier rather
+    /// Mirrors <c>AppSeverityToGlyphConverter</c>: an unrecognised value is the quiet tier rather
     /// than an exception, because "I do not know how severe this is" is not a reason to take the
     /// page down.
     /// </remarks>

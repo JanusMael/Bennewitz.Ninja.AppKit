@@ -22,6 +22,8 @@ namespace ScopedEditors.Tests.Architecture;
 /// <para>
 /// Reads source TEXT with its XML comments removed (see <see cref="PackageSources"/>), rather than
 /// loading the markup: the question is what the source binds, and a word in a comment binds nothing.
+/// What a screen reader hears of what it binds is read off a rendered row, in
+/// <c>PropertyEditorWrapperDangerTests</c>.
 /// </para>
 /// </remarks>
 public sealed class DangerSurfaceMarkupTests
@@ -123,50 +125,14 @@ public sealed class DangerSurfaceMarkupTests
     }
 
     /// <summary>
-    /// ⛔ <c>AutomationProperties.Name</c> is IGNORED on a <c>TextBlock</c>: the <c>Text</c> always
-    /// wins, so a severity glyph annotated that way announces the glyph character and nothing else.
-    /// Measured through UIA; see <c>docs/avalonia-gotchas.md</c> in Bennewitz.Ninja.XamlQuality.
-    /// </summary>
-    [Fact]
-    public void The_severity_glyph_is_annotated_with_HelpText_not_Name()
-    {
-        List<string> offenders = [];
-        List<string> checkedFiles = [];
-
-        foreach (PackageSources.SourceText file in PackageSources.MarkupText())
-        {
-            if (!file.Text.Contains("DangerAccessibleText", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            checkedFiles.Add(file.Path);
-            if (Regex.IsMatch(file.Text, @"AutomationProperties\.Name\s*=\s*""\{Binding DangerAccessibleText\}"""))
-            {
-                offenders.Add(file.Path);
-            }
-        }
-
-        Assert.True(
-            checkedFiles.Count >= 1,
-            $"no file under {PackageSources.Project} binds DangerAccessibleText. The property wrapper "
-            + "carries it, so the scan has lost its subject and would pass without checking anything.");
-
-        Assert.True(
-            offenders.Count == 0,
-            "AutomationProperties.Name is ignored on a TextBlock (its Text wins), so these annotations "
-            + $"announce nothing:\n  {string.Join("\n  ", offenders)}\n\n"
-            + "Use AutomationProperties.HelpText. Do not wrap the glyph to work around it: a Border and a "
-            + "ContentControl both get no automation peer at all.");
-    }
-
-    /// <summary>
-    /// The wrapper renders the banner, not just the dot.
+    /// The wrapper renders the banner, not just the dot: one control presents the whole assessment, which
+    /// the package's template draws as the banner, and it shows by <c>IsDangerNow</c>.
     /// </summary>
     /// <remarks>
     /// ⚠ The dot and the banner answer different questions: the tier, versus "the value held right now
     /// is the unsafe one". A wrapper carrying only the dot silently drops the warning that matters
-    /// most, on the rows where something is actually wrong.
+    /// most, on the rows where something is actually wrong; one whose banner shows by anything else
+    /// warns on rows where nothing is.
     /// </remarks>
     [Fact]
     public void The_property_wrapper_renders_the_IsDangerNow_banner()
@@ -183,9 +149,16 @@ public sealed class DangerSurfaceMarkupTests
             $"expected exactly 1 PropertyEditorWrapper.axaml under {PackageSources.Project}, found "
             + $"{wrappers.Length}: {string.Join(", ", wrappers.Select(w => w.Path))}");
 
+        MatchCollection banners = Regex.Matches(
+            wrappers[0].Text, @"<ContentControl\b[^>]*\bContent\s*=\s*""\{Binding Danger\}""[^>]*>");
+        MessageAssert.Equal(
+            1,
+            banners.Count,
+            $"expected exactly 1 ContentControl in {wrappers[0].Path} to present {{Binding Danger}}, found "
+            + $"{banners.Count}. The dot alone says the setting matters; only the banner says the current "
+            + "value is wrong.");
         Assert.True(
-            wrappers[0].Text.Contains("IsDangerNow", StringComparison.Ordinal),
-            $"{wrappers[0].Path} has no IsDangerNow banner. The dot alone says the setting matters; only "
-            + "the banner says the current value is wrong.");
+            Regex.IsMatch(banners[0].Value, @"\bIsVisible\s*=\s*""\{Binding IsDangerNow\}"""),
+            $"{wrappers[0].Path}'s banner does not show by IsDangerNow: {banners[0].Value}");
     }
 }

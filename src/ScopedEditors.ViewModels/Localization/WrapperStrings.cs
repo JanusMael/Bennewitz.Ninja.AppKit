@@ -153,16 +153,16 @@ public static class WrapperStrings
     /// <summary>The name of an undocumented setting's 🕵: "Undocumented".</summary>
     public static string NameUndocumented => Text(nameof(NameUndocumented));
 
-    /// <summary>The name of <see cref="AppSeverity.Critical"/>, as a danger's text gives it: "Critical".</summary>
+    /// <summary>The name of <see cref="AppSeverity.Critical"/>, which a danger's text opens with and its glyph is read by: "Critical".</summary>
     public static string NameSeverityCritical => Text(nameof(NameSeverityCritical));
 
-    /// <summary>The name of <see cref="AppSeverity.Caution"/>, as a danger's text gives it: "Caution".</summary>
+    /// <summary>The name of <see cref="AppSeverity.Caution"/>, which a danger's text opens with and its glyph is read by: "Caution".</summary>
     public static string NameSeverityCaution => Text(nameof(NameSeverityCaution));
 
-    /// <summary>The name of <see cref="AppSeverity.Info"/>, as a danger's text gives it: "Info".</summary>
+    /// <summary>The name of <see cref="AppSeverity.Info"/>, which a danger's text opens with and its glyph is read by: "Info".</summary>
     public static string NameSeverityInfo => Text(nameof(NameSeverityInfo));
 
-    /// <summary>The name of <see cref="AppSeverity.Neutral"/>, as a danger's text gives it: "Neutral".</summary>
+    /// <summary>The name of <see cref="AppSeverity.Neutral"/>, which a danger's text opens with and its glyph is read by: "Neutral".</summary>
     public static string NameSeverityNeutral => Text(nameof(NameSeverityNeutral));
 
     /// <summary>
@@ -404,9 +404,32 @@ public static class WrapperStrings
     /// <returns>The host's text, or its default where the host's cannot take the value.</returns>
     public static string LabelGigabytesFor(double gigabytes) => Filled(nameof(LabelGigabytes), gigabytes);
 
-    /// <summary><see cref="NameDanger"/>, with the name of <paramref name="severity"/> and <paramref name="explanation"/> put in.</summary>
-    internal static string NameDangerFor(AppSeverity severity, string explanation) =>
-        Filled(nameof(NameDanger), SeverityName(severity), explanation);
+    /// <summary>
+    /// The name of <paramref name="severity"/>: <see cref="NameSeverityCritical"/>, <see cref="NameSeverityCaution"/>,
+    /// <see cref="NameSeverityInfo"/> or <see cref="NameSeverityNeutral"/>.
+    /// </summary>
+    /// <param name="severity">The severity.</param>
+    /// <returns>Its word; a value the enum does not declare is named by its number.</returns>
+    public static string NameSeverityFor(AppSeverity severity)
+    {
+        return severity switch
+        {
+            AppSeverity.Critical => NameSeverityCritical,
+            AppSeverity.Caution => NameSeverityCaution,
+            AppSeverity.Info => NameSeverityInfo,
+            AppSeverity.Neutral => NameSeverityNeutral,
+            var other => other.ToString(),
+        };
+    }
+
+    /// <summary>
+    /// <see cref="NameDanger"/>, with the name of <paramref name="severity"/> and <paramref name="explanation"/> put in.
+    /// </summary>
+    /// <param name="severity">The danger's severity.</param>
+    /// <param name="explanation">The danger's explanation.</param>
+    /// <returns>The host's text, or its default where the host's cannot take the values.</returns>
+    public static string NameDangerFor(AppSeverity severity, string explanation) =>
+        Filled(nameof(NameDanger), NameSeverityFor(severity), explanation);
 
     /// <summary><see cref="LabelInherits"/>, with <paramref name="value"/> put in.</summary>
     internal static string LabelInheritsFor(string value) => Filled(nameof(LabelInherits), value);
@@ -426,19 +449,6 @@ public static class WrapperStrings
         Resolver = DefaultResolver;
         ReportFallback = null;
         _reported.Clear();
-    }
-
-    /// <summary>The name of <paramref name="severity"/>; a value the enum does not declare is named by its number.</summary>
-    private static string SeverityName(AppSeverity severity)
-    {
-        return severity switch
-        {
-            AppSeverity.Critical => NameSeverityCritical,
-            AppSeverity.Caution => NameSeverityCaution,
-            AppSeverity.Info => NameSeverityInfo,
-            AppSeverity.Neutral => NameSeverityNeutral,
-            var other => other.ToString(),
-        };
     }
 
     /// <summary>

@@ -16,12 +16,22 @@ public partial class BooleanPropertyEditorViewModel : PropertyEditorViewModel
     }
 
     /// <summary><c>null</c> means "not set at this scope" — inherits from a lower-priority scope.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsValueSet))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsValueSet))] [NotifyPropertyChangedFor(nameof(Status))]
     private bool? _value;
 
     /// <summary>True when this editor holds a value of its own (the nullable has a value) rather than
     /// inheriting one from a broader scope.</summary>
     public bool IsValueSet => Value.HasValue;
+
+    /// <summary>The state <see cref="Value"/> is in, which a property row shows as a word beside the checkbox:
+    /// <c>null</c> is <see cref="BooleanStatus.Unset"/>, <c>true</c> <see cref="BooleanStatus.Enabled"/> and
+    /// <c>false</c> <see cref="BooleanStatus.Disabled"/>. It changes with <see cref="Value"/>.</summary>
+    public BooleanStatus Status => Value switch
+    {
+        true => BooleanStatus.Enabled,
+        false => BooleanStatus.Disabled,
+        null => BooleanStatus.Unset,
+    };
 
     partial void OnValueChanged(bool? value)
     {

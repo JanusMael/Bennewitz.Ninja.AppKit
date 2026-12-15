@@ -72,6 +72,25 @@ public static class EditorClasses
     /// <summary>What carries a neutral severity, <see cref="EditorColors.AppSeverityNeutralBrush"/>.</summary>
     public const string SeverityNeutral = "SeverityNeutral";
 
+    /// <summary>
+    /// A severity's glyph, whatever its severity: it colours nothing itself, the class of the severity beside it does,
+    /// and a host's style by it reaches the glyph alone.
+    /// </summary>
+    public const string SeverityGlyph = "SeverityGlyph";
+
+    /// <summary>
+    /// The outline and the tint of a danger's banner, beside the class of its severity, whose colour the line of each
+    /// takes: the outline shows it, and the tint is filled with it, at the opacity
+    /// <see cref="Templates.DangerAssessmentTemplate.TintAlpha"/>.
+    /// </summary>
+    public const string DangerBanner = "DangerBanner";
+
+    /// <summary>
+    /// The word of a tri-state value, whatever the value: it colours nothing itself, the class of the value beside it
+    /// does, and a host's style by it reaches the word alone.
+    /// </summary>
+    public const string BooleanStatus = "BooleanStatus";
+
     /// <summary>The word a true value shows, <see cref="EditorColors.BoolEnabled"/>.</summary>
     public const string StatusEnabled = "StatusEnabled";
 
@@ -81,7 +100,11 @@ public static class EditorClasses
     /// <summary>The word a value set nowhere shows, <see cref="EditorColors.BoolUnset"/>.</summary>
     public const string StatusUnset = "StatusUnset";
 
-    /// <summary>A scope's badge, <see cref="EditorColors.ScopeBadgeBrush"/>.</summary>
+    /// <summary>
+    /// A scope's badge, <see cref="EditorColors.ScopeBadgeBrush"/>. Beside it the badge carries the class of its scope's
+    /// id, <c>Scope-user</c> for the id <c>user</c>, by which a host colours the scope in a style of its own; no
+    /// constant names that one, since the ids are the host's.
+    /// </summary>
     public const string ScopeBadge = "ScopeBadge";
 
     /// <summary>The label on a scope's badge, <see cref="EditorColors.ScopeBadgeTextBrush"/>.</summary>
@@ -123,15 +146,14 @@ public static class EditorClasses
     /// <summary>The class of <paramref name="severity"/>.</summary>
     /// <param name="severity">A severity.</param>
     /// <returns>One of <see cref="SeverityCritical"/>, <see cref="SeverityCaution"/>, <see cref="SeverityInfo"/> and
-    /// <see cref="SeverityNeutral"/>.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="severity"/> is none of the four.</exception>
+    /// <see cref="SeverityNeutral"/>, the last for a value the enum does not declare too, whose glyph and size are
+    /// <see cref="AppSeverity.Neutral"/>'s.</returns>
     internal static string ClassOf(AppSeverity severity) => severity switch
     {
         AppSeverity.Critical => SeverityCritical,
         AppSeverity.Caution => SeverityCaution,
         AppSeverity.Info => SeverityInfo,
-        AppSeverity.Neutral => SeverityNeutral,
-        var _ => throw new ArgumentOutOfRangeException(nameof(severity), severity, "No severity has this value."),
+        var _ => SeverityNeutral,
     };
 
     private static void OnSeverityChanged(StyledElement element, AvaloniaPropertyChangedEventArgs change)

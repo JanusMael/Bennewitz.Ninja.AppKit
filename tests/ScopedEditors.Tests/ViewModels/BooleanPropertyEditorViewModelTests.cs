@@ -28,6 +28,36 @@ public class BooleanPropertyEditorViewModelTests
         Assert.False(vm.IsValueSet);
     }
 
+    // ── Status ────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The state the word beside the value shows (<c>plans/00010</c>, decision 6): each value's own, raised as changed
+    /// with every change of the value, and no further time when the value is set again.
+    /// </summary>
+    [Fact]
+    public void Status_is_each_value_s_and_is_raised_with_every_change_of_it()
+    {
+        BooleanPropertyEditorViewModel vm = new(Schema(), FakeEditorScope.User);
+        List<BooleanStatus> raised = [];
+        vm.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(vm.Status))
+            {
+                raised.Add(vm.Status);
+            }
+        };
+        Assert.Equal(BooleanStatus.Unset, vm.Status);
+
+        foreach (bool? value in (bool?[])[true, true, false, null, false, true, null])
+        {
+            vm.Value = value;
+        }
+
+        Assert.Equal(
+            [BooleanStatus.Enabled, BooleanStatus.Disabled, BooleanStatus.Unset, BooleanStatus.Disabled, BooleanStatus.Enabled, BooleanStatus.Unset],
+            raised);
+    }
+
     // ── LoadFromValue ─────────────────────────────────────────────────────────
 
     [Fact]

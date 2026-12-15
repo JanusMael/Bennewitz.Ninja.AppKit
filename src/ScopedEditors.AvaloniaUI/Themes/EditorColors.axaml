@@ -59,9 +59,9 @@
     Each value reads against both themes' window backgrounds at its floor: text at
     4.5:1, a border at 3:1, the row's divider at 1.5:1, and a label against its own
     fill at 4.5:1, a colour with an alpha measured drawn over the ground.
-      * The severity keys are, in Light, the colours AppSeverityToBrushConverter fell
-        back to, and in Dark ClaudeForge's; the heading pair is ClaudeForge's, its
-        label 5.52:1 on its fill in Light and 6.05:1 in Dark.
+      * The severity keys are, in Light, the colours the package fell back to while it
+        left them to the host, and in Dark ClaudeForge's; the heading pair is
+        ClaudeForge's, its label 5.52:1 on its fill in Light and 6.05:1 in Dark.
       * The muted text and the divider are Fluent's SystemControlForegroundBaseMediumBrush
         and SystemControlForegroundBaseLowBrush, which the row asked for by name and
         Semi does not declare, so under the bundle they had painted nothing.
@@ -84,8 +84,8 @@
                     <SolidColorBrush x:Key="LE.VisitedBrush" Color="#6B3FA0" />  <!-- purple: visited URL -->
                     <SolidColorBrush x:Key="LE.EnvVarBrush" Color="#1565C0" />  <!-- blue: env-var token -->
 
-                    <!-- Tri-state boolean indicator colors: BoolToStatusBrushConverter's, and the
-                         classes StatusEnabled, StatusDisabled and StatusUnset -->
+                    <!-- The word of a tri-state boolean, by the classes StatusEnabled, StatusDisabled
+                         and StatusUnset -->
                     <SolidColorBrush x:Key="LE.BoolEnabled" Color="#2E7D32" />  <!-- green: true / enabled -->
                     <SolidColorBrush x:Key="LE.BoolDisabled" Color="#C62828" />  <!-- red: false / disabled -->
                     <SolidColorBrush x:Key="LE.BoolUnset" Color="#767676" />  <!-- grey: null / unset -->
@@ -119,7 +119,8 @@
                     <SolidColorBrush x:Key="LE.AccentBrush" Color="#0F4C81" />
                     <SolidColorBrush x:Key="LE.AccentBackgroundBrush" Color="#DCEAF7" />
 
-                    <!-- A setting's severity: its glyph, and text given its severity's class -->
+                    <!-- A setting's severity: its glyph, the outline and the tint of its danger's banner,
+                         and text given its severity's class -->
                     <SolidColorBrush x:Key="AppSeverityCriticalBrush" Color="#A8071A" />
                     <SolidColorBrush x:Key="AppSeverityCautionBrush" Color="#874400" />
                     <SolidColorBrush x:Key="AppSeverityInfoBrush" Color="#0050B3" />
@@ -275,9 +276,11 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.JsonKeywordBrush}" />
     </Style>
 
-    <!-- States: a severity, which EditorClasses.Severity gives a host's own element too; a true,
-         false or unset value's word; and a scope's badge and its label, which a host colours for
-         each scope by the class of its id, in a style of its own added after the include. -->
+    <!-- States, each shown through a data template of the package's: a severity, which
+         EditorClasses.Severity gives a host's own element too, and its banner; a true, false or
+         unset value's word; and a scope's badge and its label, which a host colours for each scope
+         by the class of its id, Scope- and then the id, in a style of its own added after the
+         include. -->
     <Style Selector=".SeverityCritical" x:SetterTargetType="StyledElement">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSeverityCriticalBrush}" />
     </Style>
@@ -290,6 +293,23 @@
     <Style Selector=".SeverityNeutral" x:SetterTargetType="StyledElement">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource AppSeverityNeutralBrush}" />
     </Style>
+
+    <!-- A danger's banner, in its severity's colour: the line of its outline, and of its tint,
+         which DangerAssessmentTemplate fills with that line's own brush, so one style of a host's
+         for the line recolours both. -->
+    <Style Selector=".DangerBanner.SeverityCritical" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource AppSeverityCriticalBrush}" />
+    </Style>
+    <Style Selector=".DangerBanner.SeverityCaution" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource AppSeverityCautionBrush}" />
+    </Style>
+    <Style Selector=".DangerBanner.SeverityInfo" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource AppSeverityInfoBrush}" />
+    </Style>
+    <Style Selector=".DangerBanner.SeverityNeutral" x:SetterTargetType="StyledElement">
+        <Setter Property="Border.BorderBrush" Value="{DynamicResource AppSeverityNeutralBrush}" />
+    </Style>
+
     <Style Selector=".StatusEnabled" x:SetterTargetType="StyledElement">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource LE.BoolEnabled}" />
     </Style>

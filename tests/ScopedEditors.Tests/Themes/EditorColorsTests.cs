@@ -165,13 +165,20 @@ public sealed class EditorColorsTests
     // The classes
     // -----------------------------------------------------------------------
 
+    /// <summary>
+    /// Each class is in a row of <see cref="Palette.ByClass"/>, or is one of <see cref="Palette.NamesOfParts"/>, which colour
+    /// nothing, and in no row then; and the palette has a style for each row and no other.
+    /// </summary>
     [Fact]
-    public Task Every_class_of_EditorClasses_has_a_row_and_the_palette_has_a_style_for_each_row_and_no_other() =>
+    public Task Every_class_of_EditorClasses_has_a_row_or_only_names_a_part_and_the_palette_has_a_style_for_each_row_and_no_other() =>
         Session.Dispatch(() =>
         {
             Assert.Equal(
                 Constants(typeof(EditorClasses)).Order(StringComparer.Ordinal),
-                Palette.ByClass.SelectMany(painted => painted.Classes).Distinct().Order(StringComparer.Ordinal));
+                Palette.ByClass.SelectMany(painted => painted.Classes)
+                       .Distinct()
+                       .Concat(Palette.NamesOfParts)
+                       .Order(StringComparer.Ordinal));
 
             Styles palette = Assert.IsType<Styles>(Palette.Include(Palette.PaletteUri).Loaded);
             string?[] selectors = [.. palette.OfType<Style>().Select(style => style.Selector?.ToString()).Order(StringComparer.Ordinal)];
@@ -340,9 +347,9 @@ public sealed class EditorColorsTests
                     Palette.Painted painted = Palette.ByClass[index];
                     object? paint = Palette.PaintOf(carriers[index], painted.Carrier);
                     Color wanted = expected(painted, variant);
-                    if (paint is not ISolidColorBrush solid || solid.Color != wanted)
+                    if (Palette.Drawn(paint) != wanted)
                     {
-                        wrong.Add($"{painted.Name}'s {painted.Carrier} in {variant} is {paint?.ToString() ?? "nothing"}, "
+                        wrong.Add($"{painted.Name}'s {painted.Carrier} in {variant} is {Palette.Describe(paint)}, "
                                   + $"where {painted.Key} is {wanted}");
                     }
                 }

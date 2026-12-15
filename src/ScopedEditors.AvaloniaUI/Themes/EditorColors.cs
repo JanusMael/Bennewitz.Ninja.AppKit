@@ -50,16 +50,16 @@ public static class EditorColors
     /// <summary>The fill of the badge that marks a setting new.</summary>
     public const string AccentBackgroundBrush = "LE.AccentBackgroundBrush";
 
-    /// <summary>A critical setting's glyph, and text given its severity.</summary>
+    /// <summary>A critical setting's glyph, its banner's outline and tint, and text given its severity.</summary>
     public const string AppSeverityCriticalBrush = "AppSeverityCriticalBrush";
 
-    /// <summary>A setting's glyph that calls for caution, and text given its severity.</summary>
+    /// <summary>A setting's glyph that calls for caution, its banner's outline and tint, and text given its severity.</summary>
     public const string AppSeverityCautionBrush = "AppSeverityCautionBrush";
 
-    /// <summary>An informational setting's glyph, and text given its severity.</summary>
+    /// <summary>An informational setting's glyph, its banner's outline and tint, and text given its severity.</summary>
     public const string AppSeverityInfoBrush = "AppSeverityInfoBrush";
 
-    /// <summary>A neutral setting's glyph, and text given its severity.</summary>
+    /// <summary>A neutral setting's glyph, its banner's outline and tint, and text given its severity.</summary>
     public const string AppSeverityNeutralBrush = "AppSeverityNeutralBrush";
 
     /// <summary>A row's property name.</summary>
