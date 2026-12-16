@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -101,9 +102,14 @@ public static class CopyValue
 
         dg.SetValue(IsMenuAttachedProperty, true);
 
+        // Its tooltip and its id at a style's priority, so that what a host sets on the item, or gives it by a style,
+        // wins over each and stays.
         MenuItem copyItem = new() { Header = WrapperStrings.LabelCopyValue };
-        ToolTip.SetTip(copyItem, WrapperStrings.TipCopyValue);
-        copyItem.Bind(AutomationProperties.AutomationIdProperty, dg.GetObservable(AutomationProperties.AutomationIdProperty, IdOfItem));
+        copyItem.SetValue(ToolTip.TipProperty, WrapperStrings.TipCopyValue, BindingPriority.Style);
+        copyItem.Bind(
+            AutomationProperties.AutomationIdProperty,
+            dg.GetObservable(AutomationProperties.AutomationIdProperty, IdOfItem),
+            BindingPriority.Style);
         copyItem.Click += OnCopyClick;
 
         if (dg.ContextMenu is null)

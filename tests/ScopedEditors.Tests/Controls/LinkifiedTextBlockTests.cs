@@ -1,12 +1,14 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Logging;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -134,6 +136,22 @@ public sealed class LinkifiedTextBlockTests : IDisposable
                 }
             });
         }, CancellationToken.None);
+
+    /// <summary>A description is a paragraph: it wraps though a host's style keeps every text block on one line.</summary>
+    [Fact]
+    public Task A_host_s_style_that_keeps_every_text_block_on_one_line_leaves_it_wrapping() => Session.Dispatch(() =>
+    {
+        Application.Current!.Styles.Add(new Style(selector => selector.OfType<TextBlock>())
+        {
+            Setters = { new Setter(TextBlock.TextWrappingProperty, TextWrapping.NoWrap) },
+        });
+        LinkifiedTextBlock text = new() { SourceText = "A description is a paragraph." };
+        TextBlock beside = new() { Text = "A text beside it is not.", TextWrapping = TextWrapping.Wrap };
+        beside.ClearValue(TextBlock.TextWrappingProperty);
+
+        ShownContent.WhileShown([text, beside], _ =>
+            Assert.Equal((TextWrapping.Wrap, TextWrapping.NoWrap), (text.TextWrapping, beside.TextWrapping)));
+    }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
     // What a press does
@@ -686,6 +704,30 @@ public sealed class LinkifiedTextBlockTests : IDisposable
                 $"{text}#link:{First}", $"{text}#link2:{First}", $"{text}#link:{Second}",
             ];
         }, CancellationToken.None);
+
+    /// <summary>
+    /// The text's own id is a constant, which its <c>x:Name</c> is no id beside, and one a host's style gives it takes its
+    /// place, in each link's id too.
+    /// </summary>
+    [Fact]
+    public Task Its_id_is_a_constant_whatever_its_x_Name_and_gives_way_to_one_a_host_s_style_gives_it() => Session.Dispatch(() =>
+    {
+        LinkifiedTextBlock text = new() { Name = "About", SourceText = $"See {First}" };
+
+        ShownContent.WhileShown([text], _ =>
+        {
+            Assert.Equal("LinkifiedText", ControlAutomationPeer.CreatePeerForElement(text).GetAutomationId());
+
+            Application.Current!.Styles.Add(new Style(selector => selector.OfType<TextBlock>().Class("LinkifiedText"))
+            {
+                Setters = { new Setter(AutomationProperties.AutomationIdProperty, "about") },
+            });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(
+                ["about", $"about#link:{First}"],
+                new Control[] { text, Assert.Single(DescriptionLinks.In(text)) }.Select(AutomationProperties.GetAutomationId));
+        });
+    }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
     // Helpers

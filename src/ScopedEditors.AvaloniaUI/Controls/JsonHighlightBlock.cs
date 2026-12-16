@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
@@ -32,8 +33,13 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// either for every <see cref="ScrollViewer"/> replaces them.
 /// </para>
 /// <para>
-/// Its automation id is <c>JsonHighlight</c> unless the host sets one, and its text's is that id
-/// and then <c>#text</c>. A tooltip the host sets on it shows over its text too.
+/// Its automation id is <c>JsonHighlight</c>, whatever its <c>x:Name</c>, and its text's is its
+/// own and then <c>#text</c>; its name and its tooltip are the host's words, or the defaults of
+/// <see cref="WrapperStrings"/>. What a host sets on it, or gives it by a style, wins over each,
+/// and an element that labels it names it. Its tooltip shows over its text too, as soon as it
+/// would over the block, and always at the pointer: a placement set on the block holds beside
+/// the text alone. The block raises <see cref="ToolTip.ToolTipOpeningEvent"/>, by which a host
+/// may keep it shut, and <see cref="ToolTip.ToolTipClosingEvent"/> wherever it shows.
 /// </para>
 /// <para>
 /// ⚠ <b>A run's styles are applied again at each measure.</b> A style added while
@@ -66,9 +72,13 @@ public sealed class JsonHighlightBlock : ScrollViewer
     //  Its text
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ⚠ With no fill the pointer finds a text by its letters alone, so its tooltip would close at
+    // each gap between two words or two lines and open again at the next, while the pointer only
+    // passes over it and while it selects.
     private readonly SelectableTextBlock _textBlock = new()
     {
         Classes = { EditorClasses.JsonHighlightText },
+        Background = EditorColors.NoFill,
         FontFamily = new FontFamily("Cascadia Mono,Consolas,Courier New,monospace"),
         FontSize = 12,
         TextWrapping = TextWrapping.NoWrap,
@@ -79,6 +89,7 @@ public sealed class JsonHighlightBlock : ScrollViewer
     {
         HorizontalScrollBarVisibilityProperty.OverrideDefaultValue<JsonHighlightBlock>(ScrollBarVisibility.Auto);
         PaddingProperty.OverrideDefaultValue<JsonHighlightBlock>(new Thickness(12));
+        AutomationProperties.AutomationIdProperty.OverrideDefaultValue<JsonHighlightBlock>(EditorAutomationIds.JsonHighlight);
     }
 
     /// <summary>
@@ -88,14 +99,32 @@ public sealed class JsonHighlightBlock : ScrollViewer
     public JsonHighlightBlock()
     {
         Classes.Add(EditorClasses.JsonHighlight);
-        AutomationProperties.SetAutomationId(this, EditorAutomationIds.JsonHighlight);
-        AutomationProperties.SetName(this, WrapperStrings.NameJson);
-        ToolTip.SetTip(this, WrapperStrings.TipJson);
+
+        // Words the host may give are no default values. At a style's priority they give way to a
+        // host's style as a default value does.
+        string name = WrapperStrings.NameJson;
+        Bind(
+            AutomationProperties.NameProperty,
+            this.GetObservable(AutomationProperties.LabeledByProperty, label => label is null ? name : null),
+            BindingPriority.Style);
+        SetValue(ToolTip.TipProperty, WrapperStrings.TipJson, BindingPriority.Style);
+
+        _textBlock.Bind(
+            AutomationProperties.AutomationIdProperty,
+            this.GetObservable(AutomationProperties.AutomationIdProperty, id => id + EditorAutomationIds.Text),
+            BindingPriority.Style);
 
         // ⚠ A tip that is a control can be shown by one element alone: with it on both, the second
         // to open throws. So the text takes none of those, and pointed at then shows the block's,
         // the nearest above it.
-        _textBlock.Bind(ToolTip.TipProperty, this.GetObservable(ToolTip.TipProperty, tip => tip is Control ? null : tip));
+        _textBlock.Bind(
+            ToolTip.TipProperty,
+            this.GetObservable(ToolTip.TipProperty, tip => tip is Control ? null : tip),
+            BindingPriority.Style);
+        _textBlock.Bind(ToolTip.ShowDelayProperty, this.GetObservable(ToolTip.ShowDelayProperty), BindingPriority.Style);
+        _textBlock.Bind(ToolTip.BetweenShowDelayProperty, this.GetObservable(ToolTip.BetweenShowDelayProperty), BindingPriority.Style);
+        ToolTip.AddToolTipOpeningHandler(_textBlock, (_, e) => RaiseEvent(e));
+        ToolTip.AddToolTipClosingHandler(_textBlock, (_, e) => RaiseEvent(e));
         Content = _textBlock;
     }
 
@@ -113,10 +142,6 @@ public sealed class JsonHighlightBlock : ScrollViewer
         if (change.Property == JsonProperty)
         {
             RebuildInlines();
-        }
-        else if (change.Property == AutomationProperties.AutomationIdProperty)
-        {
-            AutomationProperties.SetAutomationId(_textBlock, AutomationProperties.GetAutomationId(this) + EditorAutomationIds.Text);
         }
     }
 

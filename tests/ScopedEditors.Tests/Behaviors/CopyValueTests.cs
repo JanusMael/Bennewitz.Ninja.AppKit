@@ -1,12 +1,14 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
-using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
@@ -16,12 +18,13 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Behaviors;
 
 /// <summary>
 /// <c>CopyValue</c>: the menu item it adds to a host's grid, alone in a menu of its own or after the host's items; the
-/// item's words, its tooltip and its id, which follows the grid's (<c>plans/00010</c>, decision 9); and that a press of it
-/// copies the cell that was right-clicked.
+/// item's words, its tooltip and its id, which follows the grid's (<c>plans/00010</c>, decision 9); that the grid's own
+/// parts stay as they were; and that a press of the item copies the cell that was right-clicked.
 /// </summary>
 /// <remarks>
 /// The host's words are the process's, so each test starts with none and <see cref="Dispose"/> takes them away again. The
-/// clipboard is the headless window's own, which nothing outside the test reads.
+/// clipboard is the headless platform's, one for every window, which nothing outside the tests reads: a test that finds
+/// nothing on it has emptied it first.
 /// </remarks>
 public sealed class CopyValueTests : IDisposable
 {
@@ -101,16 +104,51 @@ public sealed class CopyValueTests : IDisposable
         });
     }, CancellationToken.None);
 
+    /// <summary>
+    /// The grid's own parts, its headers, its rows, its cells and whatever its theme writes in each, are left as they are in
+    /// a grid that has no such item: the same parts, each with the same name, tooltip and id, or with none.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task The_grid_s_own_parts_are_those_of_a_grid_without_the_item(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Use(theme);
+        DataGrid grid = GridOf();
+        DataGrid plain = GridOf(copies: false);
+
+        ShownContent.WhileShown([grid, plain], _ =>
+        {
+            Assert.Null(plain.ContextMenu);
+            Assert.Single(ItemsOf(grid));
+            Assert.All(
+                (Type[])[typeof(DataGridColumnHeader), typeof(DataGridRow), typeof(DataGridCell), typeof(ScrollBar)],
+                kind => Assert.Contains(grid.GetVisualDescendants(), part => kind.IsInstanceOfType(part)));
+            Assert.Equal(PartsOf(plain), PartsOf(grid));
+        });
+
+        static string[] PartsOf(DataGrid grid) =>
+        [
+            .. grid.GetVisualDescendants()
+                   .OfType<Control>()
+                   .Select(part => $"{part.GetType().Name} {part.Name} named '{AutomationProperties.GetName(part)}', "
+                                   + $"tipped '{ToolTip.GetTip(part)}', id '{AutomationProperties.GetAutomationId(part)}'"),
+        ];
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // Its words, its tooltip and its id
     // -----------------------------------------------------------------------
 
-    /// <summary>The item is read by the words it shows, and its tooltip says what a press of it does.</summary>
+    /// <summary>
+    /// The item is read by the words it shows, once, in a menu that holds nothing else to read but its theme's empty text
+    /// for a gesture; and its tooltip, which opens as it is pointed at, says what a press of it does.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
     public Task The_item_is_read_by_the_words_it_shows_and_its_tooltip_says_what_a_press_does(HostTheme theme) => Session.Dispatch(() =>
     {
         Use(theme);
+        OpenTooltips.WithoutDelay(Application.Current!);
         DataGrid grid = GridOf();
 
         ShownContent.WhileShown([grid], window =>
@@ -119,10 +157,12 @@ public sealed class CopyValueTests : IDisposable
 
             MenuItem item = ItemOf(grid);
             Assert.Equal(["Copy value"], WordsShownBy(item));
-            Assert.Equal("Copy this cell's value to the clipboard", ToolTip.GetTip(item));
             Assert.Equal(
-                "MenuItem 'Copy value' (Copy this cell's value to the clipboard)",
-                ShownContent.Describe(ControlAutomationPeer.CreatePeerForElement(item)));
+                ["MenuItem 'Copy value' (Copy this cell's value to the clipboard)", "Text ''"],
+                ShownContent.Read(grid.ContextMenu!));
+            Assert.Equal(
+                ["MenuItem: Copy this cell's value to the clipboard"],
+                OpenTooltips.At(window, DescriptionLinks.CentreOf(window, item)));
         });
     }, CancellationToken.None);
 
@@ -149,9 +189,11 @@ public sealed class CopyValueTests : IDisposable
                 RightClick(window, CellThatShows(grid, "font"));
 
                 MenuItem item = ItemOf(grid);
+                Assert.Equal("Wert _kopieren", item.Header);
                 Assert.Equal(["Wert kopieren"], WordsShownBy(item));
-                Assert.Equal("Wert kopieren", ShownContent.PeerName(item));
-                Assert.Equal("Den Wert dieser Zelle in die Zwischenablage kopieren", ToolTip.GetTip(item));
+                Assert.Equal(
+                    ["MenuItem 'Wert kopieren' (Den Wert dieser Zelle in die Zwischenablage kopieren)", "Text ''"],
+                    ShownContent.Read(grid.ContextMenu!));
             });
         }, CancellationToken.None);
 
@@ -179,8 +221,39 @@ public sealed class CopyValueTests : IDisposable
             AutomationProperties.SetAutomationId(backups, null);
             Assert.Equal("CopyValue#copy-value", IdOfItem(backups));
         });
+    }, CancellationToken.None);
 
-        static string? IdOfItem(DataGrid grid) => AutomationProperties.GetAutomationId(ItemOf(grid));
+    /// <summary>
+    /// A tooltip and an id a host gives the item win, whether it sets them on the item or gives them by a style, which
+    /// reaches the item as its menu first opens, and stay when the grid's id changes.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task A_tooltip_and_an_id_a_host_gives_the_item_win_and_stay(bool byStyle) => Session.Dispatch(() =>
+    {
+        if (byStyle)
+        {
+            Application.Current!.Styles.Add(new Style(selector => selector.OfType<MenuItem>())
+            {
+                Setters = { new Setter(ToolTip.TipProperty, "Copies it"), new Setter(AutomationProperties.AutomationIdProperty, "copy") },
+            });
+        }
+
+        DataGrid grid = GridOf("settings");
+        ShownContent.WhileShown([grid], window =>
+        {
+            if (!byStyle)
+            {
+                ToolTip.SetTip(ItemOf(grid), "Copies it");
+                AutomationProperties.SetAutomationId(ItemOf(grid), "copy");
+            }
+
+            RightClick(window, CellThatShows(grid, "font"));
+            Assert.Equal(("Copies it", "copy"), (ToolTip.GetTip(ItemOf(grid)), IdOfItem(grid)));
+            AutomationProperties.SetAutomationId(grid, "backups");
+            Assert.Equal("copy", IdOfItem(grid));
+        });
     }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
@@ -217,6 +290,88 @@ public sealed class CopyValueTests : IDisposable
         });
     }, CancellationToken.None);
 
+    /// <summary>
+    /// A right click beside the cells, on a column's header, leaves nothing to copy: a press of the item then copies no
+    /// cell right-clicked before.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_press_of_the_item_after_a_right_click_beside_the_cells_copies_nothing(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Use(theme);
+        DataGrid grid = GridOf();
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            RightClick(window, CellThatShows(grid, "font"));
+            Press(window, ItemOf(grid), MouseButton.Left);
+            Assert.Equal("font", TextOnTheClipboardOf(window));
+            Empty(window);
+
+            DataGridColumnHeader header = Assert.Single(
+                grid.GetVisualDescendants().OfType<DataGridColumnHeader>(),
+                header => header.IsEffectivelyVisible && Equals(header.Content, "Value"));
+            Press(window, header, MouseButton.Right);
+            Assert.True(grid.ContextMenu!.IsOpen, "No menu opened over the header.");
+            Press(window, ItemOf(grid), MouseButton.Left);
+            Assert.False(grid.ContextMenu.IsOpen, "The menu over the header stayed open, so its item was not pressed.");
+            Assert.Null(TextOnTheClipboardOf(window));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// Each grid's item copies that grid's cell: in the menu of a grid that was not right-clicked, opened by the keyboard,
+    /// it copies nothing, though a cell of the grid beside it was.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_press_of_the_item_copies_no_cell_of_another_grid(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Use(theme);
+        DataGrid clicked = GridOf();
+        DataGrid beside = GridOf();
+
+        ShownContent.WhileShown([clicked, beside], window =>
+        {
+            Empty(window);
+            RightClick(window, CellThatShows(clicked, "font"));
+            DescriptionLinks.PressKey(window, PhysicalKey.Escape);
+            Assert.False(clicked.ContextMenu!.IsOpen, "Escape left the first grid's menu open.");
+
+            Assert.True(beside.Focus(NavigationMethod.Tab), "The second grid took no focus, so no key would reach it.");
+            DescriptionLinks.PressKey(window, PhysicalKey.ContextMenu);
+            Assert.True(beside.ContextMenu!.IsOpen, "The menu key opened no menu over the second grid.");
+            DescriptionLinks.PressKey(window, PhysicalKey.ArrowDown);
+            DescriptionLinks.PressKey(window, PhysicalKey.Enter);
+            Assert.False(beside.ContextMenu.IsOpen, "The second grid's menu stayed open, so its item was not pressed.");
+            Assert.Null(TextOnTheClipboardOf(window));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>Of a cell that shows more than one text, as a template column's may, a press of the item copies the first.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_press_of_the_item_copies_the_first_text_of_a_cell_that_shows_two(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Use(theme);
+        DataGrid grid = GridOf();
+        grid.Columns.Add(new DataGridTemplateColumn
+        {
+            Header = "Both",
+            CellTemplate = new FuncDataTemplate<Setting>((setting, _) => new StackPanel
+            {
+                Children = { new TextBlock { Text = $"{setting?.Name} first" }, new TextBlock { Text = $"{setting?.Name} second" } },
+            }),
+        });
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            RightClick(window, CellThatShows(grid, "font second"));
+            Press(window, ItemOf(grid), MouseButton.Left);
+            Assert.Equal("font first", TextOnTheClipboardOf(window));
+        });
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
@@ -236,7 +391,8 @@ public sealed class CopyValueTests : IDisposable
         }
     }
 
-    private static DataGrid GridOf(string? id = null)
+    /// <summary>A grid of two settings, of the id <paramref name="id"/>, with the item unless it <paramref name="copies"/> nothing.</summary>
+    private static DataGrid GridOf(string? id = null, bool copies = true)
     {
         DataGrid grid = new()
         {
@@ -252,7 +408,7 @@ public sealed class CopyValueTests : IDisposable
             },
         };
         AutomationProperties.SetAutomationId(grid, id);
-        CopyValue.SetIsEnabled(grid, true);
+        CopyValue.SetIsEnabled(grid, copies);
         return grid;
     }
 
@@ -260,6 +416,8 @@ public sealed class CopyValueTests : IDisposable
 
     /// <summary>The item the behaviour added to <paramref name="grid"/>'s menu: its last.</summary>
     private static MenuItem ItemOf(DataGrid grid) => Assert.IsType<MenuItem>(ItemsOf(grid)[^1]);
+
+    private static string? IdOfItem(DataGrid grid) => AutomationProperties.GetAutomationId(ItemOf(grid));
 
     /// <summary>The words <paramref name="item"/> shows, its gesture's text block, which holds none, left out.</summary>
     private static string[] WordsShownBy(MenuItem item) =>
@@ -283,6 +441,13 @@ public sealed class CopyValueTests : IDisposable
         window.MouseDown(centre, button, RawInputModifiers.None);
         window.MouseUp(centre, button, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>Takes what is on the clipboard off it.</summary>
+    private static void Empty(Window window)
+    {
+        Assert.True(window.Clipboard!.ClearAsync().IsCompletedSuccessfully, "The headless clipboard did not empty at once.");
+        Assert.Null(TextOnTheClipboardOf(window));
     }
 
     private static string? TextOnTheClipboardOf(Window window)
