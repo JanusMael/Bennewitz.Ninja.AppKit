@@ -65,6 +65,18 @@ public static class EditorClasses
     /// </summary>
     public const string TipCell = "TipCell";
 
+    /// <summary>
+    /// A <see cref="Controls.JsonHighlightBlock"/>, a scrolling view of highlighted JSON: it colours nothing, and a host's
+    /// style reaches the package's view alone by it, as <c>ScrollViewer.JsonHighlight</c>.
+    /// </summary>
+    public const string JsonHighlight = "JsonHighlight";
+
+    /// <summary>
+    /// The text inside a <see cref="Controls.JsonHighlightBlock"/>: it colours nothing itself, the classes of its runs do,
+    /// and a host's style reaches it alone as <c>SelectableTextBlock.JsonHighlightText</c>.
+    /// </summary>
+    public const string JsonHighlightText = "JsonHighlightText";
+
     /// <summary>A key in highlighted JSON, <see cref="EditorColors.JsonKeyBrush"/>.</summary>
     public const string JsonKey = "JsonKey";
 

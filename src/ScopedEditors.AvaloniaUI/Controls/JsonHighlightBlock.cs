@@ -1,15 +1,17 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 
 /// <summary>
-/// A read-only, selectable control that renders a JSON string with syntax
+/// A <see cref="ScrollViewer"/> that shows a JSON string, read-only and selectable, with syntax
 /// highlighting, each key, string, number and keyword a <see cref="Run"/> of its
 /// style class, which the palette's styles colour (<c>plans/00010</c>, decision 4).
 /// </summary>
@@ -22,6 +24,18 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// recolours the runs through their styles, with nothing rebuilt.
 /// </para>
 /// <para>
+/// To Avalonia's styling it is a <see cref="ScrollViewer"/>, its style key (decision 7): the
+/// host's theme and styles for one reach it, a style naming <c>JsonHighlightBlock</c> selects
+/// nothing, and a host's selects it alone as <c>ScrollViewer.JsonHighlight</c>, and its text as
+/// <c>SelectableTextBlock.JsonHighlightText</c>. ⚠ Its padding, and its horizontal bar, which
+/// shows once a line is wider than the view, are its default values, so a host's style that sets
+/// either for every <see cref="ScrollViewer"/> replaces them.
+/// </para>
+/// <para>
+/// Its automation id is <c>JsonHighlight</c> unless the host sets one, and its text's is that id
+/// and then <c>#text</c>. A tooltip the host sets on it shows over its text too.
+/// </para>
+/// <para>
 /// ⚠ <b>A run's styles are applied again at each measure.</b> A style added while
 /// the text is shown, to the application or to any element above it, takes every
 /// element's styles away, and Avalonia applies them again only to a layoutable
@@ -31,7 +45,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// styles that are already applied costs nothing.
 /// </para>
 /// </remarks>
-public sealed class JsonHighlightBlock : UserControl
+public sealed class JsonHighlightBlock : ScrollViewer
 {
     // ─────────────────────────────────────────────────────────────────────────
     //  Styled property
@@ -49,30 +63,44 @@ public sealed class JsonHighlightBlock : UserControl
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Internal controls
+    //  Its text
     // ─────────────────────────────────────────────────────────────────────────
 
-    private readonly SelectableTextBlock _textBlock;
+    private readonly SelectableTextBlock _textBlock = new()
+    {
+        Classes = { EditorClasses.JsonHighlightText },
+        FontFamily = new FontFamily("Cascadia Mono,Consolas,Courier New,monospace"),
+        FontSize = 12,
+        TextWrapping = TextWrapping.NoWrap,
+        VerticalAlignment = VerticalAlignment.Top,
+    };
 
-    /// <summary>Create a new <see cref="JsonHighlightBlock"/>.</summary>
+    static JsonHighlightBlock()
+    {
+        HorizontalScrollBarVisibilityProperty.OverrideDefaultValue<JsonHighlightBlock>(ScrollBarVisibility.Auto);
+        PaddingProperty.OverrideDefaultValue<JsonHighlightBlock>(new Thickness(12));
+    }
+
+    /// <summary>
+    /// Create a new <see cref="JsonHighlightBlock"/>, its name and its tooltip the host's words, or
+    /// the defaults of <see cref="WrapperStrings"/>.
+    /// </summary>
     public JsonHighlightBlock()
     {
-        _textBlock = new SelectableTextBlock
-        {
-            FontFamily = new FontFamily("Cascadia Mono,Consolas,Courier New,monospace"),
-            FontSize = 12,
-            TextWrapping = TextWrapping.NoWrap,
-            VerticalAlignment = VerticalAlignment.Top,
-        };
+        Classes.Add(EditorClasses.JsonHighlight);
+        AutomationProperties.SetAutomationId(this, EditorAutomationIds.JsonHighlight);
+        AutomationProperties.SetName(this, WrapperStrings.NameJson);
+        ToolTip.SetTip(this, WrapperStrings.TipJson);
 
-        Content = new ScrollViewer
-        {
-            Content = _textBlock,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Padding = new Thickness(12),
-        };
+        // ⚠ A tip that is a control can be shown by one element alone: with it on both, the second
+        // to open throws. So the text takes none of those, and pointed at then shows the block's,
+        // the nearest above it.
+        _textBlock.Bind(ToolTip.TipProperty, this.GetObservable(ToolTip.TipProperty, tip => tip is Control ? null : tip));
+        Content = _textBlock;
     }
+
+    /// <inheritdoc/>
+    protected override Type StyleKeyOverride => typeof(ScrollViewer);
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Lifecycle
@@ -85,6 +113,10 @@ public sealed class JsonHighlightBlock : UserControl
         if (change.Property == JsonProperty)
         {
             RebuildInlines();
+        }
+        else if (change.Property == AutomationProperties.AutomationIdProperty)
+        {
+            AutomationProperties.SetAutomationId(_textBlock, AutomationProperties.GetAutomationId(this) + EditorAutomationIds.Text);
         }
     }
 
