@@ -1,5 +1,6 @@
 using System.Reflection;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -16,8 +17,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 
 /// <summary>
 /// <c>TipCell</c>: a content control to Avalonia's styling, selected alone by its class (<c>plans/00010</c>, decision 7);
-/// and its fill (decision 4), transparent with no theme file included, so the pointer finds the whole cell and its tooltip
-/// covers it, read from <c>EditorColors.NoFill</c>, and a default value, which any style of a host's replaces.
+/// its tooltip, which its <c>Tip</c> gives it, or its host itself (decision 9); and its fill (decision 4), transparent
+/// with no theme file included, so the pointer finds the whole cell and its tooltip covers it, read from
+/// <c>EditorColors.NoFill</c>, and a default value, which any style of a host's replaces.
 /// </summary>
 /// <remarks>
 /// ⚠ The pointer finds only what a frame has drawn: Avalonia 12.1.3 hit-tests a visual through the draw list its render
@@ -58,6 +60,29 @@ public sealed class TipCellTests
         {
             window.Close();
         }
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// <c>Tip</c> is the cell's tooltip through each change of it; and a name and a tooltip the host sets on the cell
+    /// itself are the host's still once the cell is shown.
+    /// </summary>
+    [Fact]
+    public Task Its_tooltip_is_Tip_and_a_name_and_a_tooltip_the_host_sets_on_the_cell_stand() => Session.Dispatch(() =>
+    {
+        TipCell tipped = new() { Tip = "the path in full", Content = "a path" };
+        TipCell hosts = new() { Content = "a path" };
+        AutomationProperties.SetName(hosts, "the host's name");
+        ToolTip.SetTip(hosts, "the host's tooltip");
+
+        ShownContent.WhileShown([tipped, hosts], _ =>
+        {
+            Assert.Equal("the path in full", ToolTip.GetTip(tipped));
+            tipped.Tip = "another path in full";
+            Assert.Equal("another path in full", ToolTip.GetTip(tipped));
+
+            Assert.Equal("the host's name", AutomationProperties.GetName(hosts));
+            Assert.Equal("the host's tooltip", ToolTip.GetTip(hosts));
+        });
     }, CancellationToken.None);
 
     /// <summary>

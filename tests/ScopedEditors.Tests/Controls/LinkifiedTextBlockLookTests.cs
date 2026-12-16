@@ -5,7 +5,9 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Media.Transformation;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -37,6 +39,9 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
 
     private readonly List<string> _opened = [];
 
+    /// <summary>What the opener says of each address it is given.</summary>
+    private bool _takes = true;
+
     public LinkifiedTextBlockLookTests()
     {
         LinkifiedTextBlock.ResetForTests();
@@ -62,11 +67,17 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
 
     /// <summary>
     /// Each link's words are in their line's family, size, style, weight and stretch, through each change of them while
-    /// shown; and the link is as big as its words, and no taller than a line of the text that holds no link.
+    /// shown; the link is as big as its words, and no taller than a line of the text that holds no link; and its words
+    /// stand level with those beside them, within a quarter of their size.
     /// </summary>
+    /// <remarks>
+    /// Within, since Avalonia 12.1.3 sets a control in a line by its box and not by the words in it: at these sizes the
+    /// link's words stand two to four pixels above the line's, where <see cref="BaselineAlignment.Baseline"/>, a
+    /// container's default, leaves them four to eight above (measured 2026-12-15).
+    /// </remarks>
     [Theory]
     [MemberData(nameof(Themes))]
-    public Task Each_link_is_in_its_line_s_font_through_each_change_of_it_and_no_taller_than_a_line(HostTheme theme) =>
+    public Task Each_link_is_in_its_line_s_font_through_each_change_of_it_no_taller_than_a_line_and_near_level_with_its_words(HostTheme theme) =>
         Session.Dispatch(() =>
         {
             Palette.Use(Application.Current!, theme);
@@ -103,7 +114,30 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
                     Assert.True(
                         Math.Abs(link.Bounds.Width - words.Bounds.Width) < 1 && Math.Abs(link.Bounds.Height - words.Bounds.Height) < 1,
                         $"{words.Text}, {what}, is {link.Bounds.Size} around words of {words.Bounds.Size}.");
+
+                    double beside = BaselineBeside(link);
+                    double own = words.TranslatePoint(new Point(0, words.TextLayout.Baseline), text)!.Value.Y;
+                    Assert.True(
+                        Math.Abs(own - beside) < text.FontSize / 4,
+                        $"{words.Text}, {what}, stands at {own}, where the words beside it stand at {beside}.");
                 }
+            }
+
+            // Where the words of the line that holds the link's middle stand.
+            double BaselineBeside(HyperlinkButton link)
+            {
+                double top = 0;
+                foreach (TextLine line in text.TextLayout.TextLines)
+                {
+                    if (link.Bounds.Center.Y < top + line.Height)
+                    {
+                        return top + line.Baseline;
+                    }
+
+                    top += line.Height;
+                }
+
+                throw new InvalidOperationException($"No line of the text holds {link.Bounds}.");
             }
         }, CancellationToken.None);
 
@@ -176,8 +210,8 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
     /// <summary>
     /// A host's plain style for every link button, as one for the links of its own pages, changes nothing of a
     /// description's links that makes them look like the text of their line: their font, their keys' colours, the
-    /// underline an address alone has, and no padding, border, fill or transform. A link of the host's own beside them
-    /// takes the style whole.
+    /// underline an address alone has, and no padding, border, margin, smallest size, fill or transform. A link of the
+    /// host's own beside them takes the style whole.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -202,6 +236,9 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
                     new Setter(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough),
                     new Setter(TemplatedControl.PaddingProperty, new Thickness(7)),
                     new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(3)),
+                    new Setter(Layoutable.MarginProperty, new Thickness(4)),
+                    new Setter(Layoutable.MinWidthProperty, 500.0),
+                    new Setter(Layoutable.MinHeightProperty, 60.0),
                     new Setter(TemplatedControl.BackgroundProperty, Brushes.Yellow),
                     new Setter(Visual.RenderTransformProperty, TransformOperations.Parse("scale(2)")),
                 },
@@ -213,14 +250,14 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
             ShownContent.WhileShown([text, own], _ =>
             {
                 Assert.Equal(
-                    new Look(hosts, Colors.HotPink, "Strikethrough", new Thickness(7), new Thickness(3), Colors.Yellow, Matrix.CreateScale(2, 2)),
+                    new Look(hosts, Colors.HotPink, "Strikethrough", new Thickness(7), new Thickness(3), new Thickness(4), new Size(500, 60), Colors.Yellow, Matrix.CreateScale(2, 2)),
                     Look.Of(own));
                 Assert.Equal(AsTheLine(EditorColors.EnvVarBrush, ""), Look.Of(DescriptionLinks.OfKind(text, "EnvVar")));
                 Assert.Equal(AsTheLine(EditorColors.LinkBrush, "Underline"), Look.Of(DescriptionLinks.OfKind(text, "Link")));
             });
 
             Look AsTheLine(string key, string decorations) =>
-                new(Font.Of(text), Palette.ColourIn(palette, ThemeVariant.Light, key), decorations, default, default, Colors.Transparent, Matrix.Identity);
+                new(Font.Of(text), Palette.ColourIn(palette, ThemeVariant.Light, key), decorations, default, default, default, default, Colors.Transparent, Matrix.Identity);
         }, CancellationToken.None);
 
     /// <summary>
@@ -308,8 +345,9 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
             ThemeVariant variant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
             application.RequestedThemeVariant = variant;
             ResourceDictionary palette = Palette.Dictionary();
+            FakeEnvVarLinks variables = new();
             LinkifiedTextBlock text = new() { SourceText = $"Set {Variable} or see {Address}" };
-            LinkifiedTextBlock.SetEnvVarLinks(text, new FakeEnvVarLinks());
+            LinkifiedTextBlock.SetEnvVarLinks(text, variables);
             List<string> wrong = [];
 
             ShownContent.WhileShown([text], window =>
@@ -319,12 +357,18 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
                 (Size Variable, Size Address) atRest = (variable.Bounds.Size, address.Bounds.Size);
                 Point elsewhere = new(window.Width - 5, window.Height - 5);
 
+                // A press acts as it begins, so the opener takes nothing while the states of a link never opened are looked
+                // at. Each is pressed twice, by the mouse and by Space, and acts once each time, wherever it is let go.
+                _takes = false;
                 InEachState(variable, EditorColors.EnvVarBrush, "", underlined: false, atRest.Variable);
+                Assert.Equal([Variable, Variable], variables.Navigated);
                 InEachState(address, EditorColors.LinkBrush, "", underlined: true, atRest.Address);
-                Assert.Empty(_opened);
+                Assert.Equal([Address, Address], _opened);
+                Assert.False(address.IsVisited);
 
+                _takes = true;
                 DescriptionLinks.Press(window, address, Pressing.Invoke);
-                Assert.Equal([Address], _opened);
+                Assert.True(address.IsVisited);
                 InEachState(address, EditorColors.VisitedBrush, "visited, ", underlined: true, atRest.Address);
 
                 void InEachState(HyperlinkButton link, string key, string visited, bool underlined, Size atRest)
@@ -342,7 +386,6 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
                     Assert.True(link.IsPressed, "The link is not pressed.");
                     Check("pressed");
 
-                    // Let go elsewhere, a press opens nothing.
                     window.MouseMove(elsewhere, RawInputModifiers.None);
                     window.MouseUp(elsewhere, MouseButton.Left, RawInputModifiers.None);
                     Dispatcher.UIThread.RunJobs();
@@ -357,7 +400,6 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
                     Assert.True(link.IsPressed, "The link is not pressed by Space.");
                     Check("pressed by Space");
 
-                    // A link that loses the focus is no longer pressed, so letting go of the key opens nothing.
                     text.IsEnabled = false;
                     window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
                     Dispatcher.UIThread.RunJobs();
@@ -510,7 +552,7 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
     private Task<bool> Open(Visual from, Uri address)
     {
         _opened.Add(address.ToString());
-        return Task.FromResult(true);
+        return Task.FromResult(_takes);
     }
 
     /// <summary>What a text is set in.</summary>
@@ -524,7 +566,8 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
     }
 
     /// <summary>What a style gives a link button, which its words and its presenter take from it.</summary>
-    private sealed record Look(Font Font, Color? Colour, string Decorations, Thickness Padding, Thickness Border, Color? Fill, Matrix Transform)
+    private sealed record Look(
+        Font Font, Color? Colour, string Decorations, Thickness Padding, Thickness Border, Thickness Margin, Size Smallest, Color? Fill, Matrix Transform)
     {
         internal static Look Of(HyperlinkButton link) => new(
             new Font(link.FontFamily, link.FontSize, link.FontStyle, link.FontWeight, link.FontStretch),
@@ -532,6 +575,8 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
             string.Join(", ", link.GetValue(TextBlock.TextDecorationsProperty)?.Select(decoration => decoration.Location) ?? []),
             link.Padding,
             link.BorderThickness,
+            link.Margin,
+            new Size(link.MinWidth, link.MinHeight),
             Palette.Drawn(link.Background),
             link.GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault()?.Value ?? Matrix.Identity);
     }

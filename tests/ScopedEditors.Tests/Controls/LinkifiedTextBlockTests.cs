@@ -32,7 +32,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 public sealed class LinkifiedTextBlockTests : IDisposable
 {
     private const string First = "https://example.com/first";
-    private const string Second = "https://example.com/second";
+
+    /// <summary>With an upper-case letter in its path, which no server has to take for a lower-case one.</summary>
+    private const string Second = "https://example.com/Second";
+
     private const string Variable = "EDITOR_HOME_DIR";
 
     /// <summary>What stands in a text block's text for a control in its line: Unicode's object replacement character.</summary>
@@ -56,7 +59,11 @@ public sealed class LinkifiedTextBlockTests : IDisposable
     public static TheoryData<Pressing> Pressings => [.. Enum.GetValues<Pressing>()];
 
     /// <summary>What an opener does that opens nothing.</summary>
-    public static TheoryData<string> Unopened => ["says no", "throws", "fails later", "is the window's own"];
+    public static TheoryData<string> Unopened => ["says no", "throws", "is cancelled", "fails later", "is the window's own"];
+
+    /// <summary>What has a link's text arranged while the mouse's button is down on the link.</summary>
+    public static MatrixTheoryData<HostTheme, string> ThemesAndArranging =>
+        new([HostTheme.Semi, HostTheme.Fluent], ["the box above grows as the press takes its focus", "what is above grows", "a link half out of view comes into it"]);
 
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
@@ -152,8 +159,8 @@ public sealed class LinkifiedTextBlockTests : IDisposable
                 HyperlinkButton[] links = DescriptionLinks.In(text);
                 Assert.Equal([Variable, First, Second], links.Select(link => DescriptionLinks.WordsOf(link).Text));
 
-                // Given an address of its own, a link would open it as well, past the opener; and on the headless platform,
-                // whose launcher opens nothing, nothing but this would show it.
+                // Given an address of its own, a link would open it as well, past the opener, through the launcher of this
+                // window, a headless one's, which would show nothing of it.
                 Assert.All(links, link => Assert.Null(link.NavigateUri));
                 foreach (HyperlinkButton link in links)
                 {
@@ -176,13 +183,114 @@ public sealed class LinkifiedTextBlockTests : IDisposable
         }, CancellationToken.None);
 
     /// <summary>
-    /// A press of a link is the link's alone, whichever way it is made: a button the text is in hears nothing of it, where
-    /// it hears the click of another button in its content.
+    /// A press opens its address, or goes to its variable, once, though its text is arranged before the button is let go:
+    /// as the press takes the focus from a box above that then grows, as what is above grows of itself, and as a scroll
+    /// viewer brings a link half out of view whole into it.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ An arrange takes a text's links out of the visual tree and puts them back, which ends a press: the link is no
+    /// longer pressed by the time the button is let go, and a button that clicks then would not.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(ThemesAndArranging))]
+    public Task A_press_acts_once_though_its_text_is_arranged_before_the_button_is_let_go(HostTheme theme, string arranging) =>
+        Session.Dispatch(() =>
+        {
+            Palette.Use(Application.Current!, theme);
+            bool outOfView = arranging == "a link half out of view comes into it";
+            string filler = outOfView ? string.Join(' ', Enumerable.Repeat("words that fill the view and go on", 40)) : "Plain words";
+            FakeEnvVarLinks variables = new();
+            TextBox box = new();
+            Border above = new() { Height = 20 };
+            LinkifiedTextBlock text = new() { SourceText = $"{filler} and {Variable} then {filler} and {First} then {filler}" };
+            LinkifiedTextBlock.SetEnvVarLinks(text, variables);
+
+            // A text that a scroll viewer scrolls itself, with no panel between the two, is arranged each time it scrolls.
+            ScrollViewer viewer = new() { Content = outOfView ? text : new StackPanel { Children = { box, above, text } } };
+            Window window = new() { Width = 600, Height = 200, Content = viewer };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            try
+            {
+                if (arranging == "the box above grows as the press takes its focus")
+                {
+                    box.LostFocus += (_, _) => above.Height += 10;
+                }
+
+                foreach (HyperlinkButton link in DescriptionLinks.In(text))
+                {
+                    string words = DescriptionLinks.WordsOf(link).Text!;
+                    if (outOfView)
+                    {
+                        double top = link.TranslatePoint(default, text)!.Value.Y;
+                        viewer.Offset = new Vector(0, top + (link.Bounds.Height / 2) - viewer.Viewport.Height);
+                    }
+                    else
+                    {
+                        Assert.True(box.Focus(), "The box took no focus, so the press would take none from it.");
+                    }
+
+                    Dispatcher.UIThread.RunJobs();
+                    Point at = link.TranslatePoint(new Point(8, 3), window) ?? throw new InvalidOperationException("The link is not in the window.");
+                    window.MouseMove(at, RawInputModifiers.None);
+                    window.MouseDown(at, MouseButton.Left, RawInputModifiers.None);
+                    if (arranging == "what is above grows")
+                    {
+                        above.Height += 10;
+                    }
+
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.False(link.IsPressed, $"{words} is still pressed, so nothing arranged its text while the button was down.");
+                    window.MouseUp(at, MouseButton.Left, RawInputModifiers.None);
+                    Dispatcher.UIThread.RunJobs();
+                }
+
+                Assert.Equal([Variable], variables.Navigated);
+                Assert.Equal([First], _opened.Select(opened => opened.Address));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+
+    /// <summary>The links of a row whose value is locked act as any other's, though its editor is disabled.</summary>
+    [Fact]
+    public Task The_links_of_a_locked_row_open_their_address_and_go_to_their_variable() => Session.Dispatch(() =>
+    {
+        FakeEnvVarLinks variables = new();
+        FakeEditorSchema schema = new("settings.home") { Description = $"Read from {Variable}, see {First}", IsReadOnly = true };
+        StringPropertyEditorViewModel editor = new(schema, FakeEditorScope.User);
+        PropertyEditorWrapper row = new() { DataContext = editor };
+        LinkifiedTextBlock.SetEnvVarLinks(row, variables);
+        Assert.True(editor.IsLocked);
+
+        ShownContent.WhileShown([row], window =>
+        {
+            LinkifiedTextBlock description = Assert.Single(row.GetVisualDescendants().OfType<LinkifiedTextBlock>());
+            Assert.All(DescriptionLinks.In(description), link => DescriptionLinks.Press(window, link, Pressing.Click));
+
+            Assert.Equal([Variable], variables.Navigated);
+            Assert.Equal([First], _opened.Select(opened => opened.Address));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// A press of a link is the link's alone, whichever way it is made and however long its opener takes: a button the
+    /// text is in hears nothing of it, where it hears the click of another button in its content.
     /// </summary>
     [Theory]
     [MemberData(nameof(Pressings))]
     public Task A_press_of_a_link_is_no_click_of_a_button_the_text_is_in(Pressing pressing) => Session.Dispatch(() =>
     {
+        // It never answers, so a click marked as handled only once the opener has would have gone on up the tree.
+        TaskCompletionSource<bool> opening = new();
+        LinkifiedTextBlock.OpenLink = (from, address) =>
+        {
+            _ = Open(from, address);
+            return opening.Task;
+        };
         FakeEnvVarLinks variables = new();
         LinkifiedTextBlock text = new() { SourceText = $"Set {Variable} or see {First}" };
         LinkifiedTextBlock.SetEnvVarLinks(text, variables);
@@ -205,9 +313,42 @@ public sealed class LinkifiedTextBlockTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
-    /// A link whose address did not open is not marked: the opener said no, threw, failed once the press was over, or is
-    /// the window's own, which on the headless platform opens nothing. Only what an opener threw is written, a Warning
-    /// that names its type and nothing of its message. An opener that opens marks the same link after that.
+    /// With no test's opener in its place, a link hands its address, spelled as in the text, to the launcher of the window
+    /// it is in, and is marked when the launcher takes it and only then.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task A_link_hands_its_address_to_the_launcher_of_its_window_and_is_marked_only_when_that_takes_it(bool takes) =>
+        Session.Dispatch(() =>
+        {
+            LinkifiedTextBlock.ResetForTests();
+            RecordingLauncher launcher = new(takes);
+            LinkifiedTextBlock text = new() { SourceText = $"See {Second}" };
+            Window window = launcher.NewWindow();
+            window.Content = text;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            try
+            {
+                HyperlinkButton link = Assert.Single(DescriptionLinks.In(text));
+                DescriptionLinks.Press(window, link, Pressing.Invoke);
+
+                Assert.Equal([Second], launcher.Launched);
+                Assert.Equal(takes, link.IsVisited);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// A link whose address did not open is not marked: the opener said no, threw, was cancelled, failed once the press
+    /// was over, or is the window's own, which on the headless platform opens nothing. Only what an opener threw is
+    /// written, a Warning that names its type and nothing of its message. An opener that opens marks the same link after
+    /// that.
     /// </summary>
     [Theory]
     [MemberData(nameof(Unopened))]
@@ -224,6 +365,9 @@ public sealed class LinkifiedTextBlockTests : IDisposable
                     break;
                 case "throws":
                     LinkifiedTextBlock.OpenLink = (_, _) => throw new InvalidOperationException("no browser is set");
+                    break;
+                case "is cancelled":
+                    LinkifiedTextBlock.OpenLink = (_, _) => Task.FromCanceled<bool>(new CancellationToken(canceled: true));
                     break;
                 case "fails later":
                     LinkifiedTextBlock.OpenLink = (_, _) => later.Task;
@@ -249,6 +393,7 @@ public sealed class LinkifiedTextBlockTests : IDisposable
                 (LogEventLevel Level, string Area, string Template, string Values)[] written = opener switch
                 {
                     "throws" => [(LogEventLevel.Warning, LogArea.Control, "[Editor.LinkFailed] reason={Reason}", "InvalidOperationException")],
+                    "is cancelled" => [(LogEventLevel.Warning, LogArea.Control, "[Editor.LinkFailed] reason={Reason}", "TaskCanceledException")],
                     "fails later" => [(LogEventLevel.Warning, LogArea.Control, "[Editor.LinkFailed] reason={Reason}", "TimeoutException")],
                     var _ => [],
                 };
@@ -263,7 +408,8 @@ public sealed class LinkifiedTextBlockTests : IDisposable
 
     /// <summary>
     /// An address that opens once its line has been built again is marked in the line as it is by then, wherever it
-    /// stands in it and however its host is spelled, and no other address is, one of another part of its page included.
+    /// stands in it and however its host is spelled, and no other address is: neither another part of its page nor a page
+    /// whose path differs in case alone.
     /// </summary>
     [Fact]
     public Task Each_link_to_an_address_is_marked_once_it_opened_in_a_line_built_again_meanwhile_too() => Session.Dispatch(() =>
@@ -275,16 +421,16 @@ public sealed class LinkifiedTextBlockTests : IDisposable
         ShownContent.WhileShown([text], window =>
         {
             DescriptionLinks.Press(window, Assert.Single(DescriptionLinks.In(text)), Pressing.Invoke);
-            text.SourceText = $"See {First} or {Second} or HTTPS://Example.com/first or {First}#part";
+            text.SourceText = $"See {First} or {Second} or HTTPS://Example.com/first or {First}#part or https://example.com/FIRST";
             Dispatcher.UIThread.RunJobs();
             HyperlinkButton[] links = DescriptionLinks.In(text);
-            Assert.Equal([false, false, false, false], links.Select(link => link.IsVisited));
+            Assert.Equal([false, false, false, false, false], links.Select(link => link.IsVisited));
 
             opening.SetResult(true);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal([true, false, true, false], links.Select(link => link.IsVisited));
-            Assert.Equal([true, false, true, false], links.Select(link => link.Classes.Contains("Visited")));
+            Assert.Equal([true, false, true, false, false], links.Select(link => link.IsVisited));
+            Assert.Equal([true, false, true, false, false], links.Select(link => link.Classes.Contains("Visited")));
         });
     }, CancellationToken.None);
 
@@ -320,8 +466,8 @@ public sealed class LinkifiedTextBlockTests : IDisposable
 
     /// <summary>
     /// A contract set on a window reaches the description of a row in it, whether it is set before the row is shown or
-    /// after: the variable's tooltip holds what the contract says of it, and a click goes to it. While none is set, the
-    /// name is plain text and no control.
+    /// after: the variable's tooltip holds what the contract says of it, and a click goes to it; and one set in its place
+    /// takes both over. While none is set, the name is plain text and no control.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -359,6 +505,15 @@ public sealed class LinkifiedTextBlockTests : IDisposable
                 Assert.Equal(Variable, DescriptionLinks.WordsOf(link).Text);
                 Assert.Equal($"{Variable}\nWhere the editor keeps its files\n\nClick to go to it.", ToolTip.GetTip(link));
                 DescriptionLinks.Press(window, link, Pressing.Click);
+                Assert.Equal([Variable], variables.Navigated);
+
+                FakeEnvVarLinks others = new() { Descriptions = { [Variable] = "Where another editor keeps its files" } };
+                LinkifiedTextBlock.SetEnvVarLinks(window, others);
+                Dispatcher.UIThread.RunJobs();
+                HyperlinkButton now = Assert.Single(DescriptionLinks.In(description));
+                Assert.Equal($"{Variable}\nWhere another editor keeps its files\n\nClick to go to it.", ToolTip.GetTip(now));
+                DescriptionLinks.Press(window, now, Pressing.Click);
+                Assert.Equal([Variable], others.Navigated);
                 Assert.Equal([Variable], variables.Navigated);
 
                 LinkifiedTextBlock.SetEnvVarLinks(window, null);
@@ -478,14 +633,41 @@ public sealed class LinkifiedTextBlockTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
+    /// A name and a tooltip the host sets on the text are the host's still once its line has been built, and built again
+    /// for another text and another contract.
+    /// </summary>
+    [Fact]
+    public Task A_name_and_a_tooltip_the_host_sets_on_the_text_stand_through_each_line_built() => Session.Dispatch(() =>
+    {
+        LinkifiedTextBlock text = new();
+        AutomationProperties.SetName(text, "the host's name");
+        ToolTip.SetTip(text, "the host's tooltip");
+        AssertTheHosts();
+
+        text.SourceText = $"Set {Variable} or see {First}";
+        AssertTheHosts();
+        LinkifiedTextBlock.SetEnvVarLinks(text, new FakeEnvVarLinks());
+        Assert.Equal(2, DescriptionLinks.In(text).Length);
+        AssertTheHosts();
+        text.SourceText = "Plain words";
+        AssertTheHosts();
+
+        void AssertTheHosts()
+        {
+            Assert.Equal("the host's name", AutomationProperties.GetName(text));
+            Assert.Equal("the host's tooltip", ToolTip.GetTip(text));
+        }
+    }, CancellationToken.None);
+
+    /// <summary>
     /// Each link's id is the text's own and then its role, so that each is found whatever words it shows; a variable or an
-    /// address the line names twice takes its place from the second; and each follows an id the host sets on the text.
+    /// address the line names again takes its place, from the second on; and each follows an id the host sets on the text.
     /// </summary>
     [Fact]
     public Task Each_link_s_id_is_the_text_s_own_and_its_role_numbered_where_it_repeats_and_follows_an_id_the_host_sets() =>
         Session.Dispatch(() =>
         {
-            LinkifiedTextBlock text = new() { SourceText = $"Set A_B or A_B or A_C, see {First} and {First} or {Second}" };
+            LinkifiedTextBlock text = new() { SourceText = $"Set A_B or A_B or A_C or A_B, see {First} and {First} or {Second}" };
             LinkifiedTextBlock.SetEnvVarLinks(text, new FakeEnvVarLinks());
 
             Assert.Equal("LinkifiedText", AutomationProperties.GetAutomationId(text));
@@ -500,7 +682,7 @@ public sealed class LinkifiedTextBlockTests : IDisposable
 
             static string[] IdsOf(string text) =>
             [
-                $"{text}#env:A_B", $"{text}#env2:A_B", $"{text}#env:A_C",
+                $"{text}#env:A_B", $"{text}#env2:A_B", $"{text}#env:A_C", $"{text}#env3:A_B",
                 $"{text}#link:{First}", $"{text}#link2:{First}", $"{text}#link:{Second}",
             ];
         }, CancellationToken.None);

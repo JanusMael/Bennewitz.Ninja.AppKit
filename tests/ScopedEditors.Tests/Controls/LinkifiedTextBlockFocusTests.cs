@@ -1,8 +1,10 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Logging;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -12,9 +14,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 
 /// <summary>
 /// The keyboard's focus on a description's link (<c>plans/00010</c>, decision 9, a link reached by the keyboard), under
-/// Semi and under Fluent: a link that has it keeps it each time its text is arranged again, shown as it was shown; Tab to
-/// a link out of view brings it into view, and the next Tab goes on from there; and whoever scrolls away from it is not
-/// pulled back.
+/// Semi and under Fluent: a link that has it keeps it each time its text is arranged again, shown as it was shown, its
+/// ring with it, and at the size a host's style gives a link that has the focus; Tab to a link out of view brings it into
+/// view, and the next Tab goes on from there; and whoever scrolls away from it is not pulled back.
 /// </summary>
 /// <remarks>
 /// ⚠ At each arrange Avalonia 12.1.3's <see cref="TextBlock"/> takes the controls in its line out of the visual tree and
@@ -26,6 +28,7 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
     private const string First = "https://example.com/first";
     private const string Second = "https://example.com/second";
 
+    private readonly ILogSink? _sink = Logger.Sink;
     private readonly List<string> _opened = [];
 
     public LinkifiedTextBlockFocusTests()
@@ -46,12 +49,13 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
     public void Dispose()
     {
         LinkifiedTextBlock.ResetForTests();
+        Logger.Sink = _sink;
     }
 
     /// <summary>
-    /// A link Tab reached keeps the focus, and shows it, when what sits above its text grows, when the window narrows,
-    /// when the theme changes and when Enter has opened it; one the mouse pressed keeps it unshown; and the text takes no
-    /// focus from a control that has it.
+    /// A link Tab reached keeps the focus, and shows it, one ring drawn round it, when what sits above its text grows,
+    /// when the window narrows, when the theme changes and when Enter has opened it; one the mouse pressed keeps it
+    /// unshown; and the text takes no focus from a control that has it.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -106,7 +110,110 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
                     Assert.True(
                         link.Classes.Contains(":focus-visible") == shown,
                         $"The link {(shown ? "does not show" : "shows")} that it has the focus {when}.");
+
+                    // What a person sees of it: the theme's ring, in the layer above the window's content.
+                    AdornerLayer layer = AdornerLayer.GetAdornerLayer(link) ?? throw new InvalidOperationException("The window has no layer for a ring.");
+                    Visual[] ringed = [.. layer.Children.Select(AdornerLayer.GetAdornedElement).OfType<Visual>()];
+                    Assert.True(
+                        ringed.SequenceEqual(shown ? [link] : []),
+                        $"The rings {when} are round [{string.Join<Visual>(", ", ringed)}], where {(shown ? "the link alone is" : "nothing is")} to have one.");
                 }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// A link that a host's style makes larger while it has the focus is laid out at that size as Tab reaches it and when
+    /// what sits above its text grows, and at its line's once the focus has gone on; and Avalonia's layout settles.
+    /// </summary>
+    /// <remarks>
+    /// Given the focus back only once its text had been arranged, the link was measured without it at each arrange and
+    /// changed its size as the focus came back, which had the text arranged again. Avalonia gave up after ten rounds, said
+    /// "Layout cycle detected", and left the link cut off at the size of its line.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_link_a_host_s_style_makes_larger_while_it_has_the_focus_is_laid_out_at_that_size_and_settles(HostTheme theme) =>
+        Session.Dispatch(() =>
+        {
+            CapturingSink sink = new();
+            Logger.Sink = sink;
+            Application application = Application.Current!;
+            Palette.Use(application, theme);
+            application.Styles.Add(new Style(selector => selector.OfType<HyperlinkButton>().Class("Link").Class(":focus"))
+            {
+                Setters = { new Setter(TemplatedControl.FontSizeProperty, 30.0) },
+            });
+            Border above = new() { Height = 20 };
+            LinkifiedTextBlock text = new() { SourceText = $"See {First} and go on" };
+            Button after = new() { Content = "after" };
+
+            ShownContent.WhileShown([above, text, after], window =>
+            {
+                HyperlinkButton link = Assert.Single(DescriptionLinks.In(text));
+                TextBlock words = DescriptionLinks.WordsOf(link);
+                Size atRest = link.Bounds.Size;
+
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                AssertLarger("once Tab reached it");
+                above.Height = 60;
+                Dispatcher.UIThread.RunJobs();
+                AssertLarger("once what sits above its text grew");
+
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                Assert.True(after.IsFocused, "Tab did not go on to the control after the text.");
+                Assert.Equal(atRest, link.Bounds.Size);
+                Assert.Empty(sink.Tagged("Layout cycle detected"));
+
+                void AssertLarger(string when)
+                {
+                    Assert.True(link.IsFocused, $"The link does not have the focus {when}.");
+                    Assert.Equal(30, words.FontSize);
+                    Assert.True(
+                        link.Bounds.Height >= words.TextLayout.Height && link.Bounds.Width >= words.TextLayout.Width && link.Bounds.Height > atRest.Height,
+                        $"The link, {when}, is {link.Bounds.Size} around words of {words.TextLayout.Width} by {words.TextLayout.Height}; it was {atRest} at rest.");
+                }
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Where a host refuses a link the focus it is given back, the text asks for nothing more to be brought into view on
+    /// that link's account, and still lets what is asked for after that through: another of its links comes into view.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_text_whose_link_was_refused_the_focus_still_brings_its_links_into_view(HostTheme theme) =>
+        Session.Dispatch(() =>
+        {
+            Palette.Use(Application.Current!, theme);
+            (LinkifiedTextBlock text, ScrollViewer viewer, Window window) = ShowAScrolledText();
+
+            try
+            {
+                HyperlinkButton[] links = DescriptionLinks.In(text);
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                Assert.True(links[0].IsFocused, "Tab did not reach the first link.");
+                bool refused = false;
+                window.AddHandler(InputElement.GettingFocusEvent, (_, e) =>
+                {
+                    if (ReferenceEquals(e.NewFocusedElement, links[0]))
+                    {
+                        refused = e.TryCancel();
+                    }
+                });
+
+                text.Margin = new Thickness(0, 3, 0, 0);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(refused, "The link was not given the focus back, so nothing refused it.");
+                Assert.False(links[0].IsFocused, "The link has the focus it was refused.");
+
+                double before = viewer.Offset.Y;
+                links[1].BringIntoView();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(viewer.Offset.Y > before, $"The text is still at {viewer.Offset.Y}: the second link was not brought into view.");
             }
             finally
             {

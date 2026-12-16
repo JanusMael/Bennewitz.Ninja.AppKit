@@ -12,9 +12,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- A description's links, each a button in a line of text (LinkifiedTextBlock): in the
-         line's own font, with no padding, border or fill, and no press that shrinks it, in any
-         state, under Semi and under Fluent. The whole font is set, though a theme gives a link
-         button only a size and a weight, since a host may give the links of its own pages more.
+         line's own font, with no padding, border, margin or fill, and no press that shrinks it, in
+         any state, under Semi and under Fluent. The whole font is set, though a theme gives a link
+         button only a size and a weight, since a host may give the links of its own pages more; and
+         so are a margin and a smallest size, which would make the line taller.
 
          ⚠ The fill is transparent, never null: a null fill takes no pointer, and on the headless
          platform neither does text, so under Semi a link with no fill could not be clicked there. -->
@@ -26,6 +27,9 @@
         <Setter Property="FontStretch" Value="{Binding $parent[TextBlock].FontStretch}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="RenderTransform" Value="none" />
     </Style>

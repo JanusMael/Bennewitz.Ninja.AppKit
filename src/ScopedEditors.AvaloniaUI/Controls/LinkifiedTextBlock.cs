@@ -21,9 +21,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// <para>
 /// A link is a <see cref="HyperlinkButton"/> in the text's own line, which wraps with the prose around it: Tab reaches
 /// it, Enter and Space press it and UI Automation invokes it, and its name and its tooltip say what a press does
-/// (<c>plans/00010</c>, decision 9). An address opens in the user's browser. A variable's name goes where the host's
-/// <see cref="IEnvVarLinks.Navigate"/> takes it; with no contract in reach it is plain text, as is an address that is no
-/// absolute one, since a link that can do nothing is none.
+/// (<c>plans/00010</c>, decision 9), which it does as the press begins. An address opens in the user's browser. A
+/// variable's name goes where the host's <see cref="IEnvVarLinks.Navigate"/> takes it; with no contract in reach it is
+/// plain text, as is an address that is no absolute one, since a link that can do nothing is none.
 /// </para>
 /// <para>
 /// An address carries the style class <see cref="EditorClasses.Link"/>, and <see cref="EditorClasses.Visited"/> as well
@@ -156,29 +156,33 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     /// next Tab began again at the window's first control. So the link that had the focus is given it back, and the
     /// request that makes of a scroll viewer, to bring the link into view, goes no further than the text: it would pull
     /// back whoever scrolls the text away from the link.
+    /// <para>
+    /// It is given back as the link comes back into the tree, before the text arranges it: a link is measured again
+    /// there, and one that a host's style sizes while it has the focus would be measured without it, then change its
+    /// size as the focus came back and have the text arranged again, round and round until Avalonia stops.
+    /// </para>
     /// </remarks>
     protected override Size ArrangeOverride(Size finalSize)
     {
-        HyperlinkButton? focused = _links.Find(link => link.Button.IsFocused)?.Button;
-        bool shown = focused?.Classes.Contains(":focus-visible") == true;
-
-        Size arranged = base.ArrangeOverride(finalSize);
-        if (focused is null)
+        if (_links.Find(link => link.Button.IsFocused)?.Button is not { } focused)
         {
-            return arranged;
+            return base.ArrangeOverride(finalSize);
         }
 
+        NavigationMethod asItWasShown = focused.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+        focused.AttachedToVisualTree += GiveTheFocusBack;
         _givingTheFocusBack = true;
         try
         {
-            focused.Focus(shown ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+            return base.ArrangeOverride(finalSize);
         }
         finally
         {
             _givingTheFocusBack = false;
+            focused.AttachedToVisualTree -= GiveTheFocusBack;
         }
 
-        return arranged;
+        void GiveTheFocusBack(object? sender, VisualTreeAttachmentEventArgs e) => focused.Focus(asItWasShown);
     }
 
     // Matches http:// and https:// URLs, stopping at whitespace.
@@ -318,8 +322,10 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         TextBlock text = new() { Text = words };
         AutomationProperties.SetAccessibilityView(text, AccessibilityView.Raw);
 
+        // ⚠ It acts as the press begins. The text takes its links out of the visual tree each time it is arranged, which
+        // ends a press, so one that opened as the press ended would lose it whenever the press moved what is around it.
         // ⚠ NavigateUri stays unset: given one, the button opens it itself, past OpenLink.
-        HyperlinkButton button = new() { Content = text, Classes = { ofKind } };
+        HyperlinkButton button = new() { Content = text, ClickMode = ClickMode.Press, Classes = { ofKind } };
         foreach (AvaloniaProperty property in TakenFromTheButton)
         {
             text[!property] = button[!property];

@@ -24,5 +24,6 @@ public interface IEnvVarLinks
 
     /// <summary>Shows the variable <paramref name="name"/>, as whoever pressed its link asked.</summary>
     /// <param name="name">The variable's name, as the description writes it.</param>
+    /// <remarks>What it throws escapes the press, as what any click's handler of the host's throws does.</remarks>
     void Navigate(string name);
 }

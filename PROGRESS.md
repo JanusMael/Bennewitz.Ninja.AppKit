@@ -2150,10 +2150,11 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
     once it is active again.
 - **The links.** `LinkifiedTextBlock` shows each address, and each environment variable's name where a host gives it a
   contract, as a `HyperlinkButton` in its line, of the classes `Link` and `EnvVar`. Tab reaches it, and a click, Enter,
-  Space and UI Automation's invoke press it. It is named for what a press does, `Open <address>` or `Go to <name>`; its
-  tooltip says the same, and a variable's holds what the host says of it. Its words are a text block, never a string,
-  which both themes draw without its first underscore. They are in neither automation view, since the button's name holds
-  them, and what draws them, their colour, underline and font, is bound to the button's, each a value of their own.
+  Space and UI Automation's invoke press it; it acts as the press begins. It is named for what a press does,
+  `Open <address>` or `Go to <name>`; its tooltip says the same, and a variable's holds what the host says of it. Its
+  words are a text block, never a string, which both themes draw without its first underscore. They are in neither
+  automation view, since the button's name holds them, and what draws them, their colour, underline and font, is bound
+  to the button's, each a value of their own.
 - **A press on an address** goes through `LinkifiedTextBlock.OpenLink`, internal, by default the launcher of the window
   the link is in. The address is marked visited once it has opened, and a line built later marks it too, from one set for
   the process; `ResetForTests` puts the opener back and empties the set. What an opener throws is one Warning,
@@ -2173,6 +2174,13 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
 - **What goes.** `LinkifiedTextBlock.EnvVarDescriptionProvider` and `NavigateToEnvVarMessage`, a static function and a
   message through the process-wide messenger, which served one host for the whole process.
 - **Choices within the plan**, where it names no form:
+  - a link acts as the press begins, as it did before, and not as the press ends, a button's default. The text takes its
+    links out of the visual tree at each arrange, which ends a press, so a link that waited for the button to be let go
+    did nothing when the press itself moved what is around the text: when a box above it changed its size as it lost the
+    focus, or when a scroll viewer brought a link half out of view into it (found by the judge). Avalonia gives no way
+    to put a press back. The price: as before, a press is not taken back by moving off the link, and a finger that
+    scrolls from a link opens it as it touches; and Space held down acts again at each repeat, as Enter held down does
+    on any button (the finger measured 2026-12-15 on the link as it is now, and read in the source of the one before);
   - a link takes its line's whole font, where decision 7 names the family, the size and the weight: neither theme gives a
     link button a style or a stretch, but a host's style for the links of its own pages may;
   - what looks like an address and is no absolute one is plain text, where it was a link that did nothing;
@@ -2192,57 +2200,74 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
     after the release (decision 17);
   - a style that names `LinkifiedTextBlock` or `TipCell` selects nothing, and a theme's and a host's styles for a
     `TextBlock` or a `ContentControl` reach them;
-  - a host's style for a `HyperlinkButton` that has a condition, as one for `:pointerover`, reaches a description's
-    links, where a plain one changes nothing of their look. Neither ClaudeForge nor OpenForge2k has one;
+  - a host's style for a `HyperlinkButton` reaches a description's links. One with a condition, as one for
+    `:pointerover`, wins over the package's; a plain one leaves a link's font, colour, underline, padding, border,
+    margin, smallest size, fill and press as the package sets them, and reaches it with anything else it sets, as an
+    opacity or a cursor. Neither ClaudeForge nor OpenForge2k has one;
   - Tab stops at each link on its way through a view, where it passed them all by;
-  - a link opens when the mouse button is let go, where it opened as the button went down, and is marked visited only
-    once its address has opened, where a press alone marked it. In a text that a scroll viewer scrolls, with no panel
-    between the two, a press on a link half out of view brings it into view and opens nothing, and the next one opens it;
+  - a press on a link takes the keyboard's focus, as one on any button does, where it left the focus alone: after a
+    click from a box being edited, Enter opens the address again and does not press the window's default button;
+  - a link is marked visited only once its address has opened, where a press alone marked it;
+  - an address that is no absolute one is plain text, where it was a link that did nothing: four in Claude Code's
+    schema, each an example (item 6 of Next);
   - a row whose description holds a link is 3 pixels higher.
 - **Comments and docs.** The root `AGENTS.md`'s table of packages names the contract. `src/AGENTS.md` has four new rows,
   for the two style keys, for the look, for what a link is and for the focus it is given back; its row for ids says what
   a text and its links take. `tests/AGENTS.md` names what the new tests share, and its rules say what a test that changes
   static state puts back. `docs/scopededitors.md` says nothing of links, the contract or these ids; step 9 writes it, with
   the upgrading note.
-- **The tests**, 53 more:
-  - `Controls/LinkifiedTextBlockTests`, 27 more: to Avalonia's styling the text is a text block, under Semi and Fluent;
+- **The tests**, 69 more:
+  - `Controls/LinkifiedTextBlockTests`, 38 more: to Avalonia's styling the text is a text block, under Semi and Fluent;
     Tab reaches each link, and each way of pressing one opens its address, from the window it is in, and marks that link
-    alone, or goes to its variable, and is heard by no button the text is in; a link that did not open is not marked,
-    whether its opener said no, threw, failed once the press was over or is the window's own, and only what was thrown
-    is written; an address that opens once its line was built again is marked wherever it stands, and no other part of
-    its page is; a contract reaches a row's description set before the row is shown or after, leaves plain text when it
-    goes, and changes nothing of a text its host filled itself; an address that is no absolute one is plain text; each
-    link is read once, by what a press does; its name and tooltip are the host's words; and the ids;
+    alone, or goes to its variable, and is heard by no button the text is in, however long its opener takes; a press
+    acts once though its text is arranged before the button is let go, and in a row whose value is locked as in any
+    other; with no test's opener in its place, a link hands its address to its window's launcher, and is marked only
+    when that takes it; one that did not open is not marked, whether its opener said no, threw, was cancelled, failed
+    once the press was over or is the window's own, and only what was thrown is written; an address that opens once its
+    line was built again is marked wherever it stands, and neither another part of its page nor one that differs in case
+    alone is; a contract reaches a row's description set before the row is shown, after it or in another's place, leaves
+    plain text when it goes, and changes nothing of a text its host filled itself; an address that is no absolute one is
+    plain text; each link is read once, by what a press does; its name and tooltip are the host's words; a name and a
+    tooltip the host sets on the text stand; and the ids;
   - `Controls/LinkifiedTextBlockLookTests`, 18, under both themes: a link is in its line's font through each change of
-    it, and no taller than a line; a host's style for every text block reaches a link through its line alone, and one for
-    every link button leaves it as the text of its line; a host's own link button of either class takes the palette's
-    colour and keeps the rest of its theme's look; in each state, in Light and Dark, each link is drawn in its key,
-    unfilled, unbordered and unscaled; a link opened before its text was built, or while shown, takes the visited colour
-    through each change of theme; and an underscore is drawn, and no letter presses the link;
-  - `Controls/LinkifiedTextBlockFocusTests`, 6, under both themes: a link keeps the focus, shown as it was, each time its
-    text is arranged; Tab brings each link of a scrolled text into view and goes on from there; and the wheel scrolls
-    away from a focused link and is not pulled back;
+    it, no taller than a line and near level with the words beside it; a host's style for every text block reaches a
+    link through its line alone, and one for every link button leaves it as the text of its line; a host's own link
+    button of either class takes the palette's colour and keeps the rest of its theme's look; in each state, in Light
+    and Dark, each link is drawn in its key, unfilled, unbordered and unscaled; a link opened before its text was built,
+    or while shown, takes the visited colour through each change of theme; and an underscore is drawn, and no letter
+    presses the link;
+  - `Controls/LinkifiedTextBlockFocusTests`, 10, under both themes: a link keeps the focus, shown as it was and ringed
+    once, each time its text is arranged; one that a host's style makes larger while it has the focus is laid out at
+    that size, with no layout cycle; a text whose link was refused the focus still brings its links into view; Tab
+    brings each link of a scrolled text into view and goes on from there; and the wheel scrolls away from a focused link
+    and is not pulled back;
   - `Controls/PropertyEditorWrapperAutomationIdTests`, 2 more: the ids of a row's description and its links, in a window
-    with a contract and in one without.
+    with a contract and in one without;
+  - `Controls/TipCellTests`, 1 more: the cell's tooltip is its `Tip`, and a name and a tooltip the host sets on it
+    stand.
 
   `TipCellTests`' test of a host's style now holds the cell's style key and class too; `WrapperStringsTests` holds nine
   public methods, where it held six; and the tests of the row's and the description's colours read a link's words.
-- **Seen red** before the judge. Each of 77 planted breaks turned the tests aimed at it red, one at a time, in copies of
-  the branch's tree, each green before its first and after its last:
-  - the press, 18: given as the button's own address, its words a string, or leading to no variable; an address's
-    click or a variable's let on up the tree; marked before it opened, the pressed link alone, every link of the line,
-    every part of its page, without its state, without its class, or not in a line built later; a throw let escape,
-    written at Information, or with the exception's message, and a line for a link the launcher did not take; and
-    `ResetForTests` keeping the opener or the addresses;
-  - the look, 18: each setter of the link's style taken out, a press that shrinks it or fills it, an address not
-    underlined, a variable with its line's decorations, no fill at all, the theme file never included, and each of its
-    four styles reaching a host's own links;
+- **Seen red.** Each of 103 planted breaks turned the tests aimed at it red, one at a time, in copies of the branch's
+  tree, each green before its first and after its last: the 77 of before the judge, 17 of the judge's 18, and nine more
+  aimed at what was mended after it:
+  - the press, 26: given as the button's own address, its words a string, or leading to no variable; acting only as it
+    ends; an address's click or a variable's let on up the tree, or stopped only once the opener had answered; opened in
+    lower case, by an opener that opens nothing outside a test, or not at all in a locked row; marked before it opened,
+    the pressed link alone, every link of the line, every part of its page, one that differs in case alone, without its
+    state, without its class, or not in a line built later; a throw let escape, or a cancelled opener's alone, written
+    at Information, under another area, or with the exception's message, and a line for a link the launcher did not
+    take; and `ResetForTests` keeping the opener or the addresses;
+  - the look, 24: each setter of the link's style taken out, a press that shrinks it or fills it, an address not
+    underlined, a variable with its line's decorations, no fill at all, the theme file never included, each of its four
+    styles reaching a host's own links, a link set on its line's baseline or at its top, and a text that does not wrap;
   - the words, 7: each value they take from their button left to inherit;
-  - the focus, 7: never given back, always as Tab gives it, or never as Tab does; given to the first link at each
-    arrange; and the request to bring the link into view let past the text, stopped always, or stopped once the focus has
-    been given back;
-  - the style keys and classes, 7; the contract and which words are links, 7; the names and tooltips, 5; the ids, 5; and
-    the words' keys, 3.
+  - the focus, 12: never given back, always as Tab gives it, never as Tab does, only to a link that showed it, only once
+    the text was arranged, or with no ring round the link; given to the first link at each arrange, or to one that had
+    it once at each arrange after; and the request to bring the link into view let past the text, stopped always, or
+    stopped once the focus has been given back or could not be;
+  - the style keys and classes, and what a host sets on the cell, 9; the contract and which words are links, 9; the
+    names and tooltips, 6; the ids, 6; and the words' keys, 4.
 
   A first run planted 67 of them and showed three gaps in the tests, each closed before the second: no test held the
   font family or the fill a link's style sets, which neither theme contradicts, so a host's style for every link button
@@ -2253,9 +2278,29 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
   buttons keep their theme's look; and three faults, mended, each one's test red before: the parts of one page marked
   together, a link's click heard by a button the text is in, and a host's own text blanked by a contract that came in
   reach.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1500
-  tests, 1484 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
-  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **The judge** (a fresh agent, 2026-12-15) reproduced the build, the tests, the conventions check, the trimmed publish,
+  the pictures and 18 of the 77 breaks, drew 200 pictures more, and found no test weakened and nothing beyond the step.
+  It had no real browser, no screen reader, no popup in a window of its own and no system but Windows. 13 of its own 18
+  breaks passed every test. What it found, each settled:
+  - **a press was lost whenever its text was arranged before the button was let go**: a link acts as the press begins
+    now (Choices within the plan, above);
+  - **a link that a host's style makes larger while it has the focus sent the window's layout round in a cycle**, which
+    Avalonia broke off and logged, the link left at its size without the focus. The focus came back only once the text
+    was arranged, after the link had been measured without it; it comes back with the link now, before that;
+  - **this record was wrong on two things**, what a host's plain style for link buttons changes and how many addresses
+    end in punctuation, and left out three: the focus a press takes, an address that is no absolute one, and the focus
+    inside a popup (Drift from `plans/00010`). Each is put right. A margin and a smallest size, which such a style gave
+    a link and which made its line taller, are taken back as the padding was;
+  - **what its 13 breaks changed, no test held**: the launcher a link has outside a test; a click kept from the button
+    round it before its opener answers; a cancelled opener; an address's letters, and one that differs in case alone; a
+    contract in another's place; a third link of one value; the ring round a focused link; a link refused the focus; a
+    locked row's links; and a name and a tooltip the host sets on the text or the cell. A test holds each now. The
+    thirteenth, a link set at the foot of its line, is no defect: its words stand nearer the others so (item 5 of Next).
+- **Verified on Windows**, after the judge's findings were settled. The solution's Release build, not incremental, with
+  warnings as errors: 0 warnings. 1516 tests, 1500 passed and 16 skipped, the skips those of before by name.
+  `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
+  `trimcheck/expected-warnings.txt` and none new. The judge's 752 pictures of the branch are byte for byte what they
+  were before.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -2393,16 +2438,20 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
    AppServices' five last at `2026.4.1210`, ScopedEditors' three at `2026.4.1116`.
 5. **A link stands above the words of its line and makes the line taller**, before step 6a of `plans/00010` as after it,
    since a control in a line of text stands on the baseline by its lower edge: at a size of 14 its words are 2 pixels
-   above the others and its line is 4 taller, at 24 the line is 7 taller (measured 2026-12-15 under both themes). Giving
-   each link's button its words' baseline, `TextBlock.BaselineOffset` set from the words' `TextLayout.Baseline` as the
-   text is measured, and leaving the container's `BaselineAlignment` at its default, puts the words on the line and gives
-   the line its height back, tried in a copy the same day. The plan's scope leaves out any change of look beyond its
-   decision 3, so whether to take it is the maintainer's to choose.
+   above the others and its line is 4 taller, at 24 the line is 7 taller (measured 2026-12-15 under both themes). Two
+   ways out, each tried in a copy the same day. Giving each link's button its words' baseline,
+   `TextBlock.BaselineOffset` set from the words' `TextLayout.Baseline` as the text is measured, and leaving the
+   container's `BaselineAlignment` at its default, puts the words on the line and gives the line its height back.
+   `BaselineAlignment.Bottom` in place of `Center`, one word, puts them within a pixel of the line at 14, and within 1.3
+   at 24, and leaves the line as tall as it is. The plan's scope leaves out any change of look beyond its decision 3, so
+   whether to take one is the maintainer's to choose.
 6. **An address in a description takes the punctuation after it**, before step 6a of `plans/00010` as after it: "See
    https://example.com/docs." opens `https://example.com/docs.`, and the link's name, tooltip and id end the same way.
-   Of the 421 addresses in the two schemas ClaudeForge and OpenForge2k bundle, Claude Code's and OpenCode's, five do,
-   each an example and none a page to open (counted 2026-12-15). Leaving the punctuation out changes those links' ids,
-   which the family's next release publishes, so it is best settled before it. The maintainer's to choose.
+   Of the 425 addresses in the descriptions of two schemas, Claude Code's and OpenCode's, six end in punctuation, each
+   an example and none a page to open: two, both OpenCode's, are links that take it, and four are no absolute address
+   and so plain text, one of which, `http://localhost:4317).`, would be a link without it (counted 2026-12-15). Leaving
+   the punctuation out changes those links' ids, which the family's next release publishes, so it is best settled before
+   it. The maintainer's to choose.
 7. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
@@ -2893,10 +2942,12 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
   gets the theme's look for a link, in the palette's colours. Step 6d's styles for a theme's parts go there too.
 - **`LinkifiedTextBlock` gives a focused link its focus back at each arrange**, which no decision foresaw: without it a
   link "reached by the keyboard" (step 6's row) loses the focus as soon as its text moves (the record of step 6a). It
-  hands it back as it was shown, and stops the request this makes to bring the link into view, which pulled back whoever
-  scrolled the text away from the link. A host that listens for `GotFocus` above the text hears the link again at each
-  such arrange, with no `LostFocus` between; and a line built again, by a new text or another contract, holds new links,
-  to which the focus of an old one does not pass (both measured 2026-12-15). Held by `LinkifiedTextBlockFocusTests`.
+  hands it back as the link comes back into the tree, shown as it was, and stops the request this makes to bring the
+  link into view, which pulled back whoever scrolled the text away from the link. Three things stay so, each measured
+  2026-12-15: a host that listens for `GotFocus` above the text hears the link again at each such arrange, with no
+  `LostFocus` between; in a popup, each such arrange gives the focus to the control of the window that had it before and
+  takes it back, so that control hears both; and a line built again, by a new text or another contract, holds new links,
+  to which the focus of an old one does not pass. Held by `LinkifiedTextBlockFocusTests`.
 - **The package writes a third line, `[Editor.LinkFailed] reason={Reason}`**, where decision 11 names two: an opener that
   throws is caught in the click's handler, since an exception that escaped it would end the process over a link, and is
   said in one Warning. `main` left it in a task nobody observed. Step 7's test of the package's lines holds it too.
