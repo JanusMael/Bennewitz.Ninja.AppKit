@@ -92,9 +92,12 @@ internal sealed class GivenPart
     internal bool WasInThePassBefore(int pass)
     {
         bool was = IsInRow && _pass == pass - 1;
-        _pass = pass;
+        CountInto(pass);
         return was;
     }
+
+    /// <summary>Counts the part into the pass of its row whose number is <paramref name="pass"/>.</summary>
+    internal void CountInto(int pass) => _pass = pass;
 
     /// <summary>
     /// Gives the part its name as <paramref name="kind"/> has it, the name of <paramref name="control"/>, whose part it is, where

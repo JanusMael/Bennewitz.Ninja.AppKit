@@ -2125,7 +2125,7 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
 | 6b | `JsonHighlightBlock` on `ScrollViewer`, and the item `CopyValue` puts in a grid's menu: built, below |
 | 6c | The row's own parts: a class for each, their names, tooltips and ids, and a repeated item's remove button: built, below |
 | 6d | The parts a theme writes in the package's rows and controls, through styles that select by the package's classes: built, below |
-| 6e | The wrapper's helper, which covers an editor a host's template shows in a row; `PropertyEditorWrapper.IsRow`; and `AccessibilityNames.axaml`'s six names through the helper: built, below |
+| 6e | The wrapper's helper, which covers an editor a host's template shows in a row; `PropertyEditorWrapper.IsRow`; and `AccessibilityNames.axaml`'s six names through the helper: built, below, and two defects of it put right, after it |
 
 **`plans/00010` step 6a: the links**, built 2026-12-15 as decisions 4, 7, 9 and 12 give them. Nothing is released.
 - **Measured first**, in pictures compared pixel by pixel, under Semi and Fluent, in Light and Dark, on Avalonia 12.1.3:
@@ -2689,7 +2689,7 @@ them. Nothing is released.
   - a scroll viewer inside a control hidden from the first counts only once that control is shown, since no template
     wrote it before;
   - a part that stands for its control follows the control's `Name` and not its `LabeledBy`, as the styles did;
-  - what a tooltip shows is left alone, and so is what an adorner holds, which is in its window's layer and in no row;
+  - what a tooltip shows is left alone, and so is what an adorner holds;
   - a control theme that a host gives a part or its control once the package has given the part something stays behind
     that until the part's next event, since a theme's values rank below every style's. Where a host takes a name or a
     tooltip of its own away, the package's comes at that event too, where its id comes at once;
@@ -2761,6 +2761,37 @@ them. Nothing is released.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
   `trimcheck/expected-warnings.txt` and none new.
 
+**Two defects of step 6e put right**, 2026-12-16, in a change of its own. The judge found both in 6e's second commit,
+and 6e merged with them, its pull request naming both (JanusMael/Bennewitz.Ninja.AppKit#90). Nothing is released.
+- **What a carousel shows beside its current item was passed over.** Its panel's `IndexFromContainer` gives -1 for the
+  item that goes in a transition and for the one a swipe brings, which a pass took for hidden. So two parts had one id
+  while a transition went on, and what a person swiped to from something with no part had neither an id nor a tooltip,
+  or kept those of the property the row had shown before. What is shown and has no index is counted after the current
+  item now, which so keeps its ids. 6e's first commit had this too.
+- **Under Fluent the tooltip of a box's clear button shut as it opened**, the first time a person pointed at it after
+  moving to its box. The button is given what it takes without a pass, and was counted in none. The tooltip's own text
+  joins the row and asks for one, which took the button for new and gave it everything anew, its tooltip taken back for
+  a moment. The button counts into the pass whose making it is given now. 6e's second commit brought this.
+- **What an adorner holds is in the row**, where 6e's record had it in none: Avalonia makes the adorned control its
+  logical parent (`AdornerLayer.cs`, 198 to 209), so it asks for a pass as it comes and as it goes. It is left alone, as
+  what a tooltip shows is.
+- **The tests**, 42 more: `Themes/HostEditorTurnTests`, 36, what a transition shows at once, what a person swipes to,
+  forward, back and from something with no part, what gives way to something with no part, what missed one pass alone,
+  and the text a header shows in turn; `Themes/HostEditorEventTests`, 6, the tooltip of a box's button, pointed at twice
+  each time its box has the focus, a flyout that moves from one control to another, and what comes to a row while it is
+  in no window.
+- **Seen red.** 15 breaks, six in what this changes and nine of the judge's over 6e, each planted alone in a copy of the
+  tree that was green before and after it: each turned red the tests aimed at it. Six of the judge's had left every test
+  green at first, and five tests and one line of a sixth were written for them.
+- **The judge of this change** found no defect in it, and one in its tests: the check that no two parts shown share an
+  id passed over those a control hides, as a box's bars while its text fits, and so read no part at all in 178 of 216
+  calls. It reads them now, fails where it reads none, and was seen red on the first of the two defects.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2084
+  tests, 2068 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **The maintainer's choices of 2026-12-16** stand where each was asked: 6e's two departures under "Drift from
+  `plans/00010`", the pins, the order of the Templates sync, and the three small changes of items 5 to 7 under "Next".
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2828,7 +2859,8 @@ them. Nothing is released.
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
    Next come a change of its own for what Avalonia 12.2.1 and Semi 12.1.0.2, which ClaudeForge ships, break in the
-   package (measured 2026-12-16), and then step 7, the log lines. His choices of 2026-12-04:
+   package (measured 2026-12-16), and then step 7, the log lines. The pins stay where they are, by the maintainer's
+   word of that day, and the tests run on the newest versions too before each release. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -2861,7 +2893,8 @@ them. Nothing is released.
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
-   released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). Each rule
+   released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). It comes
+   just before ScopedEditors' next release, after items 5 to 7, by their word of 2026-12-16. Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
    the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
    raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a to 6e add none (measured
@@ -2905,16 +2938,17 @@ them. Nothing is released.
    container's `BaselineAlignment` at its default, puts the words on the line and gives the line its height back.
    `BaselineAlignment.Bottom` in place of `Center`, one word, puts them within a pixel of the line at 14, and within 1.3
    at 24, and leaves the line as tall as it is. The plan's scope leaves out any change of look beyond its decision 3, so
-   whether to take one is the maintainer's to choose.
+   this is a change of its own: the maintainer chose the first way on 2026-12-16, with items 6 and 7, before the
+   family's next release.
 6. **An address in a description takes the punctuation after it**, before step 6a of `plans/00010` as after it: "See
    https://example.com/docs." opens `https://example.com/docs.`, and the link's name, tooltip and id end the same way.
    Of the 425 addresses in the descriptions of two schemas, Claude Code's and OpenCode's, six end in punctuation, each
    an example and none a page to open: two, both OpenCode's, are links that take it, and four are no absolute address
    and so plain text, one of which, `http://localhost:4317).`, would be a link without it (counted 2026-12-15). Leaving
-   the punctuation out changes those links' ids, which the family's next release publishes, so it is best settled before
-   it. The maintainer's to choose.
-7. **Two defects found beside step 6b of `plans/00010`, each before it as after it**, and neither named by the plan, so
-   each waits for the maintainer's word:
+   the punctuation out changes those links' ids, which the family's next release publishes. The
+   maintainer chose on 2026-12-16 to leave it out, before that release; a bracket that belongs to the address stays.
+7. **Two defects found beside step 6b of `plans/00010`, each before it as after it**, and neither named by the plan.
+   The maintainer chose on 2026-12-16 to have both fixed, with items 5 and 6:
    - opened from the keyboard, the menu `CopyValue` adds its item to copies the cell that was last right-clicked, or
      nothing where none was: the behaviour learns its cell from a press of the right button alone
      (`DataGridCopyValueBehavior.cs`, `OnPointerPressed`);
@@ -3441,8 +3475,8 @@ them. Nothing is released.
   host's handlers of the control's would not hear it, as step 6c's judge found of an expander's header. So the part
   takes the control's name and its help text, with which a screen reader reads the part, since it has the focus and the
   control has not. In a host's editor, whose controls seldom have a help text, it takes what the control's tooltip says
-  where that text is blank. It gives both up while it has an error, which would not be read beside them. Whether it may
-  stay so is asked of the maintainer before step 6e merges. Held by `ThemePartTests`' three tests of the box inside an
+  where that text is blank. It gives both up while it has an error, which would not be read beside them. The maintainer
+  chose on 2026-12-16 that it stays so. Held by `ThemePartTests`' three tests of the box inside an
   input, and by `HostEditorPartTests.A_tooltip_a_host_gives_its_control_is_the_one_over_the_part_that_stands_for_it` and
   `The_part_that_stands_for_its_control_is_read_with_its_error_while_it_has_one`.
 - **A value that a style's binding gives late is not held back.** Decision 9 and a Limit have one that arrives after the
@@ -3450,7 +3484,7 @@ them. Nothing is released.
   theme counts as set from the start, with the property's default until it has a value
   (`UntypedBindingExpressionBase.cs`, 172 to 182), so the helper gives nothing there: the host's value shows as it
   arrives, and until then the part has no name of the package's. A tooltip a host sets to null stays none, for the same
-  reason. Which of the two it should be is asked of the maintainer before this step merges. Held by
+  reason. The maintainer chose this over the plan's on 2026-12-16. Held by
   `HostEditorPartTests.What_a_host_s_style_gives_late_shows_as_it_arrives_and_a_tooltip_it_sets_to_null_is_none`.
 
 ## What the merge changed for consumers

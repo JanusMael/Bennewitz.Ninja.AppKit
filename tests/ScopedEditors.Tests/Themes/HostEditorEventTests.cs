@@ -49,6 +49,9 @@ public sealed class HostEditorEventTests : IDisposable
     /// <summary>A row of a property that has a path, and one of a property that has none, in which no part has an id.</summary>
     public static MatrixTheoryData<HostTheme, string> RowsWithAPathAndWithNone => new([HostTheme.Semi, HostTheme.Fluent], [Path, ""]);
 
+    /// <summary>The style classes by which a box shows a button of its theme's beside its text.</summary>
+    public static MatrixTheoryData<HostTheme, string> ButtonsInABox => new([HostTheme.Semi, HostTheme.Fluent], ["clearButton", "revealPasswordButton"]);
+
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
 
@@ -268,6 +271,46 @@ public sealed class HostEditorEventTests : IDisposable
             Assert.True(box.Focus());
             Dispatcher.UIThread.RunJobs();
         }
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// The tooltip of a button that a box shows while it has the focus and a text stays open as a person points at it, the first
+    /// time and every other, whatever has come to the row since the button was last there.
+    /// </summary>
+    /// <remarks>
+    /// What a tooltip shows asks for a pass as it opens, and a part that is given everything anew has its tooltip shut: until
+    /// 2026-12-16 the one over Fluent's button, given what it takes without a pass, shut as it opened.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(ButtonsInABox))]
+    public Task The_tooltip_of_a_button_in_a_box_stays_open_as_a_person_points_at_it(HostTheme theme, string shownBy) => Session.Dispatch(() =>
+    {
+        OpenTooltips.WithoutDelay(HostEditors.Start(theme));
+        TextBox box = new() { Width = 300, Classes = { shownBy } };
+        TextBox other = new() { Width = 300 };
+        StackPanel editor = new() { Children = { box, other } };
+
+        ShownContent.WhileShown([HostEditors.Row(Path, editor)], window =>
+        {
+            for (int time = 0; time < 2; time++)
+            {
+                Assert.True(box.Focus());
+                box.Text = "filled";
+                Dispatcher.UIThread.RunJobs();
+                Button button = Assert.Single(box.GetVisualDescendants().OfType<Button>(), static button => button.IsEffectivelyVisible);
+                for (int pointed = 0; pointed < 2; pointed++)
+                {
+                    string open = Assert.Single(OpenTooltips.At(window, DescriptionLinks.CentreOf(window, button)));
+                    Assert.EndsWith(shownBy == "clearButton" ? ": [TipClearText]" : ": [TipRevealText]", open, StringComparison.Ordinal);
+                    Assert.Empty(OpenTooltips.At(window, new Point(899, 899)));
+                }
+
+                box.Text = "";
+                Assert.True(other.Focus());
+                editor.Children.Add(new TextBox());
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
     }, CancellationToken.None);
 
     /// <summary>
@@ -533,6 +576,33 @@ public sealed class HostEditorEventTests : IDisposable
                 shared.Hide();
                 Dispatcher.UIThread.RunJobs();
             }
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// What a flyout shows that a host opens on one control while it is open on another is counted once, at the one it has moved to.
+    /// </summary>
+    [Fact]
+    public Task What_a_flyout_shows_is_counted_once_as_it_moves_from_one_control_to_another() => Session.Dispatch(() =>
+    {
+        HostEditors.Start(HostTheme.Semi);
+        TextBox inside = new() { Text = "inside" };
+        Flyout shared = new() { Content = inside };
+        Button first = new() { Content = "first", Flyout = shared };
+        Button second = new() { Content = "second", Flyout = shared };
+
+        ShownContent.WhileShown([HostEditors.Row(Path, new StackPanel { Children = { first, second } })], _ =>
+        {
+            foreach (Button button in (Button[])[first, second, first])
+            {
+                shared.ShowAt(button);
+                Dispatcher.UIThread.RunJobs();
+
+                // The flyout scrolls what it shows, and its own bar is the first.
+                Assert.Equal("inside #vscroll2", HostEditors.BarOf(inside));
+            }
+
+            shared.Hide();
         });
     }, CancellationToken.None);
 
@@ -941,6 +1011,30 @@ public sealed class HostEditorEventTests : IDisposable
             above.Children.Add(row);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("a settings.other#vscroll", HostEditors.BarOf(box));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>What comes to a row in no window gives the others no more than their new numbers once the row is in one again.</summary>
+    [Fact]
+    public Task What_comes_to_a_row_in_no_window_gives_the_others_their_numbers_alone() => Session.Dispatch(() =>
+    {
+        HostEditors.Start(HostTheme.Semi);
+        StackPanel editor = new() { Children = { new TextBox { Text = "a" }, new TextBox { Text = "b" } } };
+        Control row = HostEditors.Marked(HostEditors.Property(Path), editor);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            Panel above = Assert.IsAssignableFrom<Panel>(row.Parent);
+            Heard heard = WhatIsHeard(row, () =>
+            {
+                above.Children.Remove(row);
+                editor.Children.Insert(0, new TextBox { Text = "added" });
+                Dispatcher.UIThread.RunJobs();
+                above.Children.Add(row);
+            });
+            Assert.Equal(["added #vscroll", "a #vscroll2", "b #vscroll3"], HostEditors.Bars(row));
+            Assert.NotEmpty(heard.Any);
+            Assert.Empty(heard.Words);
         });
     }, CancellationToken.None);
 

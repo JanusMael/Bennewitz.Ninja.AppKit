@@ -53,13 +53,17 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
 
     /// <summary>
     /// Gives <paramref name="button"/>, which has come to a row alone since the row's last pass, what it takes, where Fluent has put
-    /// it in one of <paramref name="boxes"/>, which that pass returned.
+    /// it in one of <paramref name="boxes"/>, which that pass, the one whose number is <paramref name="pass"/>, returned.
     /// </summary>
+    /// <remarks>
+    /// It counts into that pass, which made all it is given. The next one would else take it for new and give it everything again,
+    /// which shuts its tooltip: what a tooltip shows asks for a pass as it opens.
+    /// </remarks>
     /// <returns>
     /// Whether it has all it takes, as a button of the host's has. It takes another pass where something between the button and its
     /// box has an id, with which the button's then begins, or where another part of the box has its number.
     /// </returns>
-    internal static bool GiveAlone(Button button, IReadOnlyDictionary<Control, Owner> boxes)
+    internal static bool GiveAlone(Button button, IReadOnlyDictionary<Control, Owner> boxes, int pass)
     {
         if (FluentBoxOf(button) is not (var box, var part))
         {
@@ -73,7 +77,9 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
             return false;
         }
 
-        GivenPart.Of(button).GiveAll(owner.Kind.Parts[part], box, id);
+        GivenPart given = GivenPart.Of(button);
+        given.CountInto(pass);
+        given.GiveAll(owner.Kind.Parts[part], box, id);
         return true;
     }
 
@@ -211,9 +217,9 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
                 break;
 
             // The panel's children are in the order their containers were made, whichever item each shows now. Its own list tells the
-            // place of each, and none of one it keeps hidden: a carousel page's pages are items of no list by their parents.
+            // place of each: a carousel page's pages are items of no list by their parents.
             case VirtualizingPanel { TemplatedParent: ItemsControl list } panel:
-                VisitInOrder(panel, container => list.IndexFromContainer(container) is >= 0 and var index ? index : null, id, isConcerned);
+                VisitInOrder(panel, container => PlaceOfItem(list, container), id, isConcerned);
                 break;
 
             // A row or a group's header the grid keeps for later is hidden and nowhere.
@@ -240,6 +246,16 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
                 break;
         }
     }
+
+    /// <summary>The place of the item <paramref name="container"/> shows among those of its list, or null where the list keeps it hidden.</summary>
+    /// <remarks>
+    /// A carousel tells no place of the item that goes while a transition shows both, nor of the one that comes while a person
+    /// swipes. Each comes after the one it does, so that this one keeps its ids.
+    /// </remarks>
+    private static double? PlaceOfItem(ItemsControl list, Control container) =>
+        list.IndexFromContainer(container) is >= 0 and var index ? index
+        : container.IsVisible ? double.PositiveInfinity
+        : null;
 
     private void VisitInOrder(Panel panel, Func<Control, double?> place, string? id, bool isConcerned)
     {
