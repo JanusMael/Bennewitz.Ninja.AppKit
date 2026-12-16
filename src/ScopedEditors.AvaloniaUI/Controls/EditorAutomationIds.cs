@@ -1,4 +1,6 @@
 using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 
@@ -34,21 +36,45 @@ internal static class EditorAutomationIds
     /// <summary>The role of an environment variable's link, which its name follows.</summary>
     internal const string EnvVar = "#env";
 
+    /// <summary>The role of the button that takes an item out of a list, which the item follows.</summary>
+    internal const string Remove = "#remove";
+
     /// <summary>
-    /// Numbers the roles one control repeats for one value, so each id stays unique in it: the first takes the role and
-    /// the value, <c>#link:https://example.com</c>, and each after it its place too, from 2, <c>#link2:https://example.com</c>.
+    /// The role of the item a container shows, which a part in the container takes into its id: <c>#remove:a</c> for the
+    /// button that takes the item out, or <c>#remove2:a</c> in the container of the second item equal to it.
     /// </summary>
+    /// <remarks>
+    /// Public in a class that is not: Avalonia's XAML compiler finds no other field, and the markup binds to it.
+    /// </remarks>
+    public static readonly AttachedProperty<string?> RoleProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>("Role", typeof(EditorAutomationIds));
+
+    /// <summary>The role of the item <paramref name="container"/> shows, or null.</summary>
+    public static string? GetRole(Control container) => container.GetValue(RoleProperty);
+
+    /// <summary>Gives <paramref name="container"/> the role of the item it shows.</summary>
+    public static void SetRole(Control container, string? value) => container.SetValue(RoleProperty, value);
+
+    /// <summary>
+    /// The role of a part that has <paramref name="role"/> for <paramref name="value"/>, the <paramref name="place"/>th of
+    /// its control that has it for that value, so that each id stays unique in the control: the first takes the role and
+    /// the value, <c>#link:https://example.com</c>, and each after it its place too, from 2,
+    /// <c>#link2:https://example.com</c>.
+    /// </summary>
+    internal static string Numbered(string role, int place, string value) =>
+        place == 1 ? $"{role}:{value}" : string.Create(CultureInfo.InvariantCulture, $"{role}{place}:{value}");
+
+    /// <summary>Numbers the roles of a control that builds its parts in order, each as <see cref="Numbered"/> has it.</summary>
     internal sealed class Sequence
     {
-        private readonly Dictionary<string, int> _given = new(StringComparer.Ordinal);
+        private readonly Dictionary<(string Role, string Value), int> _given = [];
 
         /// <summary>The role of the next part that has <paramref name="role"/> for <paramref name="value"/>.</summary>
         internal string Next(string role, string value)
         {
-            string first = $"{role}:{value}";
-            int place = _given.GetValueOrDefault(first) + 1;
-            _given[first] = place;
-            return place == 1 ? first : string.Create(CultureInfo.InvariantCulture, $"{role}{place}:{value}");
+            int place = _given.GetValueOrDefault((role, value)) + 1;
+            _given[(role, value)] = place;
+            return Numbered(role, place, value);
         }
     }
 }

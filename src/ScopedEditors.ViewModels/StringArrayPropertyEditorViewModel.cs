@@ -63,10 +63,21 @@ public partial class StringArrayPropertyEditorViewModel : PropertyEditorViewMode
         return !string.IsNullOrWhiteSpace(NewItemText);
     }
 
+    /// <summary>Takes out the first item equal to <paramref name="item"/>, whichever of several the person meant.</summary>
     [RelayCommand]
     private void RemoveItem(string item)
     {
         Items.Remove(item);
+    }
+
+    /// <summary>Takes out the item at <paramref name="index"/>, and nothing where the list holds none there.</summary>
+    [RelayCommand]
+    private void RemoveItemAt(int index)
+    {
+        if (index >= 0 && index < Items.Count)
+        {
+            Items.RemoveAt(index);
+        }
     }
 
     partial void OnNewItemTextChanged(string value)

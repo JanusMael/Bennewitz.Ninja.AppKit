@@ -57,9 +57,12 @@ internal static class ShownContent
     /// </summary>
     /// <remarks>
     /// An element in no view is passed over, and what it holds is not, as a client that walks a view passes over it.
+    /// UI Automation's content view holds an element that is both content and a control element. Avalonia calls the text
+    /// in a control's template content alone, a box's placeholder and a menu item's shortcut among it, so that text is in
+    /// neither view.
     /// </remarks>
     internal static string[] Read(Control control) =>
-        [.. Peers(control).Where(peer => peer.IsContentElement()).Select(Describe)];
+        [.. Peers(control).Where(peer => peer.IsContentElement() && peer.IsControlElement()).Select(Describe)];
 
     /// <summary>The same for the control view, which holds every element of the content view and may hold more.</summary>
     internal static string[] InTheControlView(Control control) =>

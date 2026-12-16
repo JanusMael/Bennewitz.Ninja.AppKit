@@ -1,7 +1,9 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 using Bennewitz.Ninja.ScopedEditors.ViewModels;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
@@ -14,13 +16,60 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// <see cref="DataTemplates"/> so host applications can
 /// register their own templates.
 /// </summary>
+/// <remarks>
+/// It carries the class <see cref="EditorClasses.PropertyEditor"/>, and each of its parts a class of its own, by which a
+/// host's style selects it: <c>.PropertyEditor Button.ResetButton</c>. Its style key is its own type, as any user
+/// control's is, so a selector for a <c>UserControl</c> passes it over.
+/// </remarks>
 public partial class PropertyEditorWrapper : UserControl
 {
     /// <summary>Create a new <see cref="PropertyEditorWrapper"/>.</summary>
     public PropertyEditorWrapper()
     {
+        Classes.Add(EditorClasses.PropertyEditor);
         InitializeComponent();
     }
+
+    private void OnItemPrepared(object? sender, ContainerPreparedEventArgs e) => NumberItem(sender, e.Container, e.Index);
+
+    /// <remarks>
+    /// Raised for each container after an item that comes or goes, so for each whose place among its equals may have
+    /// changed: an item replaced or moved is taken out and then put in.
+    /// </remarks>
+    private void OnItemMoved(object? sender, ContainerIndexChangedEventArgs e) => NumberItem(sender, e.Container, e.NewIndex);
+
+    private static void NumberItem(object? sender, Control container, int index)
+    {
+        if (sender is ItemsControl items)
+        {
+            string item = container.DataContext as string ?? string.Empty;
+            int before = items.ItemsView.Take(index).Count(other => string.Equals(other as string ?? string.Empty, item, StringComparison.Ordinal));
+            EditorAutomationIds.SetRole(container, EditorAutomationIds.Numbered(EditorAutomationIds.Remove, before + 1, item));
+        }
+    }
+
+    /// <summary>
+    /// Takes the item of the × button pressed out of its list, the item itself and not the first one equal to it.
+    /// </summary>
+    /// <remarks>
+    /// A handler and no command in the markup: the template's own context is the item, and the index of its container is
+    /// the items control's to give.
+    /// </remarks>
+    private void OnRemoveItem(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button &&
+            button.FindAncestorOfType<ContentPresenter>() is { } container &&
+            button.FindAncestorOfType<ItemsControl>() is { DataContext: StringArrayPropertyEditorViewModel vm } items)
+        {
+            vm.RemoveItemAtCommand.Execute(items.IndexFromContainer(container));
+        }
+    }
+
+    /// <summary>
+    /// Keeps the tooltip of an object's expander from opening: its header shows it as its own, and Avalonia would show the
+    /// expander's over whatever inside it has none, a nested setting's description among them.
+    /// </summary>
+    private void OnObjectTipOpening(object? sender, CancelRoutedEventArgs e) => e.Cancel = true;
 
     /// <summary>
     /// Handles the ▾ chevron next to a free-form enum AutoCompleteBox.
@@ -30,19 +79,6 @@ public partial class PropertyEditorWrapper : UserControl
     /// text field is empty — giving the control a discoverable dropdown
     /// affordance without sacrificing free-form typing.
     /// </summary>
-    // Code-behind handler for the string-array item remove button.
-    // {Binding $parent[ItemsControl].DataContext.RemoveItemCommand} cannot be compiled
-    // because the parent DataContext type is not known to the AXAML compiler inside an
-    // x:DataType="x:String" DataTemplate, so this event handler provides a trim-safe alternative.
-    private void OnRemoveItem(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn &&
-            btn.FindAncestorOfType<ItemsControl>() is { DataContext: StringArrayPropertyEditorViewModel vm })
-        {
-            vm.RemoveItemCommand.Execute(btn.DataContext as string);
-        }
-    }
-
     private void OnEnumDropdownToggleClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button button)

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.ViewModels;
 
@@ -91,6 +92,12 @@ public partial class ObjectPropertyEditorViewModel : PropertyEditorViewModel, IC
 
     /// <summary>The child editors, one per modelled property of the object.</summary>
     public IReadOnlyList<PropertyEditorViewModel> Children { get; }
+
+    /// <summary>
+    /// How many settings the object has, "3 settings", which its editor's header shows and is named by, in the host's
+    /// words through <see cref="WrapperStrings.LabelObjectSettings"/>.
+    /// </summary>
+    public string SettingsCountText => WrapperStrings.LabelObjectSettingsFor(Children.Count);
 
     [ObservableProperty] private bool _isExpanded = true;
 

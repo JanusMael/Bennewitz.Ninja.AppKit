@@ -158,7 +158,7 @@ public sealed class CopyValueTests : IDisposable
             MenuItem item = ItemOf(grid);
             Assert.Equal(["Copy value"], WordsShownBy(item));
             Assert.Equal(
-                ["MenuItem 'Copy value' (Copy this cell's value to the clipboard)", "Text ''"],
+                ["MenuItem 'Copy value' (Copy this cell's value to the clipboard)"],
                 ShownContent.Read(grid.ContextMenu!));
             Assert.Equal(
                 ["MenuItem: Copy this cell's value to the clipboard"],
@@ -192,7 +192,7 @@ public sealed class CopyValueTests : IDisposable
                 Assert.Equal("Wert _kopieren", item.Header);
                 Assert.Equal(["Wert kopieren"], WordsShownBy(item));
                 Assert.Equal(
-                    ["MenuItem 'Wert kopieren' (Den Wert dieser Zelle in die Zwischenablage kopieren)", "Text ''"],
+                    ["MenuItem 'Wert kopieren' (Den Wert dieser Zelle in die Zwischenablage kopieren)"],
                     ShownContent.Read(grid.ContextMenu!));
             });
         }, CancellationToken.None);

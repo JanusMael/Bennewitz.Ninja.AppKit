@@ -170,6 +170,9 @@ public sealed class WrapperStringsTests : IDisposable
         ("Watermark of an empty inherited list", () => EmptyListEditor().Watermark,
             "(not set)",
             "‹LabelNotSet›"),
+        ("SettingsCountText of an object of two settings", () => ObjectEditor().SettingsCountText,
+            "2 settings",
+            "‹LabelObjectSettings› 2"),
         ("AddItemWatermark with an example", () => ListEditor("example.com").AddItemWatermark,
             "e.g. example.com",
             "‹LabelExample› example.com"),
@@ -300,6 +303,7 @@ public sealed class WrapperStringsTests : IDisposable
             Assert.Equal("Caution: Runs shell commands unattended.", WrapperStrings.NameDangerFor(AppSeverity.Caution, Explanation));
             Assert.Equal("(inherits: opus)", WrapperStrings.LabelInheritsFor("opus"));
             Assert.Equal("[3 item(s)]", WrapperStrings.LabelItemCountFor(3));
+            Assert.Equal("2 settings", WrapperStrings.LabelObjectSettingsFor(2));
             Assert.Equal("e.g. example.com", WrapperStrings.LabelExampleFor("example.com"));
             Assert.Equal("512 B", WrapperStrings.LabelBytesFor(512));
             Assert.Equal("1,5 KB", WrapperStrings.LabelKilobytesFor(1.5));
@@ -686,6 +690,16 @@ public sealed class WrapperStringsTests : IDisposable
             FakeEditorScope.Local);
         return editor;
     }
+
+    /// <summary>An editor of an object of two settings.</summary>
+    private static ObjectPropertyEditorViewModel ObjectEditor() =>
+        new(
+            new FakeEditorSchema("settings.watcher", EditorValueType.Object),
+            FakeEditorScope.User,
+            [
+                new StringPropertyEditorViewModel(new FakeEditorSchema("settings.watcher.first"), FakeEditorScope.User),
+                new StringPropertyEditorViewModel(new FakeEditorSchema("settings.watcher.second"), FakeEditorScope.User),
+            ]);
 
     private static string? UnsupportedShapeNotice()
     {

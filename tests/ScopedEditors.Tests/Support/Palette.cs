@@ -149,13 +149,24 @@ internal static class Palette
 
     /// <summary>
     /// The classes of <see cref="EditorClasses"/> that colour nothing and only name what carries them, by which a host
-    /// styles it: two parts, each of which takes the colour of its value's class beside it; three controls, each of which
-    /// a style by its own type would not select; and the text inside one of those, whose runs carry the colours' classes.
+    /// styles it: two parts, each of which takes the colour of its value's class beside it; four controls, each of which
+    /// a style by its own type would not select, or selects wherever else a host puts one; the text inside one of those,
+    /// whose runs carry the colours' classes; and the parts of a property's row that are the theme's to draw, or a data
+    /// template's, or carry a colour's class beside their own.
     /// </summary>
     internal static readonly string[] NamesOfParts =
         [
             EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus, EditorClasses.LinkifiedText, EditorClasses.TipCell,
             EditorClasses.JsonHighlight, EditorClasses.JsonHighlightText,
+            EditorClasses.PropertyEditor, EditorClasses.ResetButton, EditorClasses.PropertySeverity, EditorClasses.PropertyScope,
+            EditorClasses.OverriddenLabel, EditorClasses.ReadOnlyBadge, EditorClasses.ReadOnlyGlyph,
+            EditorClasses.UndocumentedBadge, EditorClasses.UndocumentedGlyph, EditorClasses.PropertyDanger,
+            EditorClasses.PropertyDescription, EditorClasses.PropertyInput, EditorClasses.BooleanInput,
+            EditorClasses.PropertyStatus, EditorClasses.StringInput, EditorClasses.PathInput, EditorClasses.BrowseButton,
+            EditorClasses.StrictEnumInput, EditorClasses.StrictEnumOption, EditorClasses.FreeFormEnumInput,
+            EditorClasses.FreeFormEnumOption, EditorClasses.SuggestionsButton, EditorClasses.NumberInput,
+            EditorClasses.ArrayItemLabel, EditorClasses.RemoveButton, EditorClasses.NewItemInput, EditorClasses.AddButton,
+            EditorClasses.ObjectExpander, EditorClasses.InheritedScope, EditorClasses.InheritedValue,
         ];
 
     /// <summary>Every other class of <see cref="EditorClasses"/> with the key the palette's style for it reads.</summary>
@@ -166,6 +177,7 @@ internal static class Palette
         new([EditorClasses.PropertyHeadingLabel], EditorColors.AppPropertyHeadingBrush, Carrier.Text),
         new([EditorClasses.SecondaryText], EditorColors.SecondaryTextBrush, Carrier.Text),
         new([EditorClasses.NewBadge], EditorColors.AccentBackgroundBrush, Carrier.Fill),
+        new([EditorClasses.NewBadgeGlyph], EditorColors.AccentBrush, Carrier.Text),
         new([EditorClasses.NewBadgeLabel], EditorColors.AccentBrush, Carrier.Text),
         new([EditorClasses.Link], EditorColors.LinkBrush, Carrier.Text),
         new([EditorClasses.Link, EditorClasses.Visited], EditorColors.VisitedBrush, Carrier.Text),

@@ -2123,7 +2123,7 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
 |---|---|
 | 6a | A description's links, `IEnvVarLinks`, `OpenLink`, and the style keys and classes of `LinkifiedTextBlock` and `TipCell`: built, below |
 | 6b | `JsonHighlightBlock` on `ScrollViewer`, and the item `CopyValue` puts in a grid's menu: built, below |
-| 6c | The row's own parts: a class for each, their names, tooltips and ids, and a repeated item's remove button |
+| 6c | The row's own parts: a class for each, their names, tooltips and ids, and a repeated item's remove button: built, below |
 | 6d | The parts a theme writes in the package's rows and controls, through styles that select by the package's classes |
 | 6e | The wrapper's helper, which covers an editor a host's template shows in a row; `PropertyEditorWrapper.IsRow`; and `AccessibilityNames.axaml`'s six names through the helper |
 
@@ -2404,6 +2404,71 @@ released.
   `trimcheck/expected-warnings.txt` and none new. Each of the judge's 496 pictures is the one it drew of the first
   commit, to the pixel.
 
+**`plans/00010` step 6c: the row's own parts**, built 2026-12-15 as decisions 7 and 9 give them. Nothing is released.
+- **Measured first**, on Avalonia 12.1.3, under Semi and Fluent:
+  - **The look holds.** A row of each of the eight editors, and an object's closed, in seven states, wide and narrow, in
+    Light and Dark, and three more with the pointer on a button or a header, drawn with Skia before and after: all 516
+    are the same, pixel for pixel, a chevron Fluent turns as an expander closes put where its turn ends in both, since
+    it stands still part-way on the headless platform. The badge of a new setting first came out a pixel wider, its word
+    moved by up to a pixel: Avalonia's layout rounds each width up to a whole pixel, and the badge holds two texts now,
+    where it held one. Nothing in it is rounded now, `UseLayoutRounding` being off there, so the word stands where one
+    text would have it.
+  - **A screen reader finds what was meant, and nothing else changed.** What each row's peers answer was listed before
+    and after: their control types, names, help texts, patterns, ids and views. The lines that differ are those named
+    below.
+- **Each part of a row has a class** (decision 7). `PropertyEditorWrapper` carries `PropertyEditor`, and each of its
+  parts a class no other part carries, beside the class of a colour that several share, so a host's style reaches one
+  part, in the package's rows alone, as `.PropertyEditor Button.ResetButton`. A panel, an items control and the row
+  nested in an object's editor only lay parts out and carry none. `EditorClasses` names 60 classes with these 31, which
+  colour nothing but for the badge's glyph.
+- **A glyph is read by its word, never as a symbol** (decision 9). 🔒 and 🕵 each stand in a border named `Read only` or
+  `Undocumented`, which the content view holds as text, with the tooltip the glyph had; `NEW` is a text of its own
+  beside ✨. The glyphs are in neither automation view.
+- **An object's editor** is named by the words its header shows, `3 settings`, where its name was the number alone. They
+  are the host's where it gives any: `ObjectPropertyEditorViewModel.SettingsCountText`. Its tooltip,
+  `Show or hide this object's settings`, is its help text and shows over its header alone ("Drift from `plans/00010`").
+- **A list's editor.** The box for a new item is named `New item`, where its name was its placeholder. Of two equal
+  items, the second's remove button has an id of its own, `<path>#remove2:<item>`, numbered again as items come, go and
+  change places; and each button takes out its own item, through
+  `StringArrayPropertyEditorViewModel.RemoveItemAtCommand`, where it took out the first one equal to it.
+  `RemoveItemCommand`, which takes out the first, stays for hosts' copies of the row.
+- **What breaks**, so the commit is marked `!`; step 9's upgrading note names each (decision 16). Neither ClaudeForge
+  nor OpenForge2k builds the package's row, each showing a copy of its own:
+  - UI Automation, and so a test that searches through it, finds `Read only` and `Undocumented` where it found 🔒 and 🕵,
+    `NEW` where it found `✨ NEW`, an object's expander and its header named `3 settings` where they were named `3`, and
+    a list's box named `New item` where it was named by its placeholder;
+  - the second of two equal items in a list has a remove button with an id of its own, where both buttons had one id;
+  - a tooltip shows over an object's header;
+  - a style that reaches a part by its place in the row finds each of the two glyphs in a border, and the badge's glyph
+    and word in a panel.
+- **Left to later steps**: what a theme writes in these parts, as a text box's clear button or an expander's header, its
+  id included (6d); the wrapper's mark as a row, and its helper (6e); the walks that read every part (step 8); and the
+  README's table of ids, which gains the numbered one (step 9).
+- **The tests**, 44 more, under both themes where a theme has a say:
+  - `Controls/PropertyEditorWrapperPartTests`, 19: a host's style for each class reaches that part of the row and
+    nothing else in it, for each editor, and the values in an enumeration's two lists; and each part in the markup
+    carries a class that `EditorClasses` names and no other part carries;
+  - `Controls/PropertyEditorWrapperBadgeTests`, 5: each badge is read by its word, in both views, and its glyph by
+    nothing; a row that is none of the three shows and reads no badge; the words and the tooltips are the host's; and
+    the word of `NEW` stands where one text of the glyph and the word would have it, at 175 percent, where neither text
+    fills its last pixel;
+  - `Controls/ObjectEditorTests`, 7: it is named by its header's words, its state read from its pattern; its tooltip
+    shows over its header and never over the settings inside it; its words are the host's; and a host's own expander
+    keeps the header its theme gives it;
+  - `Controls/StringArrayEditorTests`, 7: of `a`, `b` and `a`, each remove button takes out its own item, and what is
+    left is numbered again; each id follows its item through every change of the list; the row is read by its words, the
+    box by its name; and that name is the host's;
+  - `ViewModels/StringArrayPropertyEditorViewModelTests`, 6 more: `RemoveItemAtCommand` takes out the item at its place,
+    whichever are equal to it, and nothing at a place the list has not, and `RemoveItemCommand` the first.
+  - The tests' reader of the content view, `ShownContent.Read`, leaves out what is content and no control element, as UI
+    Automation's own view does. Avalonia answers so for the text in a control's template, so a box's placeholder and a
+    menu item's shortcut, at which no screen reader stops, were in its lists; two of `CopyValueTests`' lose the second.
+- **Seen red** before the judge. Each of 48 planted breaks turned the tests aimed at it red, one at a time, in copies of
+  the branch's tree, each green before its first and after its last.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1607
+  tests, 1591 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2468,8 +2533,9 @@ released.
    sources do not hold: step 3 measured that it does, before its code, and step 6 measures its own root first, as the
    plan says. Its steps run in order, each in a change of its own with a judge: step 1 ended with this record, steps 2,
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
-   recorded above, and step 6, the controls, lands in five parts: 6a, the links, and 6b, the JSON block and the item
-   that copies a value, are recorded above, and 6c, the row's own parts, is next. His choices of 2026-12-04:
+   recorded above, and step 6, the controls, lands in five parts: 6a, the links, 6b, the JSON block and the item that
+   copies a value, and 6c, the row's own parts, are recorded above, and 6d, the parts a theme writes in them, is next.
+   His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -2505,7 +2571,7 @@ released.
    released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
    the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
-   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a and 6b add none (measured
+   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a, 6b and 6c add none (measured
    2026-12-15):
    - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation. The XamlQuality
      session gives the fix as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary
@@ -3061,6 +3127,12 @@ released.
 - **The package writes a third line, `[Editor.LinkFailed] reason={Reason}`**, where decision 11 names two: an opener that
   throws is caught in the click's handler, since an exception that escaped it would end the process over a link, and is
   said in one Warning. `main` left it in a task nobody observed. Step 7's test of the package's lines holds it too.
+- **An object's expander never opens its own tooltip.** Decision 9 gives the expander a tooltip and its header the same,
+  and does not say where either shows. Avalonia shows the tooltip of the nearest control above the pointer that has one,
+  so the expander's would show over whatever inside it has none, a nested setting's description among them, and say of
+  it what is true of the object. So the expander holds its tooltip as a value, which its peer reads as its help text and
+  its header takes as its own through a style in `Themes/EditorControls.axaml`, and cancels its opening. Held by
+  `ObjectEditorTests.Its_tooltip_shows_over_its_header_and_never_over_the_settings_inside_it`.
 
 ## What the merge changed for consumers
 
