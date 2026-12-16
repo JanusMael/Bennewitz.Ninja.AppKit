@@ -466,10 +466,7 @@ public sealed class HostEditorPartTests : IDisposable
     // What stays the host's
     // -----------------------------------------------------------------------
 
-    /// <summary>
-    /// What a tooltip of the host's shows, which a person reads and does not act on, is left alone, so that opening one asks nothing of
-    /// its row.
-    /// </summary>
+    /// <summary>What a tooltip of the host's shows, which a person reads and does not act on, is left alone.</summary>
     [Theory]
     [MemberData(nameof(Themes))]
     public Task What_a_tooltip_of_the_host_s_shows_is_left_alone(HostTheme theme) => Session.Dispatch(() =>
@@ -534,7 +531,7 @@ public sealed class HostEditorPartTests : IDisposable
 
     /// <summary>
     /// So does one that a carousel's template of the host's own writes, where Semi's opt-in one has its two, which no name tells:
-    /// the list of items beside them does.
+    /// the list of items beside them does, and nothing else of that list's name.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -548,6 +545,7 @@ public sealed class HostEditorPartTests : IDisposable
             Template = new FuncControlTemplate<Carousel>((_, scope) =>
             {
                 Grid grid = new() { Children = { new ItemsPresenter { Name = "PART_ItemsPresenter" }.RegisterInNameScope(scope) } };
+                grid.Children.Add(new Border { Name = "PART_ItemsPresenter2" });
                 grid.Children.AddRange(hosts);
                 return grid;
             }),

@@ -151,7 +151,7 @@ internal sealed class EditorRow
     {
         // A pass asked for since gives it all, and another number where its box has another place. Out of a window only a pass waits
         // for one.
-        if (!_isPosted && !(_root.IsAttachedToVisualTree() && EditorRowPass.GiveAlone(button, _boxes)))
+        if (!_isPosted && !(_root.IsAttachedToVisualTree() && EditorRowPass.GiveAlone(button, _boxes, Passes)))
         {
             Schedule();
         }
