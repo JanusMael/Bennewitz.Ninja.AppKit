@@ -1,7 +1,9 @@
 <!--
     The look of the controls the package builds, where the application's theme would give them
-    another (plans/00010, decision 7). Themes/Editors.axaml includes it after the palette, whose
-    styles colour each part by its class and set nothing else.
+    another (plans/00010, decision 7), and the names, the tooltips and the automation ids of the
+    parts the theme writes in them and in a property's row (decision 9). Themes/Editors.axaml
+    includes it after the palette, whose styles colour each part by its class and set nothing
+    else.
 
     Each style selects by a class the package's own control carries, so a host's controls keep
     their theme. A class is an activator, without which a style loses to a value a theme's
@@ -10,6 +12,7 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls"
         xmlns:themes="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes">
 
     <!-- A description's links, each a button in a line of text (LinkifiedTextBlock): in the
@@ -47,10 +50,114 @@
         <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
     </Style>
 
-    <!-- The header of an object's editor, the button a theme puts in its expander, shows what a
-         press of it does, the expander's help text, as its tooltip, and is read with it. The package
-         gives the expander no tooltip (PropertyEditorWrapper). Where a host gives it one the header
-         has none, so the host's shows over the header too, where and when the host has it open. -->
+    <!-- ══ The parts a theme writes in a property's row and in the package's other controls ══
+
+         Each interactive part that Semi's or Fluent's templates put there, shown or hidden, and in
+         a popup too, takes a name, a tooltip and an automation id here (decision 9). Its id is the
+         id of the nearest control above it that has one, then its role, a constant of
+         EditorAutomationIds: settings.name#clear, and settings.mode#text#vscroll#up for a part of
+         a part of a part. Its words are EditorPartWords', read as the part is styled, so they are
+         the host's.
+
+         Semi and Fluent name a scroll bar's buttons themselves, in English, in the bar's template,
+         and the class each selector holds is what lets a style replace that. A host's own controls,
+         and an editor a host's template shows in a row, carry none of the classes and keep the
+         parts their theme gives them. -->
+
+    <!-- The box inside a numeric box, an auto-complete box or an editable combo box stands for its
+         control: it has the focus a person types with. So it takes the control's name, which
+         AccessibilityNames.axaml gives the first two wherever they are, and its help text, the
+         property's description. It has no tooltip: the control's own shows over it, where and when
+         the control's is to open. -->
+    <Style Selector="NumericUpDown.NumberInput /template/ TextBox#PART_TextBox">
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[NumericUpDown].(AutomationProperties.HelpText)}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[NumericUpDown].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Text}}" />
+    </Style>
+    <Style Selector="AutoCompleteBox.FreeFormEnumInput /template/ TextBox#PART_TextBox">
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.HelpText)}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Text}}" />
+    </Style>
+    <Style Selector="ComboBox.StrictEnumInput /template/ TextBox#PART_EditableTextBox">
+        <Setter Property="AutomationProperties.Name" Value="{Binding $parent[ComboBox].(AutomationProperties.Name)}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[ComboBox].(AutomationProperties.HelpText)}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[ComboBox].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Text}}" />
+    </Style>
+
+    <!-- The two buttons Semi's template puts in a text box, hidden until a host shows them; the
+         box of an editable combo box has neither. Fluent puts its own in a box of the class
+         clearButton or revealPasswordButton alone, which no box of the package's carries. -->
+    <Style Selector="TextBox.StringInput, TextBox.PathInput, TextBox.NewItemInput,
+                     NumericUpDown.NumberInput /template/ TextBox#PART_TextBox,
+                     AutoCompleteBox.FreeFormEnumInput /template/ TextBox#PART_TextBox">
+        <Style Selector="^ /template/ Button#PART_ClearButton">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ClearText}" />
+            <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.ClearText}" />
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[TextBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.Clear}}" />
+        </Style>
+        <Style Selector="^ /template/ ToggleButton#PART_RevealButton">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.RevealText}" />
+            <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.RevealText}" />
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[TextBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.Reveal}}" />
+        </Style>
+    </Style>
+
+    <!-- A numeric box's two buttons, which AccessibilityNames.axaml names wherever they are. -->
+    <Style Selector="NumericUpDown.NumberInput /template/ ButtonSpinner /template/ RepeatButton#PART_IncreaseButton">
+        <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.Increase}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[NumericUpDown].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Increase}}" />
+    </Style>
+    <Style Selector="NumericUpDown.NumberInput /template/ ButtonSpinner /template/ RepeatButton#PART_DecreaseButton">
+        <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.Decrease}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[NumericUpDown].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Decrease}}" />
+    </Style>
+
+    <!-- Semi's button that empties a combo box, shown on one of the class clearButton. -->
+    <Style Selector="ComboBox.StrictEnumInput /template/ Button#ClearButton">
+        <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ClearSelection}" />
+        <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.ClearSelection}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[ComboBox].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Clear}}" />
+    </Style>
+
+    <!-- The list in an auto-complete box's popup. Its role is not #suggestions, which is the ▾
+         button's beside the box. -->
+    <Style Selector="AutoCompleteBox.FreeFormEnumInput /template/ ListBox#PART_SelectingItemsControl">
+        <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.SuggestionList}" />
+        <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.SuggestionList}" />
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.SuggestionList}}" />
+    </Style>
+
+    <!-- The header of an object's editor, the button a theme puts in its expander, which
+         AccessibilityNames.axaml names wherever an expander is, shows what a press of it does, the
+         expander's help text, as its tooltip, and is read with it. The package gives the expander no
+         tooltip (PropertyEditorWrapper). Where a host gives it one the header has none, so the
+         host's shows over the header too, where and when the host has it open. -->
     <Style Selector="Expander.ObjectExpander /template/ ToggleButton#ExpanderHeader">
         <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[Expander].(AutomationProperties.HelpText)}" />
         <Setter Property="ToolTip.Tip">
@@ -59,6 +166,185 @@
                 <Binding Path="$parent[Expander].(AutomationProperties.HelpText)" />
             </MultiBinding>
         </Setter>
+        <Setter Property="AutomationProperties.AutomationId"
+                Value="{Binding $parent[Expander].(AutomationProperties.AutomationId),
+                                Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                ConverterParameter={x:Static ctrl:EditorAutomationIds.Header}}" />
+    </Style>
+
+    <!-- ── A scroll bar: its id, from the control that holds its view ── -->
+
+    <Style Selector="TextBox.StringInput, TextBox.PathInput, TextBox.NewItemInput,
+                     NumericUpDown.NumberInput /template/ TextBox#PART_TextBox,
+                     AutoCompleteBox.FreeFormEnumInput /template/ TextBox#PART_TextBox,
+                     ComboBox.StrictEnumInput /template/ TextBox#PART_EditableTextBox">
+        <Style Selector="^ /template/ ScrollViewer /template/ ScrollBar:horizontal">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[TextBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.HorizontalScroll}}" />
+        </Style>
+        <Style Selector="^ /template/ ScrollViewer /template/ ScrollBar:vertical">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[TextBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.VerticalScroll}}" />
+        </Style>
+    </Style>
+    <Style Selector="AutoCompleteBox.FreeFormEnumInput /template/ ListBox#PART_SelectingItemsControl">
+        <Style Selector="^ /template/ ScrollViewer /template/ ScrollBar:horizontal">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ListBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.HorizontalScroll}}" />
+        </Style>
+        <Style Selector="^ /template/ ScrollViewer /template/ ScrollBar:vertical">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ListBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.VerticalScroll}}" />
+        </Style>
+    </Style>
+    <Style Selector="ComboBox.StrictEnumInput">
+        <Style Selector="^ /template/ ScrollViewer /template/ ScrollBar:horizontal">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ComboBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.HorizontalScroll}}" />
+        </Style>
+        <Style Selector="^ /template/ ScrollViewer /template/ ScrollBar:vertical">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ComboBox].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.VerticalScroll}}" />
+        </Style>
+    </Style>
+    <Style Selector="ScrollViewer.JsonHighlight">
+        <Style Selector="^ /template/ ScrollBar:horizontal">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ScrollViewer].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.HorizontalScroll}}" />
+        </Style>
+        <Style Selector="^ /template/ ScrollBar:vertical">
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ScrollViewer].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.VerticalScroll}}" />
+        </Style>
+    </Style>
+
+    <!-- ── A scroll bar: its name, and its buttons and its thumb, in each view of those ──
+
+         None has a tooltip: pointed at, a bar shows the tooltip of the control it scrolls. In both
+         themes the buttons of the two bars have the same part names, PART_LineUpButton being the one
+         at the top and the one at the left, so the bar's orientation tells them apart. The thumb, to
+         which Fluent gives no part name, is found by its type, and has one word in both. -->
+
+    <Style Selector="TextBox.StringInput /template/ ScrollViewer,
+                     TextBox.PathInput /template/ ScrollViewer,
+                     TextBox.NewItemInput /template/ ScrollViewer,
+                     NumericUpDown.NumberInput /template/ TextBox#PART_TextBox /template/ ScrollViewer,
+                     AutoCompleteBox.FreeFormEnumInput /template/ TextBox#PART_TextBox /template/ ScrollViewer,
+                     AutoCompleteBox.FreeFormEnumInput /template/ ListBox#PART_SelectingItemsControl /template/ ScrollViewer,
+                     ComboBox.StrictEnumInput /template/ TextBox#PART_EditableTextBox /template/ ScrollViewer,
+                     ComboBox.StrictEnumInput /template/ ScrollViewer,
+                     ScrollViewer.JsonHighlight">
+        <Style Selector="^ /template/ ScrollBar:horizontal">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollHorizontal}" />
+
+            <Style Selector="^ /template/ RepeatButton#PART_LineUpButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollColumnLeft}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.Left}}" />
+            </Style>
+            <Style Selector="^ /template/ RepeatButton#PART_PageUpButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollPageLeft}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.PageLeft}}" />
+            </Style>
+            <Style Selector="^ /template/ RepeatButton#PART_PageDownButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollPageRight}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.PageRight}}" />
+            </Style>
+            <Style Selector="^ /template/ RepeatButton#PART_LineDownButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollColumnRight}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.Right}}" />
+            </Style>
+        </Style>
+
+        <Style Selector="^ /template/ ScrollBar:vertical">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollVertical}" />
+
+            <Style Selector="^ /template/ RepeatButton#PART_LineUpButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollLineUp}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.Up}}" />
+            </Style>
+            <Style Selector="^ /template/ RepeatButton#PART_PageUpButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollPageUp}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.PageUp}}" />
+            </Style>
+            <Style Selector="^ /template/ RepeatButton#PART_PageDownButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollPageDown}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.PageDown}}" />
+            </Style>
+            <Style Selector="^ /template/ RepeatButton#PART_LineDownButton">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollLineDown}" />
+                <Setter Property="AutomationProperties.AutomationId"
+                        Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                        Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                        ConverterParameter={x:Static ctrl:EditorAutomationIds.Down}}" />
+            </Style>
+        </Style>
+
+        <Style Selector="^ /template/ ScrollBar /template/ Thumb">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollPosition}" />
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ScrollBar].(AutomationProperties.AutomationId),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.Thumb}}" />
+        </Style>
+    </Style>
+
+    <!-- The two buttons of the menu CopyValue gives a grid that has none, shown while the menu is
+         taller than its window. Neither theme names them, so where each is docked tells them
+         apart. The menu has no id of its own, so it hands them what theirs begin with. -->
+    <Style Selector="ContextMenu.CopyValueMenu /template/ ScrollViewer">
+        <Style Selector="^ /template/ RepeatButton[(DockPanel.Dock)=Top]">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollMenuUp}" />
+            <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.ScrollMenuUp}" />
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ContextMenu].(ctrl:EditorAutomationIds.Prefix),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.ScrollUp}}" />
+        </Style>
+        <Style Selector="^ /template/ RepeatButton[(DockPanel.Dock)=Bottom]">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.ScrollMenuDown}" />
+            <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.ScrollMenuDown}" />
+            <Setter Property="AutomationProperties.AutomationId"
+                    Value="{Binding $parent[ContextMenu].(ctrl:EditorAutomationIds.Prefix),
+                                    Converter={x:Static ctrl:EditorAutomationIds.Part},
+                                    ConverterParameter={x:Static ctrl:EditorAutomationIds.ScrollDown}}" />
+        </Style>
     </Style>
 
 </Styles>

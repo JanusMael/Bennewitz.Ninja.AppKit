@@ -176,6 +176,12 @@ public static class EditorClasses
     /// </summary>
     public const string JsonHighlightText = "JsonHighlightText";
 
+    /// <summary>
+    /// The menu <see cref="Behaviors.CopyValue"/> gives a grid that has none: it colours nothing, and a host's style
+    /// reaches it alone as <c>ContextMenu.CopyValueMenu</c>.
+    /// </summary>
+    public const string CopyValueMenu = "CopyValueMenu";
+
     /// <summary>A key in highlighted JSON, <see cref="EditorColors.JsonKeyBrush"/>.</summary>
     public const string JsonKey = "JsonKey";
 

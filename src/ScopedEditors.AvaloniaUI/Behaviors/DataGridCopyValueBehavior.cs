@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Logging;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
@@ -23,7 +24,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
 /// The item's words and its tooltip are the host's, or the defaults of <see cref="WrapperStrings"/>. Its header is a
 /// string, as a menu item's is, so a host's words may mark an access key with an underscore; a screen reader reads
 /// them without it. Its automation id is its grid's, then <c>#copy-value</c>, and follows it: a window with two such
-/// grids gives each an id of its own, since a grid with none gives <c>CopyValue#copy-value</c>.
+/// grids gives each an id of its own, since a grid with none gives <c>CopyValue#copy-value</c>. So do the two buttons a
+/// theme gives the menu built for a grid that has none, shown while the menu is taller than its window; a menu of the
+/// host's keeps its own.
 /// </remarks>
 public static class CopyValue
 {
@@ -108,13 +111,15 @@ public static class CopyValue
         copyItem.SetValue(ToolTip.TipProperty, WrapperStrings.TipCopyValue, BindingPriority.Style);
         copyItem.Bind(
             AutomationProperties.AutomationIdProperty,
-            dg.GetObservable(AutomationProperties.AutomationIdProperty, IdOfItem),
+            dg.GetObservable(AutomationProperties.AutomationIdProperty, id => PrefixOf(id) + EditorAutomationIds.CopyValueItem),
             BindingPriority.Style);
         copyItem.Click += OnCopyClick;
 
         if (dg.ContextMenu is null)
         {
-            dg.ContextMenu = new ContextMenu();
+            ContextMenu menu = new() { Classes = { EditorClasses.CopyValueMenu } };
+            menu.Bind(EditorAutomationIds.PrefixProperty, dg.GetObservable(AutomationProperties.AutomationIdProperty, PrefixOf));
+            dg.ContextMenu = menu;
         }
         else
         {
@@ -140,9 +145,8 @@ public static class CopyValue
         }
     }
 
-    /// <summary>The automation id of the item added to a grid whose own is <paramref name="grid"/>.</summary>
-    private static string IdOfItem(string? grid) =>
-        (string.IsNullOrEmpty(grid) ? EditorAutomationIds.CopyValue : grid) + EditorAutomationIds.CopyValueItem;
+    /// <summary>What the automation ids of what is added to a grid begin with: the grid's, or a constant where it has none.</summary>
+    private static string PrefixOf(string? grid) => string.IsNullOrEmpty(grid) ? EditorAutomationIds.CopyValue : grid;
 
     // ── Pointer handler ──────────────────────────────────────────────────────
 

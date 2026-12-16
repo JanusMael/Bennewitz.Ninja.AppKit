@@ -18,8 +18,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Behaviors;
 
 /// <summary>
 /// <c>CopyValue</c>: the menu item it adds to a host's grid, alone in a menu of its own or after the host's items; the
-/// item's words, its tooltip and its id, which follows the grid's (<c>plans/00010</c>, decision 9); that the grid's own
-/// parts stay as they were; and that a press of the item copies the cell that was right-clicked.
+/// item's words, its tooltip and its id, which follows the grid's, and those of the buttons by which that menu scrolls
+/// (<c>plans/00010</c>, decision 9); that the grid's own parts stay as they were; and that a press of the item copies the
+/// cell that was right-clicked.
 /// </summary>
 /// <remarks>
 /// The host's words are the process's, so each test starts with none and <see cref="Dispose"/> takes them away again. The
@@ -112,7 +113,7 @@ public sealed class CopyValueTests : IDisposable
     [MemberData(nameof(Themes))]
     public Task The_grid_s_own_parts_are_those_of_a_grid_without_the_item(HostTheme theme) => Session.Dispatch(() =>
     {
-        Use(theme);
+        Palette.UseWithAGrid(Application.Current!, theme);
         DataGrid grid = GridOf();
         DataGrid plain = GridOf(copies: false);
 
@@ -147,7 +148,7 @@ public sealed class CopyValueTests : IDisposable
     [MemberData(nameof(Themes))]
     public Task The_item_is_read_by_the_words_it_shows_and_its_tooltip_says_what_a_press_does(HostTheme theme) => Session.Dispatch(() =>
     {
-        Use(theme);
+        Palette.UseWithAGrid(Application.Current!, theme);
         OpenTooltips.WithoutDelay(Application.Current!);
         DataGrid grid = GridOf();
 
@@ -175,7 +176,7 @@ public sealed class CopyValueTests : IDisposable
     public Task The_item_s_words_and_its_tooltip_are_the_host_s_and_an_access_key_s_mark_in_them_is_neither_shown_nor_read(HostTheme theme) =>
         Session.Dispatch(() =>
         {
-            Use(theme);
+            Palette.UseWithAGrid(Application.Current!, theme);
             WrapperStrings.Resolver = key => key switch
             {
                 nameof(WrapperStrings.LabelCopyValue) => "Wert _kopieren",
@@ -256,6 +257,59 @@ public sealed class CopyValueTests : IDisposable
         });
     }, CancellationToken.None);
 
+    /// <summary>
+    /// The two buttons a theme puts in the menu built for a grid that has none, shown once the menu is taller than its
+    /// window, have their words, the host's, and their ids, the grid's and their roles, which follow the grid's.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task The_scroll_buttons_of_the_menu_built_for_a_grid_have_their_words_and_their_ids(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        WrapperStrings.Resolver = ThemeParts.InBrackets;
+        DataGrid backups = GridOf("backups");
+        DataGrid bare = GridOf();
+
+        ShownContent.WhileShown([backups, bare], _ =>
+        {
+            Assert.Equal(Expected("backups"), ScrollButtonsOf(backups));
+            Assert.Equal(Expected("CopyValue"), ScrollButtonsOf(bare));
+
+            AutomationProperties.SetAutomationId(backups, "recent");
+            Assert.Equal(Expected("recent"), ScrollButtonsOf(backups));
+        });
+
+        static ThemeParts.Part[] Expected(string prefix) =>
+        [
+            new(prefix + "#scroll-up", "[TipScrollMenuUp]", "[TipScrollMenuUp]"),
+            new(prefix + "#scroll-down", "[TipScrollMenuDown]", "[TipScrollMenuDown]"),
+        ];
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// A host's menu keeps the buttons its theme gives it, and the grid its own parts, its scroll bars among them: none has
+    /// an id or a tooltip, nor any of the package's words.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task The_parts_of_a_host_s_menu_and_of_its_grid_keep_what_their_theme_gives_them(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        WrapperStrings.Resolver = ThemeParts.InBrackets;
+        DataGrid grid = GridOf("backups");
+        grid.ContextMenu = new ContextMenu { Items = { new MenuItem { Header = "Open" } } };
+
+        ShownContent.WhileShown([grid], _ =>
+        {
+            ThemeParts.Part[] buttons = ScrollButtonsOf(grid);
+            Assert.Equal(2, buttons.Length);
+            ThemeParts.ShowEach(grid);
+            ThemeParts.Part[] parts = ThemeParts.In(grid);
+            Assert.NotEmpty(parts);
+            Assert.DoesNotContain(buttons.Concat(parts), part => part.Id is not null || part.Tip is not null || part.Name?.StartsWith('[') == true);
+        });
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // What a press copies
     // -----------------------------------------------------------------------
@@ -265,7 +319,7 @@ public sealed class CopyValueTests : IDisposable
     [MemberData(nameof(ThemesAndWhetherByKeyboard))]
     public Task A_press_of_the_item_copies_the_text_of_the_cell_right_clicked(HostTheme theme, bool byKeyboard) => Session.Dispatch(() =>
     {
-        Use(theme);
+        Palette.UseWithAGrid(Application.Current!, theme);
         DataGrid grid = GridOf();
 
         ShownContent.WhileShown([grid], window =>
@@ -298,7 +352,7 @@ public sealed class CopyValueTests : IDisposable
     [MemberData(nameof(Themes))]
     public Task A_press_of_the_item_after_a_right_click_beside_the_cells_copies_nothing(HostTheme theme) => Session.Dispatch(() =>
     {
-        Use(theme);
+        Palette.UseWithAGrid(Application.Current!, theme);
         DataGrid grid = GridOf();
 
         ShownContent.WhileShown([grid], window =>
@@ -327,7 +381,7 @@ public sealed class CopyValueTests : IDisposable
     [MemberData(nameof(Themes))]
     public Task A_press_of_the_item_copies_no_cell_of_another_grid(HostTheme theme) => Session.Dispatch(() =>
     {
-        Use(theme);
+        Palette.UseWithAGrid(Application.Current!, theme);
         DataGrid clicked = GridOf();
         DataGrid beside = GridOf();
 
@@ -353,7 +407,7 @@ public sealed class CopyValueTests : IDisposable
     [MemberData(nameof(Themes))]
     public Task A_press_of_the_item_copies_the_first_text_of_a_cell_that_shows_two(HostTheme theme) => Session.Dispatch(() =>
     {
-        Use(theme);
+        Palette.UseWithAGrid(Application.Current!, theme);
         DataGrid grid = GridOf();
         grid.Columns.Add(new DataGridTemplateColumn
         {
@@ -378,19 +432,6 @@ public sealed class CopyValueTests : IDisposable
 
     private sealed record Setting(string Name, string Value);
 
-    /// <summary>
-    /// Puts <paramref name="theme"/> in the application's styles, with the grid's own beside Fluent's, which a host on
-    /// Fluent includes itself and the bundle brings under Semi.
-    /// </summary>
-    private static void Use(HostTheme theme)
-    {
-        Palette.Use(Application.Current!, theme);
-        if (theme == HostTheme.Fluent)
-        {
-            Application.Current!.Styles.Add(Palette.Include("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"));
-        }
-    }
-
     /// <summary>A grid of two settings, of the id <paramref name="id"/>, with the item unless it <paramref name="copies"/> nothing.</summary>
     private static DataGrid GridOf(string? id = null, bool copies = true)
     {
@@ -413,6 +454,16 @@ public sealed class CopyValueTests : IDisposable
     }
 
     private static object?[] ItemsOf(DataGrid grid) => [.. Assert.IsType<ContextMenu>(grid.ContextMenu).Items];
+
+    /// <summary>The two buttons of <paramref name="grid"/>'s menu, opened, from the top to the foot.</summary>
+    private static ThemeParts.Part[] ScrollButtonsOf(DataGrid grid)
+    {
+        ContextMenu menu = Assert.IsType<ContextMenu>(grid.ContextMenu);
+        menu.Open(grid);
+        Dispatcher.UIThread.RunJobs();
+        ThemeParts.ShowEach(menu);
+        return [.. menu.GetVisualDescendants().OfType<RepeatButton>().OrderBy(button => button.Bounds.Y).Select(ThemeParts.Read)];
+    }
 
     /// <summary>The item the behaviour added to <paramref name="grid"/>'s menu: its last.</summary>
     private static MenuItem ItemOf(DataGrid grid) => Assert.IsType<MenuItem>(ItemsOf(grid)[^1]);
