@@ -16,6 +16,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// above it that has one, as <c>settings.mode#text#vscroll#up</c>, through <c>Themes/EditorControls.axaml</c>. What the
 /// package adds to a host's grid takes the grid's id in the same way, or a constant where it has none.
 /// <para>
+/// A horizontal scroll bar's roles are those of a view that runs from left to right. One that runs from right to left
+/// mirrors the bar, so its <see cref="Left"/> button is at the right end, and scrolls there.
+/// </para>
+/// <para>
 /// What the markup reads is public in a class that is not: Avalonia's XAML compiler finds no other field.
 /// </para>
 /// </remarks>

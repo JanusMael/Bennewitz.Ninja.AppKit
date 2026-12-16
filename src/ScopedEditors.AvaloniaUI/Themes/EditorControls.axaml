@@ -67,29 +67,36 @@
     <!-- The box inside a numeric box, an auto-complete box or an editable combo box stands for its
          control: it has the focus a person types with. So it takes the control's name, which
          AccessibilityNames.axaml gives the first two wherever they are, and its help text, the
-         property's description. It has no tooltip: the control's own shows over it, where and when
-         the control's is to open. -->
+         property's description, but while it has an error: a peer reads a help text before an
+         error, and so would never read the error. It has no tooltip: the control's own shows over
+         it, where and when the control's is to open. -->
     <Style Selector="NumericUpDown.NumberInput /template/ TextBox#PART_TextBox">
-        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[NumericUpDown].(AutomationProperties.HelpText)}" />
         <Setter Property="AutomationProperties.AutomationId"
                 Value="{Binding $parent[NumericUpDown].(AutomationProperties.AutomationId),
                                 Converter={x:Static ctrl:EditorAutomationIds.Part},
                                 ConverterParameter={x:Static ctrl:EditorAutomationIds.Text}}" />
+        <Style Selector="^:not(:error)">
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[NumericUpDown].(AutomationProperties.HelpText)}" />
+        </Style>
     </Style>
     <Style Selector="AutoCompleteBox.FreeFormEnumInput /template/ TextBox#PART_TextBox">
-        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.HelpText)}" />
         <Setter Property="AutomationProperties.AutomationId"
                 Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.AutomationId),
                                 Converter={x:Static ctrl:EditorAutomationIds.Part},
                                 ConverterParameter={x:Static ctrl:EditorAutomationIds.Text}}" />
+        <Style Selector="^:not(:error)">
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.HelpText)}" />
+        </Style>
     </Style>
     <Style Selector="ComboBox.StrictEnumInput /template/ TextBox#PART_EditableTextBox">
         <Setter Property="AutomationProperties.Name" Value="{Binding $parent[ComboBox].(AutomationProperties.Name)}" />
-        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[ComboBox].(AutomationProperties.HelpText)}" />
         <Setter Property="AutomationProperties.AutomationId"
                 Value="{Binding $parent[ComboBox].(AutomationProperties.AutomationId),
                                 Converter={x:Static ctrl:EditorAutomationIds.Part},
                                 ConverterParameter={x:Static ctrl:EditorAutomationIds.Text}}" />
+        <Style Selector="^:not(:error)">
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[ComboBox].(AutomationProperties.HelpText)}" />
+        </Style>
     </Style>
 
     <!-- The two buttons Semi's template puts in a text box, hidden until a host shows them; the
@@ -143,10 +150,17 @@
     </Style>
 
     <!-- The list in an auto-complete box's popup. Its role is not #suggestions, which is the ▾
-         button's beside the box. -->
+         button's beside the box.
+
+         ⚠ Its tooltip opens below the list, and above it where there is no room. At the pointer,
+         where Avalonia opens one, it would lie over the next suggestion and take a press on it.
+         The offset is 0, since the one a tooltip has otherwise, 20 pixels down, would put one
+         above the list over its first suggestion. -->
     <Style Selector="AutoCompleteBox.FreeFormEnumInput /template/ ListBox#PART_SelectingItemsControl">
         <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.SuggestionList}" />
         <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.SuggestionList}" />
+        <Setter Property="ToolTip.Placement" Value="Bottom" />
+        <Setter Property="ToolTip.VerticalOffset" Value="0" />
         <Setter Property="AutomationProperties.AutomationId"
                 Value="{Binding $parent[AutoCompleteBox].(AutomationProperties.AutomationId),
                                 Converter={x:Static ctrl:EditorAutomationIds.Part},
