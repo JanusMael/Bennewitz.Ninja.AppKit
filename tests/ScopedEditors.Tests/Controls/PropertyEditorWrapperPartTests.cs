@@ -249,44 +249,5 @@ public sealed class PropertyEditorWrapperPartTests
         return type ?? throw new InvalidOperationException($"The row's markup holds a <{name}> of {space}, and these tests know no such type.");
     }
 
-    private static PropertyEditorViewModel Editor(string editor)
-    {
-        FakeEditorSchema schema = new(Path, editor switch
-        {
-            "Boolean" => EditorValueType.Boolean,
-            "Path" => EditorValueType.Path,
-            "StrictEnum" or "FreeFormEnum" => EditorValueType.Enum,
-            "Number" => EditorValueType.Number,
-            "List" => EditorValueType.StringArray,
-            "Object" => EditorValueType.Object,
-            var _ => EditorValueType.String,
-        })
-        {
-            EnumValues = editor is "StrictEnum" or "FreeFormEnum" ? ["fast", "safe"] : null,
-            Examples = editor is "FreeFormEnum" ? ["fast"] : [],
-        };
-
-        switch (editor)
-        {
-            case "Boolean":
-                return new BooleanPropertyEditorViewModel(schema, FakeEditorScope.User);
-            case "String":
-                return new StringPropertyEditorViewModel(schema, FakeEditorScope.User);
-            case "Path":
-                return new PathPropertyEditorViewModel(schema, FakeEditorScope.User);
-            case "StrictEnum" or "FreeFormEnum":
-                return new EnumPropertyEditorViewModel(schema, FakeEditorScope.User);
-            case "Number":
-                return new NumberPropertyEditorViewModel(schema, FakeEditorScope.User);
-            case "List":
-                StringArrayPropertyEditorViewModel list = new(schema, FakeEditorScope.User);
-                list.Items.Add("one");
-                return list;
-            case "Object":
-                return new ObjectPropertyEditorViewModel(
-                    schema, FakeEditorScope.User, [new StringPropertyEditorViewModel(new FakeEditorSchema($"{Path}.inside"), FakeEditorScope.User)]);
-            default:
-                throw new ArgumentOutOfRangeException(nameof(editor), editor, "No such editor here.");
-        }
-    }
+    private static PropertyEditorViewModel Editor(string editor) => EditorKinds.Editor(editor, Path);
 }

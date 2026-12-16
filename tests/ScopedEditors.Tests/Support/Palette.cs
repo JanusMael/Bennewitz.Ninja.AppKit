@@ -151,13 +151,13 @@ internal static class Palette
     /// The classes of <see cref="EditorClasses"/> that colour nothing and only name what carries them, by which a host
     /// styles it: two parts, each of which takes the colour of its value's class beside it; four controls, each of which
     /// a style by its own type would not select, or selects wherever else a host puts one; the text inside one of those,
-    /// whose runs carry the colours' classes; and the parts of a property's row that are the theme's to draw, or a data
-    /// template's, or carry a colour's class beside their own.
+    /// whose runs carry the colours' classes; the menu <c>CopyValue</c> builds, a standard one; and the parts of a
+    /// property's row that are the theme's to draw, or a data template's, or carry a colour's class beside their own.
     /// </summary>
     internal static readonly string[] NamesOfParts =
         [
             EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus, EditorClasses.LinkifiedText, EditorClasses.TipCell,
-            EditorClasses.JsonHighlight, EditorClasses.JsonHighlightText,
+            EditorClasses.JsonHighlight, EditorClasses.JsonHighlightText, EditorClasses.CopyValueMenu,
             EditorClasses.PropertyEditor, EditorClasses.ResetButton, EditorClasses.PropertySeverity, EditorClasses.PropertyScope,
             EditorClasses.OverriddenLabel, EditorClasses.ReadOnlyBadge, EditorClasses.ReadOnlyGlyph,
             EditorClasses.UndocumentedBadge, EditorClasses.UndocumentedGlyph, EditorClasses.PropertyDanger,
@@ -216,6 +216,19 @@ internal static class Palette
         Assert.True(application.Styles.Remove(bundle));
         application.Styles.Add(new FluentTheme());
         application.Styles.Add(Include(EditorsUri));
+    }
+
+    /// <summary>
+    /// The same for a test that shows a data grid: its own theme beside Fluent's, which a host on Fluent includes itself
+    /// and the bundle brings under Semi.
+    /// </summary>
+    internal static void UseWithAGrid(Application application, HostTheme theme)
+    {
+        Use(application, theme);
+        if (theme == HostTheme.Fluent)
+        {
+            application.Styles.Add(Include("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"));
+        }
     }
 
     /// <summary>Takes the bundle out of <paramref name="application"/>'s styles and adds nothing in its place.</summary>

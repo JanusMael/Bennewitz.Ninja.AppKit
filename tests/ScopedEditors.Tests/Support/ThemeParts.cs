@@ -1,0 +1,215 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
+
+/// <summary>
+/// The interactive parts a theme's templates write in the package's rows and controls, as a test finds them in what it
+/// shows, and as the table of roles in <c>plans/00010</c> has them.
+/// </summary>
+/// <remarks>
+/// <para>
+/// They are found by their types, never by what the package knows of, so a part a raise of Semi or of Avalonia adds fails
+/// the tests until the package names it.
+/// </para>
+/// <para>
+/// ⚠ A control's template is applied as the control is measured, and what is hidden is not measured: what a theme hides,
+/// a scroll bar among them, has no parts of its own until it is shown, and neither has what a closed popup holds.
+/// <see cref="ShowEach"/> shows them all first.
+/// </para>
+/// <para>
+/// The ids and the keys of the words are written out here, as a host's tests write the ids, and never read from the
+/// package's constants, so one whose value changes fails a test.
+/// </para>
+/// </remarks>
+internal static class ThemeParts
+{
+    /// <summary>What a part is found by and read as: its id, the name its peer gives, and its tooltip.</summary>
+    internal sealed record Part(string? Id, string? Name, object? Tip);
+
+    // -----------------------------------------------------------------------
+    // Finding them
+    // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// Shows each part a theme hides in <paramref name="shown"/>, both bars of each view that scrolls, and what each popup
+    /// holds. What the package's own markup hides, as the one of an enumeration's two inputs its row leaves out, stays
+    /// hidden.
+    /// </summary>
+    /// <remarks>
+    /// The popups are opened one after the other: an auto-complete box closes its list as the focus leaves it, which a
+    /// combo box's list takes. What a popup held stays as it was shown once it has closed.
+    /// </remarks>
+    internal static void ShowEach(Control shown)
+    {
+        ShowPartsOf(shown);
+        foreach (Control input in Under(shown).Where(control => control is ComboBox or AutoCompleteBox && control.IsEffectivelyVisible).ToArray())
+        {
+            if (input is ComboBox combo)
+            {
+                combo.IsDropDownOpen = true;
+            }
+            else
+            {
+                ((AutoCompleteBox)input).IsDropDownOpen = true;
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains(Under(input).OfType<Popup>(), popup => popup.IsOpen);
+            ShowPartsOf(input);
+        }
+    }
+
+    private static void ShowPartsOf(Control shown)
+    {
+        // What is shown may hold parts of its own, as a list its bars, and a bar its buttons: once more until nothing is
+        // added.
+        int before;
+        int now = 0;
+        do
+        {
+            before = now;
+            foreach (Control control in Under(shown).ToArray())
+            {
+                Show(control);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            now = Under(shown).Count();
+        }
+        while (now != before);
+    }
+
+    /// <summary>The interactive parts of a theme's in <paramref name="shown"/>, in no order a test may rely on.</summary>
+    internal static Part[] In(Control shown) => [.. ControlsIn(shown).Select(Read)];
+
+    /// <summary>The same parts, each as the control it is.</summary>
+    internal static Control[] ControlsIn(Control shown) =>
+        [.. Under(shown).Where(control => control.TemplatedParent is not null && IsInteractive(control))];
+
+    internal static Part Read(Control part) =>
+        new(AutomationProperties.GetAutomationId(part), ShownContent.PeerName(part), ToolTip.GetTip(part));
+
+    /// <summary>Each control in <paramref name="shown"/>, itself included, what each popup in it holds too.</summary>
+    internal static IEnumerable<Control> Under(Control shown)
+    {
+        return From(shown).OfType<Control>().Distinct();
+
+        static IEnumerable<Visual> From(Visual visual)
+        {
+            IEnumerable<Visual> held = visual is Popup { Child: { } child }
+                ? visual.GetVisualChildren().Append(child)
+                : visual.GetVisualChildren();
+            return held.SelectMany(From).Prepend(visual);
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="control"/> is of a type a person acts on: those AppServices' walker counts, a button of any
+    /// kind among them, and a scroll bar and its thumb.
+    /// </summary>
+    internal static bool IsInteractive(Control control) =>
+        control is Button or TextBox or ComboBox or ListBox or MenuItem or Slider or NumericUpDown or AutoCompleteBox
+            or DatePicker or TimePicker or CalendarDatePicker or SelectableTextBlock or ScrollBar or Thumb;
+
+    private static void Show(Control control)
+    {
+        if (control.TemplatedParent is not null)
+        {
+            control.IsVisible = true;
+        }
+
+        if (control is ScrollViewer or TextBox or ComboBox or ListBox)
+        {
+            ScrollViewer.SetHorizontalScrollBarVisibility(control, ScrollBarVisibility.Visible);
+            ScrollViewer.SetVerticalScrollBarVisibility(control, ScrollBarVisibility.Visible);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // What the plan's table gives them, in the words of a host whose resolver puts each key in brackets
+    // -----------------------------------------------------------------------
+
+    /// <summary>A host's words that tell which key each came from: the key in brackets.</summary>
+    internal static string InBrackets(string key) => $"[{key}]";
+
+    /// <summary>
+    /// The parts of a text box whose id is <paramref name="box"/>: its two bars and their parts and, under Semi, whose
+    /// template alone holds them, its clear and its reveal button.
+    /// </summary>
+    internal static Part[] OfATextBox(string box, HostTheme theme) =>
+    [
+        .. OfAScrollingView(box),
+        .. theme == HostTheme.Semi
+            ? (Part[])[new(box + "#clear", "[TipClearText]", "[TipClearText]"), new(box + "#reveal", "[TipRevealText]", "[TipRevealText]")]
+            : [],
+    ];
+
+    /// <summary>
+    /// The two bars of a view that scrolls, each with its buttons and its thumb, in the control whose id is
+    /// <paramref name="scrolled"/>: none has a tooltip.
+    /// </summary>
+    internal static Part[] OfAScrollingView(string scrolled) =>
+    [
+        new(scrolled + "#hscroll", "[NameScrollHorizontal]", null),
+        new(scrolled + "#hscroll#left", "[NameScrollColumnLeft]", null),
+        new(scrolled + "#hscroll#page-left", "[NameScrollPageLeft]", null),
+        new(scrolled + "#hscroll#thumb", "[NameScrollPosition]", null),
+        new(scrolled + "#hscroll#page-right", "[NameScrollPageRight]", null),
+        new(scrolled + "#hscroll#right", "[NameScrollColumnRight]", null),
+        new(scrolled + "#vscroll", "[NameScrollVertical]", null),
+        new(scrolled + "#vscroll#up", "[NameScrollLineUp]", null),
+        new(scrolled + "#vscroll#page-up", "[NameScrollPageUp]", null),
+        new(scrolled + "#vscroll#thumb", "[NameScrollPosition]", null),
+        new(scrolled + "#vscroll#page-down", "[NameScrollPageDown]", null),
+        new(scrolled + "#vscroll#down", "[NameScrollLineDown]", null),
+    ];
+
+    /// <summary>
+    /// The parts of the editor of <paramref name="kind"/> in the row of the property at <paramref name="path"/>, whose
+    /// name is <paramref name="name"/>. A box that stands for its control has no tooltip, so that the control's shows over it.
+    /// </summary>
+    /// <remarks>
+    /// The two buttons of a numeric box are named in English: <c>Themes/AccessibilityNames.axaml</c> names them, wherever
+    /// they are, and reads its words once, as the file is loaded.
+    /// </remarks>
+    internal static Part[] OfAnEditor(string kind, string path, string name, HostTheme theme) => kind switch
+    {
+        // Neither theme's check box holds another control a person acts on.
+        "Boolean" => [],
+        "String" or "Path" => OfATextBox(path, theme),
+        "StrictEnum" =>
+        [
+            // The box of an editable combo box, hidden in one that is not. Semi gives it no buttons.
+            new(path + "#text", name, null),
+            .. OfAScrollingView(path + "#text"),
+            .. theme == HostTheme.Semi ? (Part[])[new(path + "#clear", "[TipClearSelection]", "[TipClearSelection]")] : [],
+            .. OfAScrollingView(path),
+        ],
+        "FreeFormEnum" =>
+        [
+            new(path + "#text", name, null),
+            .. OfATextBox(path + "#text", theme),
+            new(path + "#suggestion-list", "[TipSuggestionList]", "[TipSuggestionList]"),
+            .. OfAScrollingView(path + "#suggestion-list"),
+        ],
+        "Number" =>
+        [
+            new(path + "#text", name, null),
+            .. OfATextBox(path + "#text", theme),
+            new(path + "#increase", "Increase value", "[TipIncrease]"),
+            new(path + "#decrease", "Decrease value", "[TipDecrease]"),
+        ],
+        "List" => OfATextBox(path + "#new-item", theme),
+        "Object" =>
+        [
+            new(path + "#header", "[LabelObjectSettings]", "[TipObjectSettings]"),
+            .. OfAnEditor("String", path + ".inside", "inside", theme),
+        ],
+        var _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such editor here."),
+    };
+}
