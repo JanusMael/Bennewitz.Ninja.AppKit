@@ -248,7 +248,7 @@ public sealed class ObjectEditorTests : IDisposable
 
     /// <summary>
     /// The header of an expander of the host's own is, with the package's styles, all that its theme alone makes it, but for
-    /// the name <c>Themes/AccessibilityNames.axaml</c> gives the header of every expander.
+    /// the name the package gives the header of every expander.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]

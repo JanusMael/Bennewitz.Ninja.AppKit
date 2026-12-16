@@ -11,13 +11,12 @@ namespace ScopedEditors.Tests.Accessibility;
 /// </summary>
 /// <remarks>
 /// <para>
-/// ⭐ <b>This is the precondition of a style, not a preference.</b>
-/// <c>Themes/AccessibilityNames.axaml</c> copies an Expander's name down to its <c>ExpanderHeader</c>
-/// part, because the part is what takes focus and the theme gives it a Grid as content. With no name
-/// to copy, the setter applies nothing, silently, and a screen reader hears
-/// <c>"Avalonia.Controls.Grid, button"</c> (finding <c>F10</c>).
-/// <c>Themes/TemplatePartAutomationNameTests</c> proves the style moves a name that exists; this is
-/// what makes one exist.
+/// ⭐ <b>This is the precondition of the header's name, not a preference.</b> The package's helper,
+/// <c>Themes/EditorParts.cs</c>, hands an Expander's name down to its <c>ExpanderHeader</c> part, because
+/// the part is what takes focus and the theme gives it a Grid as content. With no name to hand down, it
+/// gives the part none, silently, and a screen reader hears <c>"Avalonia.Controls.Grid, button"</c>
+/// (finding <c>F10</c>). <c>Themes/TemplatePartAutomationNameTests</c> proves the helper hands down a
+/// name that exists; this is what makes one exist.
 /// </para>
 /// <para>
 /// ⚠ <b>Kept apart from <see cref="AxamlAccessibilityCoverageTests"/></b>, as XamlQuality keeps
@@ -43,8 +42,8 @@ public sealed class ExpanderAutomationNameTests
             0,
             result.Findings.Count,
             $"{result.Findings.Count} of {result.Inspected} Expander(s) declare no automation name. Each "
-            + "one's header part will announce 'Avalonia.Controls.Grid' to a screen reader, because the "
-            + "inherited-name style in Themes/AccessibilityNames.axaml has no name to copy and applies "
-            + "nothing. Offenders:\n  " + string.Join("\n  ", result.Findings));
+            + "one's header part will announce 'Avalonia.Controls.Grid' to a screen reader, because "
+            + "Themes/EditorParts.cs has no name to hand down to it. Offenders:\n  "
+            + string.Join("\n  ", result.Findings));
     }
 }

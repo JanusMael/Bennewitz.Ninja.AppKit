@@ -21,9 +21,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 /// (measured 2026-12-11, Avalonia 12.1.3). Each include builds one of its own.
 /// </para>
 /// <para>
-/// Built, it sets <see cref="WrapperStrings.ReportFallback"/>, where none is set, to <see cref="WriteFallbackLine"/>.
-/// Its constructor runs before the files it includes are built, so a word they read whose text fails is reported
-/// (decision 8).
+/// Built, it sets <see cref="WrapperStrings.ReportFallback"/>, where none is set, to <see cref="WriteFallbackLine"/>,
+/// so a word whose text fails is reported (decision 8). Each word is read as what shows it is built, none as these
+/// styles are.
 /// </para>
 /// <para>
 /// Avalonia tells it of each owner it joins and leaves, however deep in an owner's styles it sits: the bundle's own

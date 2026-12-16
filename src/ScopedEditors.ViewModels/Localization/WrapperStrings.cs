@@ -124,8 +124,8 @@ public static class WrapperStrings
 
     /// <summary>
     /// Screen-reader name for a <c>ButtonSpinner</c>'s up button — the one a
-    /// <c>NumericUpDown</c> draws.  See <c>Themes/AccessibilityNames.axaml</c> for why
-    /// the theme has to supply this rather than the markup that hosts the control.
+    /// <c>NumericUpDown</c> draws. It is in a theme's template, where the markup that hosts the
+    /// control cannot name it, so the Avalonia package's <c>Themes/EditorParts.cs</c> does.
     /// </summary>
     public static string LabelSpinnerIncrease => Text(nameof(LabelSpinnerIncrease));
 

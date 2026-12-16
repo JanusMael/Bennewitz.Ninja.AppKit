@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
@@ -19,8 +20,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
 /// ⛔ <b>Only a runtime test can see this.</b> The chevron is supplied by the consumed theme's
 /// <c>TreeViewItem</c> template, so no view declares it, nothing in markup can carry an
 /// <c>AutomationProperties.Name</c> for it, and the repo-wide AXAML accessibility scan has no
-/// element to flag. The name is set by a style in <c>Themes/AccessibilityNames.axaml</c>, and only
-/// the automation peer can show that it arrived.
+/// element to flag. The name is given by the package's helper, <see cref="EditorParts"/>, as the
+/// item's template is applied, and only the automation peer can show that it arrived.
 /// </para>
 /// <para>
 /// ⭐ <b><see cref="ThePremiseHolds_TheChevronIsTheOnlyExpandCollapseAffordance"/> pins the
@@ -36,16 +37,51 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
 /// </para>
 /// <para>
 /// ⚠ <b>The part is a <see cref="ToggleButton"/>, though UIA reports its control type as
-/// Button.</b> That is the peer's answer, not the element's, and a style selector written from a
-/// UIA dump matches nothing and fails silently.
+/// Button.</b> That is the peer's answer, not the element's, and a part looked for as a UIA dump
+/// reports it is found nowhere, silently.
 /// </para>
 /// </remarks>
-public sealed class TreeChevronAutomationNameTests
+public sealed class TreeChevronAutomationNameTests : IDisposable
 {
     private const string ChevronPart = "PART_ExpandCollapseChevron";
 
+    public TreeChevronAutomationNameTests()
+    {
+        WrapperStrings.ResetForTesting();
+    }
+
+    public static TheoryData<HostTheme> Themes => [HostTheme.Semi, HostTheme.Fluent];
+
+    public static MatrixTheoryData<HostTheme, HostsName> HostsNames => new(Enum.GetValues<HostTheme>(), Enum.GetValues<HostsName>());
+
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
+
+    public void Dispose()
+    {
+        WrapperStrings.ResetForTesting();
+    }
+
+    /// <summary>The chevron, in a host's tree outside any row, has the package's word for its name, and nothing else.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task The_chevron_has_its_name_alone_outside_any_row(HostTheme theme) =>
+        Session.Dispatch(() => NamedParts.AssertIsNamed(NamedParts.TreeChevron, theme), CancellationToken.None);
+
+    /// <summary>A template applied anew names the chevron it writes, and takes back the name of the one before it.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_template_applied_anew_names_its_chevron_and_leaves_the_one_before_it_none(HostTheme theme) =>
+        Session.Dispatch(() => NamedParts.AssertIsNamedAnew(NamedParts.TreeChevron, theme), CancellationToken.None);
+
+    /// <summary>
+    /// A name a host gives the chevron itself is the one it keeps. The name was a style in
+    /// <c>Themes/AccessibilityNames.axaml</c>, which took its place.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(HostsNames))]
+    public Task A_name_a_host_gives_the_chevron_is_the_one_it_keeps(HostTheme theme, HostsName way) =>
+        Session.Dispatch(() => NamedParts.AssertKeepsTheHosts(NamedParts.TreeChevron, theme, way), CancellationToken.None);
 
     [Fact]
     public Task TheChevronAnnouncesItsName() => Session.Dispatch(() =>
@@ -56,10 +92,9 @@ public sealed class TreeChevronAutomationNameTests
 
         MessageAssert.Equal(WrapperStrings.LabelExpandCollapse, name, $"the expand/collapse chevron announces '{name}'. A screen reader reaches one of these "
             + "per expandable node in the navigation tree — 26 of them when F6 was measured — and "
-            + "with no name each is read out as a bare \"button\". The name comes from the "
-            + "TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron style in "
-            + "Themes/AccessibilityNames.axaml; check the bundle include and the selector's "
-            + "element TYPE, which is ToggleButton and not Button.");
+            + "with no name each is read out as a bare \"button\". The name comes from EditorParts, "
+            + "which Themes/AccessibilityNames.axaml starts; check the bundle include and the part's "
+            + "TYPE in EditorPartKind, which is ToggleButton and not Button.");
     }, CancellationToken.None);
 
     /// <summary>
@@ -116,18 +151,18 @@ public sealed class TreeChevronAutomationNameTests
                 MessageAssert.Equal(1, parts.Count, $"expected exactly one {ChevronPart} under a templated TreeViewItem with "
                     + $"children, found {parts.Count}. Either the theme bundle did not load "
                     + "(HeadlessTestApp) or the TreeViewItem template renamed its part — in which "
-                    + "case the style in AccessibilityNames.axaml no longer matches anything and "
-                    + "these tests would be checking a control that is not the subject.");
+                    + "case EditorPartKind no longer finds it and these tests would be checking a "
+                    + "control that is not the subject.");
 
-                MessageAssert.IsAssignableFrom<ToggleButton>(parts[0], $"{ChevronPart} is a {parts[0].GetType().Name}, not a ToggleButton. The style "
-                    + "selector names ToggleButton, so it now matches nothing and the name is "
-                    + "silently absent.");
+                MessageAssert.IsAssignableFrom<ToggleButton>(parts[0], $"{ChevronPart} is a {parts[0].GetType().Name}, not a ToggleButton. "
+                    + "EditorPartKind looks for a ToggleButton, so it now finds nothing and the name "
+                    + "is silently absent.");
 
                 MessageAssert.Same(Item, parts[0].TemplatedParent, $"{ChevronPart}'s TemplatedParent is "
                     + $"{parts[0].TemplatedParent?.GetType().Name ?? "null"}, not the TreeViewItem. "
-                    + "A /template/ selector is scoped to the TEMPLATING control, which UIA never "
-                    + "reports — it shows nesting only — so the selector's subject has to change "
-                    + "with this.");
+                    + "EditorParts looks in the TEMPLATING control's own template, which UIA never "
+                    + "reports — it shows nesting only — so EditorPartKind has to list the part under "
+                    + "another control with this.");
 
                 Chevron = (ToggleButton)parts[0];
             }

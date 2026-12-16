@@ -60,16 +60,16 @@
          the host's.
 
          Semi and Fluent name a scroll bar's buttons themselves, in English, in the bar's template,
-         and the class each selector holds is what lets a style replace that. A host's own controls,
-         and an editor a host's template shows in a row, carry none of the classes and keep the
-         parts their theme gives them. -->
+         and the class each selector holds is what lets a style replace that. A host's own controls
+         carry none of the classes: their parts keep what their theme gives them, and in an editor a
+         host's template shows in a row EditorParts gives each what nothing else has. -->
 
     <!-- The box inside a numeric box, an auto-complete box or an editable combo box stands for its
          control: it has the focus a person types with. So it takes the control's name, which
-         AccessibilityNames.axaml gives the first two wherever they are, and its help text, the
-         property's description, but while it has an error: a peer reads a help text before an
-         error, and so would never read the error. It has no tooltip: the control's own shows over
-         it, where and when the control's is to open. -->
+         EditorParts gives the first two wherever they are, and its help text, the property's
+         description, but while it has an error: a peer reads a help text before an error, and so
+         would never read the error. It has no tooltip: the control's own shows over it, where and
+         when the control's is to open. -->
     <Style Selector="NumericUpDown.NumberInput /template/ TextBox#PART_TextBox">
         <Setter Property="AutomationProperties.AutomationId"
                 Value="{Binding $parent[NumericUpDown].(AutomationProperties.AutomationId),
@@ -123,7 +123,7 @@
         </Style>
     </Style>
 
-    <!-- A numeric box's two buttons, which AccessibilityNames.axaml names wherever they are. -->
+    <!-- A numeric box's two buttons, which EditorParts names wherever they are. -->
     <Style Selector="NumericUpDown.NumberInput /template/ ButtonSpinner /template/ RepeatButton#PART_IncreaseButton">
         <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.Increase}" />
         <Setter Property="AutomationProperties.AutomationId"
@@ -168,10 +168,10 @@
     </Style>
 
     <!-- The header of an object's editor, the button a theme puts in its expander, which
-         AccessibilityNames.axaml names wherever an expander is, shows what a press of it does, the
-         expander's help text, as its tooltip, and is read with it. The package gives the expander no
-         tooltip (PropertyEditorWrapper). Where a host gives it one the header has none, so the
-         host's shows over the header too, where and when the host has it open. -->
+         EditorParts names wherever an expander is, shows what a press of it does, the expander's
+         help text, as its tooltip, and is read with it. The package gives the expander no tooltip
+         (PropertyEditorWrapper). Where a host gives it one the header has none, so the host's shows
+         over the header too, where and when the host has it open. -->
     <Style Selector="Expander.ObjectExpander /template/ ToggleButton#ExpanderHeader">
         <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[Expander].(AutomationProperties.HelpText)}" />
         <Setter Property="ToolTip.Tip">
