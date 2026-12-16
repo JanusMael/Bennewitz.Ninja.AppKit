@@ -3,8 +3,11 @@ using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.Templates;
+using Avalonia.Metadata;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -41,13 +44,14 @@ public sealed class PropertyEditorWrapperPartTests
 
     /// <summary>
     /// What a style of <see cref="Marking"/> marks a control with: a property of these tests, which no theme sets, where
-    /// Fluent's expander sets its content's <c>Tag</c>.
+    /// Fluent's expander sets its header's <c>Tag</c>.
     /// </summary>
     private static readonly AttachedProperty<string?> MarkProperty =
         AvaloniaProperty.RegisterAttached<PropertyEditorWrapperPartTests, Control, string?>("Mark");
 
-    private static readonly XNamespace Markup = "https://github.com/avaloniaui";
-    private static readonly XNamespace Package = "using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls";
+    /// <summary>The assemblies that give Avalonia's XML namespace its types.</summary>
+    private static readonly Assembly[] Avalonias =
+        [typeof(AvaloniaObject).Assembly, typeof(Control).Assembly, typeof(Binding).Assembly, typeof(DataTemplate).Assembly];
 
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
@@ -184,7 +188,6 @@ public sealed class PropertyEditorWrapperPartTests
         "Border.UndocumentedBadge",
         "TextBlock.UndocumentedGlyph",
         "Border.NewBadge",
-        "TextBlock.NewBadgeGlyph",
         "TextBlock.NewBadgeLabel",
         "ContentControl.PropertyDanger",
         "TextBlock.PropertyDescription",
@@ -196,7 +199,8 @@ public sealed class PropertyEditorWrapperPartTests
 
     /// <summary>
     /// A host's style for <paramref name="part"/>, its type and its class, inside a row, which marks what it reaches with
-    /// the part's name; for the row itself, its class alone.
+    /// the part's name; for the row itself, its own type and its class, since a user control is styled by its own type and
+    /// not as a <c>UserControl</c>.
     /// </summary>
     private static Style Marking(string part)
     {
@@ -204,7 +208,7 @@ public sealed class PropertyEditorWrapperPartTests
         Setter mark = new(MarkProperty, part);
         if (names[1] == "PropertyEditor")
         {
-            return new Style(selector => selector.Class("PropertyEditor")) { Setters = { mark } };
+            return new Style(selector => selector.OfType<PropertyEditorWrapper>().Class("PropertyEditor")) { Setters = { mark } };
         }
 
         Type type = typeof(Control).Assembly.GetType($"Avalonia.Controls.{names[0]}", throwOnError: true)!;
@@ -214,15 +218,35 @@ public sealed class PropertyEditorWrapperPartTests
     /// <summary>Whether <paramref name="element"/> is a control of the row that shows something of its own.</summary>
     private static bool IsPart(XElement element)
     {
-        Type? type = element.Name.Namespace == Markup
-            ? typeof(Control).Assembly.GetType($"Avalonia.Controls.{element.Name.LocalName}")
-            : element.Name.Namespace == Package
-                ? typeof(PropertyEditorWrapper).Assembly.GetType($"Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls.{element.Name.LocalName}", throwOnError: true)
-                : null;
+        // An element that gives a property of its parent's, as <ToolTip.Tip> does.
+        if (element.Name.LocalName.Contains('.'))
+        {
+            return false;
+        }
+
+        Type type = TypeOf(element);
         return typeof(Control).IsAssignableFrom(type)
                && !typeof(Panel).IsAssignableFrom(type)
                && !typeof(UserControl).IsAssignableFrom(type)
                && type != typeof(ItemsControl);
+    }
+
+    /// <summary>
+    /// The type <paramref name="element"/> is of, found as Avalonia's XAML compiler finds it. It must have one: a control
+    /// this passed over would be a part with no class that no test sees.
+    /// </summary>
+    private static Type TypeOf(XElement element)
+    {
+        const string Using = "using:";
+        string space = element.Name.NamespaceName;
+        string name = element.Name.LocalName;
+        Type? type = space.StartsWith(Using, StringComparison.Ordinal)
+            ? typeof(PropertyEditorWrapper).Assembly.GetType($"{space[Using.Length..]}.{name}")
+            : Avalonias.SelectMany(assembly => assembly.GetCustomAttributes<XmlnsDefinitionAttribute>()
+                                                       .Where(definition => definition.XmlNamespace == space)
+                                                       .Select(definition => assembly.GetType($"{definition.ClrNamespace}.{name}")))
+                       .FirstOrDefault(found => found is not null);
+        return type ?? throw new InvalidOperationException($"The row's markup holds a <{name}> of {space}, and these tests know no such type.");
     }
 
     private static PropertyEditorViewModel Editor(string editor)

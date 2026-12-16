@@ -9,7 +9,8 @@
     it comes after the include.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:themes="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes">
 
     <!-- A description's links, each a button in a line of text (LinkifiedTextBlock): in the
          line's own font, with no padding, border, margin or fill, and no press that shrinks it, in
@@ -46,11 +47,18 @@
         <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
     </Style>
 
-    <!-- The header of an object's editor, the button a theme puts in its expander, shows the
-         expander's tooltip as its own. The expander's own never opens, since Avalonia would show
-         it over the settings inside the expander too (PropertyEditorWrapper). -->
+    <!-- The header of an object's editor, the button a theme puts in its expander, shows what a
+         press of it does, the expander's help text, as its tooltip, and is read with it. The package
+         gives the expander no tooltip (PropertyEditorWrapper). Where a host gives it one the header
+         has none, so the host's shows over the header too, where and when the host has it open. -->
     <Style Selector="Expander.ObjectExpander /template/ ToggleButton#ExpanderHeader">
-        <Setter Property="ToolTip.Tip" Value="{Binding $parent[Expander].(ToolTip.Tip)}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[Expander].(AutomationProperties.HelpText)}" />
+        <Setter Property="ToolTip.Tip">
+            <MultiBinding Converter="{x:Static themes:PartTooltip.UnlessItsControlHasOne}">
+                <Binding Path="$parent[Expander].(ToolTip.Tip)" />
+                <Binding Path="$parent[Expander].(AutomationProperties.HelpText)" />
+            </MultiBinding>
+        </Setter>
     </Style>
 
 </Styles>

@@ -120,10 +120,8 @@
 
                     <!-- ⭐ A GLYPH IS READ BY ITS WORD (plans/00010, decision 9). A text block is
                          read by its text whatever name it is given, so each glyph's is Raw, in
-                         neither automation view, and its word is read from an element in the
-                         content view: for these two the Border round the glyph, which without its
-                         AccessibilityView would be in neither view itself, and for NEW the text
-                         block beside the glyph. -->
+                         neither automation view, and its word is read from the Border round it,
+                         which without its AccessibilityView would be in neither view itself. -->
 
                     <!-- Read-only lock icon -->
                     <Border IsVisible="{Binding IsLocked}"
@@ -160,25 +158,22 @@
                          A tint plus matching-hue text rather than white on a solid
                          fill — the badge annotates the property-name heading beside it
                          and must not outweigh it.
-                         ⚠ The space after the glyph is a part of its text, as wide as the font
-                         makes a space, whatever font a host draws the row in; and no width here
-                         is rounded up to a whole pixel, as Avalonia's layout rounds each by
-                         default. So the word stands where one text of both would have it, and
-                         the badge is no wider. -->
+                         ⚠ The glyph and the word are one text. Side by side as two, the word
+                         stood a pixel or two higher or farther along, by the font and the
+                         screen's scale: one text takes its line's height from the glyph's font
+                         too, and is rounded up to a whole pixel once (measured 2026-12-15). -->
                     <Border IsVisible="{Binding IsNew}"
                             Classes="NewBadge"
                             CornerRadius="4" Padding="6,2"
                             VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Static loc:WrapperStrings.LabelNew}"
+                            AutomationProperties.AccessibilityView="Content"
+                            AutomationProperties.ControlTypeOverride="Text"
                             ToolTip.Tip="{x:Static loc:WrapperStrings.TipNewSetting}">
-                        <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                            <TextBlock Text="✨ "
-                                       FontSize="9" FontWeight="Bold"
-                                       Classes="NewBadgeGlyph"
-                                       AutomationProperties.AccessibilityView="Raw" />
-                            <TextBlock Text="{x:Static loc:WrapperStrings.LabelNew}"
-                                       FontSize="9" FontWeight="Bold"
-                                       Classes="NewBadgeLabel" />
-                        </StackPanel>
+                        <TextBlock Text="{Binding Source={x:Static loc:WrapperStrings.LabelNew}, StringFormat='✨ {0}'}"
+                                   FontSize="9" FontWeight="Bold"
+                                   Classes="NewBadgeLabel"
+                                   AutomationProperties.AccessibilityView="Raw" />
                     </Border>
                 </StackPanel>
             </DockPanel>
@@ -507,18 +502,24 @@
                              collapsible ones by CATEGORY, never by property name.
 
                              It is named by the words the header shows; whether it is expanded is
-                             read from its expand and collapse pattern. Its tooltip says what a press
-                             of the header does, and the header shows it as its own
-                             (Themes/EditorControls.axaml). Avalonia would show the expander's over
-                             the settings inside it too, where a description has none of its own, so
-                             the expander's never opens. -->
+                             read from its expand and collapse pattern. Its help text says what a press
+                             of the header does, or what a tooltip of a host's says, and the header
+                             shows the package's words as its tooltip (Themes/EditorControls.axaml).
+                             The package gives the expander itself none: Avalonia shows the tooltip of
+                             the nearest control above the pointer that has one, so it would show over
+                             the settings inside too, where a description has none of its own, and in
+                             place of one a host gives the row or what the row is in. -->
                         <Expander IsExpanded="{Binding IsExpanded}"
                                   Classes="ObjectExpander"
                                   Header="{Binding SettingsCountText}"
                                   AutomationProperties.AutomationId="{Binding Path}"
-                                  AutomationProperties.Name="{Binding SettingsCountText}"
-                                  ToolTip.Tip="{x:Static loc:WrapperStrings.TipObjectSettings}"
-                                  ToolTip.ToolTipOpening="OnObjectTipOpening">
+                                  AutomationProperties.Name="{Binding SettingsCountText}">
+                            <AutomationProperties.HelpText>
+                                <MultiBinding Converter="{StaticResource FirstNonBlank}">
+                                    <Binding Path="$self.(ToolTip.Tip)" />
+                                    <Binding Source="{x:Static loc:WrapperStrings.TipObjectSettings}" />
+                                </MultiBinding>
+                            </AutomationProperties.HelpText>
                             <ItemsControl ItemsSource="{Binding Children}">
                                 <ItemsControl.ItemTemplate>
                                     <!-- x:DataType enables compiled bindings inside the recursive

@@ -177,7 +177,6 @@ internal static class Palette
         new([EditorClasses.PropertyHeadingLabel], EditorColors.AppPropertyHeadingBrush, Carrier.Text),
         new([EditorClasses.SecondaryText], EditorColors.SecondaryTextBrush, Carrier.Text),
         new([EditorClasses.NewBadge], EditorColors.AccentBackgroundBrush, Carrier.Fill),
-        new([EditorClasses.NewBadgeGlyph], EditorColors.AccentBrush, Carrier.Text),
         new([EditorClasses.NewBadgeLabel], EditorColors.AccentBrush, Carrier.Text),
         new([EditorClasses.Link], EditorColors.LinkBrush, Carrier.Text),
         new([EditorClasses.Link, EditorClasses.Visited], EditorColors.VisitedBrush, Carrier.Text),

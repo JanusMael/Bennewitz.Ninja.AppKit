@@ -66,12 +66,6 @@ public partial class PropertyEditorWrapper : UserControl
     }
 
     /// <summary>
-    /// Keeps the tooltip of an object's expander from opening: its header shows it as its own, and Avalonia would show the
-    /// expander's over whatever inside it has none, a nested setting's description among them.
-    /// </summary>
-    private void OnObjectTipOpening(object? sender, CancelRoutedEventArgs e) => e.Cancel = true;
-
-    /// <summary>
     /// Handles the ▾ chevron next to a free-form enum AutoCompleteBox.
     /// Walks from the Button to its sibling AutoCompleteBox (named "FreeFormBox")
     /// through the parent StackPanel, focuses it, and opens its dropdown. With

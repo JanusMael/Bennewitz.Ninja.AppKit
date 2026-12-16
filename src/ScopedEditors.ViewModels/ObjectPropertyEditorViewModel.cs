@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
@@ -88,6 +89,11 @@ public partial class ObjectPropertyEditorViewModel : PropertyEditorViewModel, IC
         {
             child.PropertyChanged += OnChildPropertyChanged;
         }
+
+        if (Children is INotifyCollectionChanged changing)
+        {
+            changing.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SettingsCountText));
+        }
     }
 
     /// <summary>The child editors, one per modelled property of the object.</summary>
@@ -95,7 +101,8 @@ public partial class ObjectPropertyEditorViewModel : PropertyEditorViewModel, IC
 
     /// <summary>
     /// How many settings the object has, "3 settings", which its editor's header shows and is named by, in the host's
-    /// words through <see cref="WrapperStrings.LabelObjectSettings"/>.
+    /// words through <see cref="WrapperStrings.LabelObjectSettings"/>. It follows <see cref="Children"/> where that list
+    /// tells of its changes.
     /// </summary>
     public string SettingsCountText => WrapperStrings.LabelObjectSettingsFor(Children.Count);
 

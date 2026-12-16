@@ -69,13 +69,10 @@ public static class EditorClasses
     /// <summary>The glyph, 🕵, that marks a setting its product does not document.</summary>
     public const string UndocumentedGlyph = "UndocumentedGlyph";
 
-    /// <summary>The fill of the badge that marks a setting new, <see cref="EditorColors.AccentBackgroundBrush"/>.</summary>
+    /// <summary>The badge that marks a setting new, read by its word, and its fill, <see cref="EditorColors.AccentBackgroundBrush"/>.</summary>
     public const string NewBadge = "NewBadge";
 
-    /// <summary>The glyph, ✨, of the badge that marks a setting new, <see cref="EditorColors.AccentBrush"/>.</summary>
-    public const string NewBadgeGlyph = "NewBadgeGlyph";
-
-    /// <summary>The word of the badge that marks a setting new, <see cref="EditorColors.AccentBrush"/>.</summary>
+    /// <summary>The glyph, ✨, and the word of the badge that marks a setting new, one text, <see cref="EditorColors.AccentBrush"/>.</summary>
     public const string NewBadgeLabel = "NewBadgeLabel";
 
     /// <summary>What shows the danger of a row's value while it is unsafe, in the template for one.</summary>

@@ -15,6 +15,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Converters;
 /// The choice is made in the markup, so the view-models stay free of anything a tooltip needs.
 /// </para>
 /// <para>
+/// The help text of an object's expander is, in the same way, what a tooltip a host gives the expander says, or the
+/// package's words. A tooltip that is a control is no string, and is passed over.
+/// </para>
+/// <para>
 /// ⚠ <b>A blank string counts as none.</b> A description that is empty or white space would put an
 /// empty box under the pointer, where the name at least says what the input sets.
 /// </para>

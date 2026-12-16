@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.ViewModels;
 
 public class ObjectPropertyEditorViewModelTests
@@ -36,6 +38,46 @@ public class ObjectPropertyEditorViewModelTests
     {
         ObjectPropertyEditorViewModel vm = new(ParentSchema(), FakeEditorScope.User, []);
         Assert.True(vm.IsExpanded);
+    }
+
+    // ── SettingsCountText ─────────────────────────────────────────────────────
+
+    [Fact]
+    public void SettingsCountText_CountsEveryChild_WhateverMarksItCarries()
+    {
+        PropertyEditorViewModel[] children =
+        [
+            MakeStringChild(),
+            Marked(new FakeEditorSchema("settings.nested.new") { IsNew = true }),
+            Marked(new FakeEditorSchema("settings.nested.locked") { IsReadOnly = true }),
+            Marked(new FakeEditorSchema("settings.nested.undocumented") { IsUndocumented = true }),
+            Marked(new FakeEditorSchema("settings.nested.deprecated") { IsDeprecated = true }),
+        ];
+
+        Assert.Equal("5 settings", new ObjectPropertyEditorViewModel(ParentSchema(), FakeEditorScope.User, children).SettingsCountText);
+
+        static StringPropertyEditorViewModel Marked(FakeEditorSchema schema) => new(schema, FakeEditorScope.User);
+    }
+
+    [Fact]
+    public void SettingsCountText_IsRaised_AsAListThatTellsOfItsChangesChanges()
+    {
+        ObservableCollection<PropertyEditorViewModel> children = [MakeStringChild()];
+        ObjectPropertyEditorViewModel vm = new(ParentSchema(), FakeEditorScope.User, children);
+        List<string> raised = [];
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.SettingsCountText))
+            {
+                raised.Add(vm.SettingsCountText);
+            }
+        };
+
+        children.Add(MakeBoolChild());
+        children.Add(MakeBoolChild("settings.nested.other"));
+        children.RemoveAt(0);
+
+        Assert.Equal(["2 settings", "3 settings", "2 settings"], raised);
     }
 
     // ── ToValue ───────────────────────────────────────────────────────────────
