@@ -220,6 +220,26 @@ public sealed class WrapperStringsTests : IDisposable
             "‹LabelGigabytes› 3,25"),
     ];
 
+    /// <summary>
+    /// Each word a value is put in, read with a value, and what it shows by default, a number in <see cref="German"/>.
+    /// </summary>
+    private static readonly (string Key, Func<string> Read, string Default)[] WithAValue =
+    [
+        (nameof(WrapperStrings.NameDanger), () => WrapperStrings.NameDangerFor(AppSeverity.Caution, Explanation), "Caution: Runs shell commands unattended."),
+        (nameof(WrapperStrings.LabelInherits), () => WrapperStrings.LabelInheritsFor("opus"), "(inherits: opus)"),
+        (nameof(WrapperStrings.LabelItemCount), () => WrapperStrings.LabelItemCountFor(3), "[3 item(s)]"),
+        (nameof(WrapperStrings.LabelObjectSettings), () => WrapperStrings.LabelObjectSettingsFor(2), "2 settings"),
+        (nameof(WrapperStrings.LabelExample), () => WrapperStrings.LabelExampleFor("example.com"), "e.g. example.com"),
+        (nameof(WrapperStrings.LabelBytes), () => WrapperStrings.LabelBytesFor(512), "512 B"),
+        (nameof(WrapperStrings.LabelKilobytes), () => WrapperStrings.LabelKilobytesFor(1.5), "1,5 KB"),
+        (nameof(WrapperStrings.LabelMegabytes), () => WrapperStrings.LabelMegabytesFor(5.5), "5,5 MB"),
+        (nameof(WrapperStrings.LabelGigabytes), () => WrapperStrings.LabelGigabytesFor(3.25), "3,25 GB"),
+        (nameof(WrapperStrings.TipOpenLink), () => WrapperStrings.TipOpenLinkFor("https://example.com"), "Open https://example.com"),
+        (nameof(WrapperStrings.NameGoToEnvVar), () => WrapperStrings.NameGoToEnvVarFor("EDITOR_HOME"), "Go to EDITOR_HOME"),
+        (nameof(WrapperStrings.TipEnvVar), () => WrapperStrings.TipEnvVarFor("EDITOR_HOME", null), "EDITOR_HOME — click to go to it"),
+        (nameof(WrapperStrings.TipEnvVarDescribed), () => WrapperStrings.TipEnvVarFor("EDITOR_HOME", "Its files."), "EDITOR_HOME\nIts files.\n\nClick to go to it."),
+    ];
+
     private readonly CultureInfo _culture = CultureInfo.CurrentCulture;
     private readonly ConcurrentQueue<(string Key, string Reason, Exception? Exception)> _reports = new();
 
@@ -300,20 +320,8 @@ public sealed class WrapperStringsTests : IDisposable
                 Assert.Equal(expected, Read(key));
             }
 
-            Assert.Equal("Caution: Runs shell commands unattended.", WrapperStrings.NameDangerFor(AppSeverity.Caution, Explanation));
-            Assert.Equal("(inherits: opus)", WrapperStrings.LabelInheritsFor("opus"));
-            Assert.Equal("[3 item(s)]", WrapperStrings.LabelItemCountFor(3));
-            Assert.Equal("2 settings", WrapperStrings.LabelObjectSettingsFor(2));
-            Assert.Equal("e.g. example.com", WrapperStrings.LabelExampleFor("example.com"));
-            Assert.Equal("512 B", WrapperStrings.LabelBytesFor(512));
-            Assert.Equal("1,5 KB", WrapperStrings.LabelKilobytesFor(1.5));
-            Assert.Equal("5,5 MB", WrapperStrings.LabelMegabytesFor(5.5));
-            Assert.Equal("3,25 GB", WrapperStrings.LabelGigabytesFor(3.25));
-            Assert.Equal("Open https://example.com", WrapperStrings.TipOpenLinkFor("https://example.com"));
-            Assert.Equal("Go to EDITOR_HOME", WrapperStrings.NameGoToEnvVarFor("EDITOR_HOME"));
-            Assert.Equal("EDITOR_HOME — click to go to it", WrapperStrings.TipEnvVarFor("EDITOR_HOME", null));
+            Assert.Equal(WithAValue.Select(word => word.Default), WithAValue.Select(word => word.Read()));
             Assert.Equal("EDITOR_HOME — click to go to it", WrapperStrings.TipEnvVarFor("EDITOR_HOME", "  "));
-            Assert.Equal("EDITOR_HOME\nIts files.\n\nClick to go to it.", WrapperStrings.TipEnvVarFor("EDITOR_HOME", "Its files."));
         }
 
         Assert.Equal(
@@ -341,36 +349,39 @@ public sealed class WrapperStringsTests : IDisposable
 
     /// <summary>
     /// A host's text with a placeholder its values cannot fill gives the default with the values put in, reported once
-    /// with the <see cref="FormatException"/>; one that leaves its placeholder out shows without the value, unreported.
+    /// with the <see cref="FormatException"/>, for each word a value is put in.
     /// </summary>
     [Fact]
-    public void A_text_whose_placeholder_cannot_be_filled_gives_its_default_and_one_report_and_one_without_it_drops_the_value()
+    public void A_text_whose_placeholder_cannot_be_filled_gives_its_default_and_one_report()
     {
         CultureInfo.CurrentCulture = German;
         WrapperStrings.ReportFallback = Record;
-        WrapperStrings.Resolver = key => key switch
-        {
-            nameof(WrapperStrings.LabelInherits) => "erbt {1}",
-            nameof(WrapperStrings.LabelKilobytes) => "{0:F1} {1}",
-            nameof(WrapperStrings.LabelExample) => "z. B.",
-            var _ => key,
-        };
+        string[] keys = [.. WithAValue.Select(word => word.Key).Order(StringComparer.Ordinal)];
+        Assert.Equal(Declared.Where(declared => Holes(declared.Default).Any()).Select(declared => declared.Key).Order(StringComparer.Ordinal), keys);
+        WrapperStrings.Resolver = key => keys.Contains(key) ? $"{Marker(key)} {{2}}" : key;
 
         for (int read = 0; read < 2; read++)
         {
-            Assert.Equal("(inherits: opus)", WrapperStrings.LabelInheritsFor("opus"));
-            Assert.Equal("1,5 KB", BytesToHumanReadableConverter.Format(1536));
-            Assert.Equal("z. B.", WrapperStrings.LabelExampleFor("example.com"));
+            Assert.Equal(WithAValue.Select(word => word.Default), WithAValue.Select(word => word.Read()));
         }
 
-        Assert.Equal(
-            [nameof(WrapperStrings.LabelInherits), nameof(WrapperStrings.LabelKilobytes)],
-            _reports.Select(report => report.Key).Order(StringComparer.Ordinal));
+        Assert.Equal(keys, _reports.Select(report => report.Key).Order(StringComparer.Ordinal));
         Assert.All(_reports, report =>
         {
             Assert.Equal("badPlaceholder", report.Reason);
             Assert.IsType<FormatException>(report.Exception);
         });
+    }
+
+    /// <summary>A host's text that leaves its placeholder out shows without the value, unreported.</summary>
+    [Fact]
+    public void A_text_without_its_placeholder_drops_the_value()
+    {
+        WrapperStrings.ReportFallback = Record;
+        WrapperStrings.Resolver = key => $"host's {key}";
+
+        Assert.Equal(WithAValue.Select(word => $"host's {word.Key}"), WithAValue.Select(word => word.Read()));
+        Assert.Empty(_reports);
     }
 
     [Fact]

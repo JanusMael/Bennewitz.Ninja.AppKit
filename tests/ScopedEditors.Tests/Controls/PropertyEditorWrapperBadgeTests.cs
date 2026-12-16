@@ -2,9 +2,8 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
@@ -16,8 +15,15 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// their glyphs, 🔒, 🕵 and ✨, by nothing (<c>plans/00010</c>, decision 9).
 /// </summary>
 /// <remarks>
+/// <para>
 /// ⚠ Each test compares the whole of what a screen reader finds in the row, in the content view and in the control view,
 /// since a name on an element in neither is heard by nobody, and a text block is read by its text whatever name it has.
+/// </para>
+/// <para>
+/// ⚠ ✨ and the word beside it are one text, <c>✨ NEW</c>, which the tests compare whole. Side by side as two they are not
+/// drawn where one text has them, in some fonts and at some scales (measured 2026-12-15, Skia), which the headless
+/// platform, whose fonts all have one height, cannot show.
+/// </para>
 /// </remarks>
 public sealed class PropertyEditorWrapperBadgeTests : IDisposable
 {
@@ -50,11 +56,57 @@ public sealed class PropertyEditorWrapperBadgeTests : IDisposable
                 "Text 'name'",
                 "Text 'Read only' (Read only)",
                 "Text 'Undocumented' (Undocumented setting — not in the official documentation)",
-                "Text 'NEW'",
+                "Text 'NEW' (New setting — added since your last session)",
             ];
             Assert.Equal(heading, HeadingIn(ShownContent.Read(row)));
             Assert.Equal(heading, HeadingIn(ShownContent.InTheControlView(row)));
-            Assert.Equal(["🔒", "🕵", "✨ "], GlyphsShownIn(row));
+            Assert.Equal(["🔒", "🕵", "✨ NEW"], GlyphsShownIn(row));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>A setting of one of the three kinds shows the badge of its kind, reads its word, and shows and reads no other.</summary>
+    [Theory]
+    [InlineData("read only", "🔒", "Text 'Read only' (Read only)")]
+    [InlineData("undocumented", "🕵", "Text 'Undocumented' (Undocumented setting — not in the official documentation)")]
+    [InlineData("new", "✨ NEW", "Text 'NEW' (New setting — added since your last session)")]
+    public Task Each_badge_marks_a_setting_of_its_own_kind_alone(string kind, string glyph, string read) => Session.Dispatch(() =>
+    {
+        FakeEditorSchema schema = new("settings.name") { IsReadOnly = kind == "read only", IsUndocumented = kind == "undocumented", IsNew = kind == "new" };
+        PropertyEditorWrapper row = new() { DataContext = new StringPropertyEditorViewModel(schema, FakeEditorScope.User) };
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            Assert.Equal([glyph], GlyphsShownIn(row));
+            Assert.Equal(["Text 'name'", read], HeadingIn(ShownContent.Read(row)));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>A person who points at a badge's glyph is told what the badge means.</summary>
+    /// <remarks>
+    /// ⚠ A host's style gives each glyph a fill here. In an application the pointer finds a glyph by what it draws, and the
+    /// headless platform's finds no letter, so without one this would find no badge but the filled one.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task Pointed_at_its_glyph_each_badge_says_what_it_means(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        Palette.Use(application, theme);
+        OpenTooltips.WithoutDelay(application);
+        string[] glyphs = ["ReadOnlyGlyph", "UndocumentedGlyph", "NewBadgeLabel"];
+        application.Styles.AddRange(glyphs.Select(glyph =>
+            new Style(selector => selector.OfType<TextBlock>().Class(glyph)) { Setters = { new Setter(TextBlock.BackgroundProperty, Brushes.White) } }));
+        PropertyEditorWrapper row = new() { DataContext = Marked() };
+
+        ShownContent.WhileShown([row], window =>
+        {
+            Assert.Equal(
+                [
+                    "Border: Read only",
+                    "Border: Undocumented setting — not in the official documentation",
+                    "Border: New setting — added since your last session",
+                ],
+                glyphs.SelectMany(glyph => OpenTooltips.At(window, DescriptionLinks.CentreOf(window, TextOf(row, glyph)))));
         });
     }, CancellationToken.None);
 
@@ -81,51 +133,15 @@ public sealed class PropertyEditorWrapperBadgeTests : IDisposable
         ShownContent.WhileShown([row], _ =>
         {
             Assert.Equal(
-                ["Text 'name'", "Text '‹NameReadOnly›' (‹TipReadOnly›)", "Text '‹NameUndocumented›' (‹TipUndocumented›)", "Text '‹LabelNew›'"],
+                ["Text 'name'", "Text '‹NameReadOnly›' (‹TipReadOnly›)", "Text '‹NameUndocumented›' (‹TipUndocumented›)", "Text '‹LabelNew›' (‹TipNewSetting›)"],
                 HeadingIn(ShownContent.Read(row)));
-            Assert.Equal(["🔒", "🕵", "✨ "], GlyphsShownIn(row));
+            Assert.Equal(["🔒", "🕵", "✨ ‹LabelNew›"], GlyphsShownIn(row));
             Assert.Equal(
                 ["‹TipReadOnly›", "‹TipUndocumented›", "‹TipNewSetting›"],
                 row.GetVisualDescendants()
                    .OfType<Border>()
                    .Where(border => border.Classes.Any(name => name is "ReadOnlyBadge" or "UndocumentedBadge" or "NewBadge"))
                    .Select(ToolTip.GetTip));
-        });
-    }, CancellationToken.None);
-
-    /// <summary>
-    /// The word of NEW stands where one text of the glyph and the word would have it, and the badge is as wide as that text
-    /// makes it.
-    /// </summary>
-    /// <remarks>
-    /// Avalonia's layout rounds each width up to a whole pixel, so two texts side by side could be a pixel wider than one
-    /// of both. A letter of the headless platform's is as wide as its font size, 9 here, so at 175 percent the glyph's text
-    /// and the word's each end in the middle of a pixel.
-    /// </remarks>
-    [Fact]
-    public Task The_word_of_NEW_stands_where_one_text_of_its_glyph_and_the_word_would_have_it() => Session.Dispatch(() =>
-    {
-        const double Scaling = 1.75;
-        PropertyEditorWrapper row = new() { DataContext = Marked() };
-        Border asOneText = new()
-        {
-            Padding = new Thickness(6, 2),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new TextBlock { Text = "✨ NEW", FontSize = 9, FontWeight = FontWeight.Bold },
-        };
-
-        ShownContent.WhileShown([row, asOneText], window =>
-        {
-            window.SetRenderScaling(Scaling);
-            Dispatcher.UIThread.RunJobs();
-
-            Border badge = Assert.Single(row.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("NewBadge"));
-            TextBlock glyph = Assert.Single(badge.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("NewBadgeGlyph"));
-            TextBlock word = Assert.Single(badge.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("NewBadgeLabel"));
-            double end = glyph.TextLayout.WidthIncludingTrailingWhitespace;
-            Assert.False(double.IsInteger(end * Scaling), $"The glyph's text is {end} wide, a whole number of pixels, so this would see no rounding.");
-            Assert.Equal(end, word.Bounds.X);
-            Assert.Equal(asOneText.Bounds.Width, badge.Bounds.Width);
         });
     }, CancellationToken.None);
 
@@ -137,9 +153,14 @@ public sealed class PropertyEditorWrapperBadgeTests : IDisposable
     private static IEnumerable<string> HeadingIn(string[] read) => read.SkipWhile(line => !line.StartsWith("Text", StringComparison.Ordinal))
                                                                        .TakeWhile(line => line.StartsWith("Text", StringComparison.Ordinal));
 
+    /// <summary>The one text of <paramref name="row"/> that carries the style class <paramref name="ofClass"/>.</summary>
+    private static TextBlock TextOf(PropertyEditorWrapper row, string ofClass) =>
+        Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains(ofClass));
+
+    /// <summary>The texts that hold a glyph of <paramref name="row"/>'s badges, each whole, in the order the row shows them.</summary>
     private static IEnumerable<string?> GlyphsShownIn(PropertyEditorWrapper row) =>
         row.GetVisualDescendants()
            .OfType<TextBlock>()
-           .Where(text => text.IsEffectivelyVisible && text.Classes.Any(name => name is "ReadOnlyGlyph" or "UndocumentedGlyph" or "NewBadgeGlyph"))
+           .Where(text => text.IsEffectivelyVisible && text.Classes.Any(name => name is "ReadOnlyGlyph" or "UndocumentedGlyph" or "NewBadgeLabel"))
            .Select(text => text.Text);
 }

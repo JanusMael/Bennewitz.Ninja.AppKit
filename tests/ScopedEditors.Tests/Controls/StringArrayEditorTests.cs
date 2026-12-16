@@ -31,6 +31,10 @@ public sealed class StringArrayEditorTests : IDisposable
 
     public static TheoryData<HostTheme> Themes => [HostTheme.Semi, HostTheme.Fluent];
 
+    /// <summary>Each way to press a button, under each theme.</summary>
+    public static TheoryData<HostTheme, Pressing> Presses =>
+        new MatrixTheoryData<HostTheme, Pressing>([HostTheme.Semi, HostTheme.Fluent], Enum.GetValues<Pressing>());
+
     public void Dispose()
     {
         WrapperStrings.ResetForTesting();
@@ -62,6 +66,40 @@ public sealed class StringArrayEditorTests : IDisposable
                 Assert.Equal(ids, IdsOf(row));
             });
         }, CancellationToken.None);
+
+    /// <summary>The mouse, the keys and UI Automation each press a remove button.</summary>
+    [Theory]
+    [MemberData(nameof(Presses))]
+    public Task A_remove_button_is_pressed_by_the_mouse_by_the_keys_and_by_UI_Automation(HostTheme theme, Pressing pressing) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        StringArrayPropertyEditorViewModel list = ListOf("a", "b", "a");
+        PropertyEditorWrapper row = new() { DataContext = list };
+
+        ShownContent.WhileShown([row], window =>
+        {
+            DescriptionLinks.Press(window, RemoveButtonsOf(row)[2], pressing);
+            Assert.Equal(["a", "b"], list.Items);
+        });
+    }, CancellationToken.None);
+
+    /// <summary>In a list that is a setting of an object, inside that object's editor, each button takes out its own item too.</summary>
+    [Fact]
+    public Task In_a_list_inside_an_object_a_remove_button_takes_out_its_own_item() => Session.Dispatch(() =>
+    {
+        StringArrayPropertyEditorViewModel list = ListOf("a", "b", "a");
+        PropertyEditorWrapper row = new()
+        {
+            DataContext = new ObjectPropertyEditorViewModel(new FakeEditorSchema("settings", EditorValueType.Object), FakeEditorScope.User, [list]),
+        };
+
+        ShownContent.WhileShown([row], window =>
+        {
+            DescriptionLinks.Press(window, RemoveButtonsOf(row)[2], Pressing.Click);
+            Assert.Equal(["a", "b"], list.Items);
+            Assert.Equal(["#remove:a", "#remove:b"], IdsOf(row));
+        });
+    }, CancellationToken.None);
 
     /// <summary>Each id stays its item's and is unique in the row through every change a list can make.</summary>
     [Fact]

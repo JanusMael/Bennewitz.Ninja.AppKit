@@ -2408,25 +2408,26 @@ released.
 - **Measured first**, on Avalonia 12.1.3, under Semi and Fluent:
   - **The look holds.** A row of each of the eight editors, and an object's closed, in seven states, wide and narrow, in
     Light and Dark, and three more with the pointer on a button or a header, drawn with Skia before and after: all 516
-    are the same, pixel for pixel, a chevron Fluent turns as an expander closes put where its turn ends in both, since
-    it stands still part-way on the headless platform. The badge of a new setting first came out a pixel wider, its word
-    moved by up to a pixel: Avalonia's layout rounds each width up to a whole pixel, and the badge holds two texts now,
-    where it held one. Nothing in it is rounded now, `UseLayoutRounding` being off there, so the word stands where one
-    text would have it.
+    are the same, pixel for pixel, each chevron an expander turns put at rest in both, since a picture may catch it
+    part-way. So are the judge's 512: 336 rows of each editor at 100 to 225 percent, in three widths, from left to right
+    and from right to left, and 176 of a new setting's row in its theme's font, in Inter and in eight others, at 100 to
+    300 percent (measured 2026-12-16).
   - **A screen reader finds what was meant, and nothing else changed.** What each row's peers answer was listed before
     and after: their control types, names, help texts, patterns, ids and views. The lines that differ are those named
     below.
 - **Each part of a row has a class** (decision 7). `PropertyEditorWrapper` carries `PropertyEditor`, and each of its
   parts a class no other part carries, beside the class of a colour that several share, so a host's style reaches one
   part, in the package's rows alone, as `.PropertyEditor Button.ResetButton`. A panel, an items control and the row
-  nested in an object's editor only lay parts out and carry none. `EditorClasses` names 60 classes with these 31, which
-  colour nothing but for the badge's glyph.
-- **A glyph is read by its word, never as a symbol** (decision 9). 🔒 and 🕵 each stand in a border named `Read only` or
-  `Undocumented`, which the content view holds as text, with the tooltip the glyph had; `NEW` is a text of its own
-  beside ✨. The glyphs are in neither automation view.
+  nested in an object's editor only lay parts out and carry none. `EditorClasses` names 59 classes with these 30, which
+  colour nothing.
+- **A glyph is read by its word, never as a symbol** (decision 9). 🔒, 🕵 and ✨ each stand in a border named `Read only`,
+  `Undocumented` or `NEW`, which the content view holds as text, with the tooltip there was; the glyphs are in neither
+  automation view. ✨ and the word beside it stay the one text they were ("Drift from `plans/00010`").
 - **An object's editor** is named by the words its header shows, `3 settings`, where its name was the number alone. They
-  are the host's where it gives any: `ObjectPropertyEditorViewModel.SettingsCountText`. Its tooltip,
-  `Show or hide this object's settings`, is its help text and shows over its header alone ("Drift from `plans/00010`").
+  are the host's where it gives any, `ObjectPropertyEditorViewModel.SettingsCountText`, and follow the settings as they
+  come and go where their list tells of its changes. What a press of the header does, `Show or hide this object's
+  settings`, is the expander's help text and the header's, and the header's tooltip. The expander itself has none, and
+  one a host gives it is the one over the header ("Drift from `plans/00010`").
 - **A list's editor.** The box for a new item is named `New item`, where its name was its placeholder. Of two equal
   items, the second's remove button has an id of its own, `<path>#remove2:<item>`, numbered again as items come, go and
   change places; and each button takes out its own item, through
@@ -2438,36 +2439,64 @@ released.
     `NEW` where it found `✨ NEW`, an object's expander and its header named `3 settings` where they were named `3`, and
     a list's box named `New item` where it was named by its placeholder;
   - the second of two equal items in a list has a remove button with an id of its own, where both buttons had one id;
-  - a tooltip shows over an object's header;
-  - a style that reaches a part by its place in the row finds each of the two glyphs in a border, and the badge's glyph
-    and word in a panel.
+  - a tooltip of the package's shows over an object's header, where one a host gave the row, or what it is in, did;
+  - a style that reaches a part by its place in the row finds 🔒 and 🕵 each in a border, and a host's style for every
+    `Border` reaches those two: a padding of 6 moves the lock by 6 pixels, the detective by 18 and the badge by 24.
 - **Left to later steps**: what a theme writes in these parts, as a text box's clear button or an expander's header, its
   id included (6d); the wrapper's mark as a row, and its helper (6e); the walks that read every part (step 8); and the
   README's table of ids, which gains the numbered one (step 9).
-- **The tests**, 44 more, under both themes where a theme has a say:
-  - `Controls/PropertyEditorWrapperPartTests`, 19: a host's style for each class reaches that part of the row and
-    nothing else in it, for each editor, and the values in an enumeration's two lists; and each part in the markup
-    carries a class that `EditorClasses` names and no other part carries;
-  - `Controls/PropertyEditorWrapperBadgeTests`, 5: each badge is read by its word, in both views, and its glyph by
-    nothing; a row that is none of the three shows and reads no badge; the words and the tooltips are the host's; and
-    the word of `NEW` stands where one text of the glyph and the word would have it, at 175 percent, where neither text
-    fills its last pixel;
-  - `Controls/ObjectEditorTests`, 7: it is named by its header's words, its state read from its pattern; its tooltip
-    shows over its header and never over the settings inside it; its words are the host's; and a host's own expander
-    keeps the header its theme gives it;
-  - `Controls/StringArrayEditorTests`, 7: of `a`, `b` and `a`, each remove button takes out its own item, and what is
-    left is numbered again; each id follows its item through every change of the list; the row is read by its words, the
-    box by its name; and that name is the host's;
+- **The tests**, 68 more, under both themes where a theme has a say:
+  - `Controls/PropertyEditorWrapperPartTests`, 19: a host's style for each part, by its type and its class, reaches that
+    part of the row and nothing else in it, for each editor, and the values in an enumeration's two lists; and each part
+    in the markup, whatever its type, carries a class that `EditorClasses` names and no other part carries;
+  - `Controls/PropertyEditorWrapperBadgeTests`, 9: each badge is read by its word, in both views, and its glyph by
+    nothing; each marks a setting of its own kind alone; pointed at its glyph, each says what it means; a row that is
+    none of the three shows and reads no badge; and the words and the tooltips are the host's;
+  - `Controls/ObjectEditorTests`, 14: it is named by its header's words, its state read from its pattern; the words
+    count the settings as they come and go; its tooltip shows over its header and never over the settings inside it,
+    where the one a host gives what the row is in shows; a tooltip a host gives the expander, a text or a control, is
+    the one over its header, after the host's delays and heard by its handlers; its words are the host's; and a host's
+    own expander keeps the header its theme gives it;
+  - `Controls/StringArrayEditorTests`, 16: of `a`, `b` and `a`, each remove button takes out its own item, and what is
+    left is numbered again; the mouse, the keys and UI Automation each press one; so it is in a list inside an object;
+    each id follows its item through every change of the list; the row is read by its words, the box by its name; and
+    that name is the host's;
+  - `Themes/EditorControlsTests`, 1: each style of `EditorControls.axaml` selects by a class of `EditorClasses`;
+  - `Localization/WrapperStringsTests`, 1 more: what a host's text gives whose placeholder cannot be filled, and what
+    one without its placeholder gives, are each read for every word a value is put in, an object's count among them;
+  - `ViewModels/ObjectPropertyEditorViewModelTests`, 2 more: the words count every setting, whatever marks it carries,
+    and are raised as the list changes;
   - `ViewModels/StringArrayPropertyEditorViewModelTests`, 6 more: `RemoveItemAtCommand` takes out the item at its place,
     whichever are equal to it, and nothing at a place the list has not, and `RemoveItemCommand` the first.
   - The tests' reader of the content view, `ShownContent.Read`, leaves out what is content and no control element, as UI
     Automation's own view does. Avalonia answers so for the text in a control's template, so a box's placeholder and a
     menu item's shortcut, at which no screen reader stops, were in its lists; two of `CopyValueTests`' lose the second.
-- **Seen red** before the judge. Each of 48 planted breaks turned the tests aimed at it red, one at a time, in copies of
-  the branch's tree, each green before its first and after its last.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1607
-  tests, 1591 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
-  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **Seen red.** Before the judge, each of 48 planted breaks turned the tests aimed at it red, one at a time, in copies
+  of the branch's tree, each green before its first and after its last. After the judge each of 69 did so in the same
+  way, its own 11 that no test had caught among them.
+- **The judge** (a fresh agent, 2026-12-15) reproduced the build, the tests, the conventions check, the trimmed publish,
+  the 516 pictures and 12 of the 48 breaks, drew the 512 pictures above, and compared what peers, a host's styles and a
+  host's tooltips find in the row, before and after. It found no test weakened and nothing beyond the step. It had no
+  real screen, no real screen reader and no system but Windows. 11 of its own 16 breaks passed every test. What it
+  found, each settled:
+  - **`NEW` stood one or two pixels off** in 268 of its 512 pictures: in Inter, which a host may draw its rows in, from
+    125 percent up, and in seven of the eight other fonts at 100 percent. The step had made two texts of ✨ and `NEW`.
+    The badge is the one text it was, and is read from its border, as the other two are ("Drift from `plans/00010`");
+  - **a host's tooltip no longer showed over the settings inside an object**, given to the row or to what it is in: the
+    expander held a tooltip and cancelled its opening, and Avalonia looks no further up than that. It holds none now;
+  - **a host's delays for the expander's tooltip did nothing over the header**, which showed a copy of it. The header
+    has none now while the host gives the expander one, so the host's own shows there, with its delays, its place and
+    its handlers, and where it is a control too;
+  - **the header's count went stale** as a host added to the list of settings it had given. It follows the list now;
+  - **this record and the commit left out some of what breaks**, a host's style by type. The one for every `Border` is
+    what is left of it with the badge one text again, and is named above;
+  - **two statements were wrong**, one beside the badge in the markup and one in `tests/AGENTS.md`, and
+    `ObjectEditorTests` held a copy of `OpenTooltips`. Each is put right;
+  - **what its 11 breaks changed, no test held.** A test holds each now.
+- **Verified on Windows**, after the judge's findings were settled. The solution's Release build, not incremental, with
+  warnings as errors: 0 warnings. 1631 tests, 1615 passed and 16 skipped, the skips those of before by name.
+  `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
+  `trimcheck/expected-warnings.txt` and none new.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3127,12 +3156,19 @@ released.
 - **The package writes a third line, `[Editor.LinkFailed] reason={Reason}`**, where decision 11 names two: an opener that
   throws is caught in the click's handler, since an exception that escaped it would end the process over a link, and is
   said in one Warning. `main` left it in a task nobody observed. Step 7's test of the package's lines holds it too.
-- **An object's expander never opens its own tooltip.** Decision 9 gives the expander a tooltip and its header the same,
-  and does not say where either shows. Avalonia shows the tooltip of the nearest control above the pointer that has one,
-  so the expander's would show over whatever inside it has none, a nested setting's description among them, and say of
-  it what is true of the object. So the expander holds its tooltip as a value, which its peer reads as its help text and
-  its header takes as its own through a style in `Themes/EditorControls.axaml`, and cancels its opening. Held by
-  `ObjectEditorTests.Its_tooltip_shows_over_its_header_and_never_over_the_settings_inside_it`.
+- **An object's expander has a help text in place of a tooltip.** Decision 9 gives the expander a tooltip and its
+  header the same, and does not say where either shows. Avalonia shows the tooltip of the nearest control above the
+  pointer that has one, so the expander's would show over whatever inside it has none, a nested setting's description
+  among them, and say of it what is true of the object; and one cancelled as it opens keeps a host's, given to the row
+  or to what the row is in, from showing there. So the words are the expander's help text and its header's, and the
+  header's tooltip, through a style in `Themes/EditorControls.axaml`, and the header has none while a host gives the
+  expander one, which then shows over it. Held by `ObjectEditorTests`, in the three tests of these tooltips.
+- **`NEW` has no text block of its own.** Decision 9 reads 🔒 and 🕵 from a border named by the word, and `NEW` from its
+  own text block beside ✨, and the plan's scope leaves out any change of look beyond decision 3. The two cannot both be
+  had: of three ways to place two texts side by side, none drew what the one text `✨ NEW` draws in every font. One text
+  takes its line's height from the glyph's font too, and a text block cuts its letters at its own edges (measured
+  2026-12-15 with Skia, in Inter and eight other fonts, at 100 to 300 percent). So the look stays, and `NEW` is read
+  from its border, as the other two words are. Held by `PropertyEditorWrapperBadgeTests`.
 
 ## What the merge changed for consumers
 
