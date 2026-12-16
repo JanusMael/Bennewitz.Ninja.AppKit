@@ -210,7 +210,10 @@ public static class WrapperStrings
     /// <summary>The name of a list's new-item box: "New item".</summary>
     public static string NameNewItem => Text(nameof(NameNewItem));
 
-    /// <summary>The header of an object's editor, and its name, the object's name as <c>{0}</c>: "{0} settings".</summary>
+    /// <summary>
+    /// <see cref="ObjectPropertyEditorViewModel.SettingsCountText"/>, the header of an object's editor and its name, how
+    /// many settings the object has as <c>{0}</c>: "{0} settings".
+    /// </summary>
     public static string LabelObjectSettings => Text(nameof(LabelObjectSettings));
 
     /// <summary>The tooltip of an object's editor: "Show or hide this object's settings".</summary>
@@ -458,6 +461,9 @@ public static class WrapperStrings
 
     /// <summary><see cref="LabelItemCount"/>, with <paramref name="count"/> put in.</summary>
     internal static string LabelItemCountFor(int count) => Filled(nameof(LabelItemCount), count);
+
+    /// <summary><see cref="LabelObjectSettings"/>, with <paramref name="count"/> put in.</summary>
+    internal static string LabelObjectSettingsFor(int count) => Filled(nameof(LabelObjectSettings), count);
 
     /// <summary><see cref="LabelExample"/>, with <paramref name="example"/> put in.</summary>
     internal static string LabelExampleFor(string example) => Filled(nameof(LabelExample), example);

@@ -20,9 +20,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// </para>
 /// <para>
 /// ⭐ The array case exercises an id that is not a plain binding: an item's remove button takes
-/// the row's path from the array's view-model, one <c>ItemsControl</c> up, and the item from its own
-/// context, through a <c>MultiBinding</c>. A description's links are another: the row binds the
-/// description's id once the description has built its links, and each link's id follows it.
+/// the row's path from the array's view-model, one <c>ItemsControl</c> up, and its role, which holds
+/// the item and its place among the items equal to it, from the item's container, through a
+/// <c>MultiBinding</c>. A description's links are another: the row binds the description's id once
+/// the description has built its links, and each link's id follows it.
 /// </para>
 /// </remarks>
 public sealed class PropertyEditorWrapperAutomationIdTests
@@ -74,14 +75,14 @@ public sealed class PropertyEditorWrapperAutomationIdTests
     }, CancellationToken.None);
 
     [Fact]
-    public Task An_array_item_s_remove_button_takes_the_path_and_the_item()
+    public Task An_array_item_s_remove_button_takes_the_path_and_the_item_an_equal_item_s_numbered()
     {
         return Session.Dispatch(() =>
         {
             StringArrayPropertyEditorViewModel vm =
                 new(new FakeEditorSchema("settings.tags", EditorValueType.StringArray), FakeEditorScope.User);
             vm.LoadFromValue(
-                new FakeEditorValue("settings.tags").With(FakeEditorScope.User, new object?[] { "a", "b" }),
+                new FakeEditorValue("settings.tags").With(FakeEditorScope.User, new object?[] { "a", "b", "a" }),
                 FakeEditorScope.User);
 
             string[] ids = IdsOnARow(vm);
@@ -91,14 +92,16 @@ public sealed class PropertyEditorWrapperAutomationIdTests
                     "settings.tags#add",
                     "settings.tags#description",
                     "settings.tags#new-item",
+                    "settings.tags#remove2:a",
                     "settings.tags#remove:a",
                     "settings.tags#remove:b",
                     "settings.tags#reset",
                 ],
                 ids,
-                $"An array row with the items a and b declared these automation ids: {string.Join(", ", ids)}. "
-                + "Each remove button should take the path, #remove: and its item; a blank or repeated "
-                + "one means the MultiBinding no longer reaches the array's view-model.");
+                $"An array row with the items a, b and a declared these automation ids: {string.Join(", ", ids)}. "
+                + "Each remove button should take the path, #remove: and its item, the second a's #remove2: "
+                + "and its item; a blank or repeated one means the MultiBinding no longer reaches the array's "
+                + "view-model, or the role the wrapper gives the item's container.");
         }, CancellationToken.None);
     }
 

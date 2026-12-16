@@ -19,6 +19,10 @@
          so a template of the host's own for a state is found first. Without that file a state
          shows as its value's own text. -->
 
+    <!-- ⭐ EACH PART CARRIES A CLASS OF ITS OWN (plans/00010, decision 7), a constant of EditorClasses,
+         by which a host's style selects it alone: .PropertyEditor Button.ResetButton. A panel or an
+         items control that only lays parts out carries none. -->
+
     <!-- IsEnabled is NOT on the outer Border so the lock icon can show its tooltip.
          Instead IsEnabled is applied only to the ContentControl (Row 3 editor) below. -->
     <Border Classes="RowDivider"
@@ -30,6 +34,7 @@
             <!-- Row 1: Property name + scope badge + reset button -->
             <DockPanel>
                 <Button DockPanel.Dock="Right"
+                        Classes="ResetButton"
                         AutomationProperties.Name="{x:Static loc:WrapperStrings.LabelReset}"
                         AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#reset'}"
                         Command="{Binding ResetToInheritedCommand}"
@@ -65,6 +70,7 @@
                         product with no danger table renders exactly as before.
                     -->
                     <ContentControl Content="{Binding Danger.Severity}"
+                                    Classes="PropertySeverity"
                                     IsVisible="{Binding HasDangerSeverity}"
                                     FontSize="14"
                                     VerticalAlignment="Center"
@@ -101,6 +107,7 @@
 
                     <!-- Scope badge — only shown when a value exists at some scope -->
                     <ContentControl Content="{Binding EffectiveScope}"
+                                    Classes="PropertyScope"
                                     IsVisible="{Binding EffectiveScope, Converter={x:Static ObjectConverters.IsNotNull}}"
                                     VerticalAlignment="Center" />
 
@@ -108,22 +115,43 @@
                     <TextBlock IsVisible="{Binding IsOverridden}"
                                Text="{x:Static loc:WrapperStrings.LabelOverridden}"
                                FontSize="10" FontStyle="Italic"
-                               Classes="SecondaryText"
+                               Classes="OverriddenLabel SecondaryText"
                                VerticalAlignment="Center" />
 
+                    <!-- ⭐ A GLYPH IS READ BY ITS WORD (plans/00010, decision 9). A text block is
+                         read by its text whatever name it is given, so each glyph's is Raw, in
+                         neither automation view, and its word is read from an element in the
+                         content view: for these two the Border round the glyph, which without its
+                         AccessibilityView would be in neither view itself, and for NEW the text
+                         block beside the glyph. -->
+
                     <!-- Read-only lock icon -->
-                    <TextBlock IsVisible="{Binding IsLocked}"
-                               Text="🔒"
-                               FontSize="12"
-                               VerticalAlignment="Center"
-                               ToolTip.Tip="{x:Static loc:WrapperStrings.TipReadOnly}" />
+                    <Border IsVisible="{Binding IsLocked}"
+                            Classes="ReadOnlyBadge"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Static loc:WrapperStrings.NameReadOnly}"
+                            AutomationProperties.AccessibilityView="Content"
+                            AutomationProperties.ControlTypeOverride="Text"
+                            ToolTip.Tip="{x:Static loc:WrapperStrings.TipReadOnly}">
+                        <TextBlock Text="🔒"
+                                   FontSize="12"
+                                   Classes="ReadOnlyGlyph"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    </Border>
 
                     <!-- Undocumented indicator: not in official docs -->
-                    <TextBlock IsVisible="{Binding IsUndocumented}"
-                               Text="🕵"
-                               FontSize="12"
-                               VerticalAlignment="Center"
-                               ToolTip.Tip="{x:Static loc:WrapperStrings.TipUndocumented}" />
+                    <Border IsVisible="{Binding IsUndocumented}"
+                            Classes="UndocumentedBadge"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Static loc:WrapperStrings.NameUndocumented}"
+                            AutomationProperties.AccessibilityView="Content"
+                            AutomationProperties.ControlTypeOverride="Text"
+                            ToolTip.Tip="{x:Static loc:WrapperStrings.TipUndocumented}">
+                        <TextBlock Text="🕵"
+                                   FontSize="12"
+                                   Classes="UndocumentedGlyph"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    </Border>
 
                     <!-- New-since-last-snapshot badge.  Tint pill from the library's
                          own palette, Themes/EditorColors.axaml, by the classes NewBadge
@@ -131,15 +159,26 @@
                          the old key painted nothing at all.
                          A tint plus matching-hue text rather than white on a solid
                          fill — the badge annotates the property-name heading beside it
-                         and must not outweigh it. -->
+                         and must not outweigh it.
+                         ⚠ The space after the glyph is a part of its text, as wide as the font
+                         makes a space, whatever font a host draws the row in; and no width here
+                         is rounded up to a whole pixel, as Avalonia's layout rounds each by
+                         default. So the word stands where one text of both would have it, and
+                         the badge is no wider. -->
                     <Border IsVisible="{Binding IsNew}"
                             Classes="NewBadge"
                             CornerRadius="4" Padding="6,2"
                             VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static loc:WrapperStrings.TipNewSetting}">
-                        <TextBlock Text="✨ NEW"
-                                   FontSize="9" FontWeight="Bold"
-                                   Classes="NewBadgeLabel" />
+                        <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
+                            <TextBlock Text="✨ "
+                                       FontSize="9" FontWeight="Bold"
+                                       Classes="NewBadgeGlyph"
+                                       AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Text="{x:Static loc:WrapperStrings.LabelNew}"
+                                       FontSize="9" FontWeight="Bold"
+                                       Classes="NewBadgeLabel" />
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </DockPanel>
@@ -172,6 +211,7 @@
                 the full row it read as a page-wide alert rather than one row's problem.
             -->
             <ContentControl Content="{Binding Danger}"
+                            Classes="PropertyDanger"
                             IsVisible="{Binding IsDangerNow}"
                             Margin="0,2,0,2"
                             HorizontalAlignment="Left" />
@@ -180,7 +220,7 @@
             <ctrl:LinkifiedTextBlock SourceText="{Binding Description}"
                                      AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#description'}"
                                      IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                     Classes="SecondaryText"
+                                     Classes="PropertyDescription SecondaryText"
                                      Margin="0,0,0,4" />
 
             <!-- Row 3: The actual editor control, resolved from DataTemplates.
@@ -189,6 +229,7 @@
                  IsEnabled here (not on the outer Border) so Row 1 (lock icon) keeps
                  hit-test visibility and can show its tooltip even when locked. -->
             <ContentControl Content="{Binding}"
+                            Classes="PropertyInput"
                             IsEnabled="{Binding IsLocked, Converter={x:Static BoolConverters.Not}}">
                 <ContentControl.DataTemplates>
 
@@ -206,7 +247,8 @@
                          to the property's schema Path, because this wrapper renders once per
                          property and a fixed id would repeat on every row. The value input takes
                          Path itself. Every other control on the row takes Path, a '#', and what
-                         it does: #reset, #browse, #suggestions, #new-item, #add, #remove:<item>.
+                         it does: #reset, #browse, #suggestions, #new-item, #add, #remove:<item>,
+                         and #remove2:<item> for the second item equal to it.
                          The enum's ComboBox and AutoCompleteBox share Path: only one is ever
                          visible, and Avalonia leaves an invisible control out of the automation
                          tree (ControlAutomationPeer.GetChildrenCore, 12.1.3). -->
@@ -225,7 +267,8 @@
                          (null=Unset/gray, true=Enabled/green, false=Disabled/red) -->
                     <DataTemplate x:DataType="vm:BooleanPropertyEditorViewModel">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <CheckBox IsChecked="{Binding Value}"
+                            <CheckBox Classes="BooleanInput"
+                                      IsChecked="{Binding Value}"
                                       IsThreeState="True"
                                       VerticalAlignment="Center"
                                       AutomationProperties.AutomationId="{Binding Path}"
@@ -240,6 +283,7 @@
                                 </ToolTip.Tip>
                             </CheckBox>
                             <ContentControl Content="{Binding Status}"
+                                            Classes="PropertyStatus"
                                             FontSize="11"
                                             FontWeight="SemiBold"
                                             VerticalAlignment="Center" />
@@ -248,7 +292,8 @@
 
                     <!-- String -->
                     <DataTemplate x:DataType="vm:StringPropertyEditorViewModel">
-                        <TextBox Text="{Binding Value}"
+                        <TextBox Classes="StringInput"
+                                 Text="{Binding Value}"
                                  PlaceholderText="{Binding Watermark}"
                                  MinWidth="200"
                                  MaxWidth="500"
@@ -269,7 +314,8 @@
                     <!-- Path -->
                     <DataTemplate x:DataType="vm:PathPropertyEditorViewModel">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBox Text="{Binding Value}"
+                            <TextBox Classes="PathInput"
+                                     Text="{Binding Value}"
                                      PlaceholderText="{Binding Watermark}"
                                      Width="360"
                                      AutomationProperties.AutomationId="{Binding Path}"
@@ -284,6 +330,7 @@
                                 </ToolTip.Tip>
                             </TextBox>
                             <Button Content="{x:Static loc:WrapperStrings.LabelBrowse}"
+                                    Classes="BrowseButton"
                                     AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#browse'}"
                                     AutomationProperties.Name="{x:Static loc:WrapperStrings.LabelBrowse}"
                                     ToolTip.Tip="{x:Static loc:WrapperStrings.TipBrowse}"
@@ -299,6 +346,7 @@
                     <DataTemplate x:DataType="vm:EnumPropertyEditorViewModel">
                         <Grid HorizontalAlignment="Left">
                             <ComboBox IsVisible="{Binding IsStrictEnum}"
+                                      Classes="StrictEnumInput"
                                       ItemsSource="{Binding EnumOptionItems}"
                                       SelectedValueBinding="{Binding Value}"
                                       SelectedValue="{Binding SelectedValue, Mode=TwoWay}"
@@ -316,13 +364,14 @@
                                 </ToolTip.Tip>
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:EnumOption">
-                                        <TextBlock Text="{Binding Value}" ToolTip.Tip="{Binding Description}" />
+                                        <TextBlock Text="{Binding Value}" Classes="StrictEnumOption" ToolTip.Tip="{Binding Description}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                             <StackPanel IsVisible="{Binding AllowsFreeForm}"
                                         Orientation="Horizontal" Spacing="4">
                                 <AutoCompleteBox Name="FreeFormBox"
+                                                 Classes="FreeFormEnumInput"
                                                  ItemsSource="{Binding EnumOptionItems}"
                                                  ValueMemberBinding="{Binding Value}"
                                                  Text="{Binding SelectedValue}"
@@ -342,11 +391,12 @@
                                     </ToolTip.Tip>
                                     <AutoCompleteBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:EnumOption">
-                                            <TextBlock Text="{Binding Value}" ToolTip.Tip="{Binding Description}" />
+                                            <TextBlock Text="{Binding Value}" Classes="FreeFormEnumOption" ToolTip.Tip="{Binding Description}" />
                                         </DataTemplate>
                                     </AutoCompleteBox.ItemTemplate>
                                 </AutoCompleteBox>
                                 <Button Content="▾" Padding="8,4"
+                                        Classes="SuggestionsButton"
                                         AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#suggestions'}"
                                         AutomationProperties.Name="{x:Static loc:WrapperStrings.TipShowSuggestions}"
                                         ToolTip.Tip="{x:Static loc:WrapperStrings.TipShowSuggestions}"
@@ -363,7 +413,8 @@
                              System.Decimal" warnings. TargetNullValue substitutes the
                              decimal sentinels so the spinner is effectively unbounded
                              when the schema does not specify a range. -->
-                        <NumericUpDown Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        <NumericUpDown Classes="NumberInput"
+                                       Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                        Minimum="{Binding Minimum, TargetNullValue={x:Static sys:Decimal.MinValue}}"
                                        Maximum="{Binding Maximum, TargetNullValue={x:Static sys:Decimal.MaxValue}}"
                                        PlaceholderText="{Binding Watermark}"
@@ -386,14 +437,20 @@
                     <!-- String array -->
                     <DataTemplate x:DataType="vm:StringArrayPropertyEditorViewModel">
                         <StackPanel Spacing="6" x:DataType="vm:StringArrayPropertyEditorViewModel">
-                            <ItemsControl ItemsSource="{Binding Items}">
+                            <!-- The two events number each item's remove button among the items equal to
+                                 its own, as its place in the list comes to be and as it changes. -->
+                            <ItemsControl ItemsSource="{Binding Items}"
+                                          ContainerPrepared="OnItemPrepared"
+                                          ContainerIndexChanged="OnItemMoved">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:String">
                                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
                                             <TextBlock Text="{Binding}"
+                                                       Classes="ArrayItemLabel"
                                                        VerticalAlignment="Center"
                                                        MinWidth="200" />
                                             <Button Content="×"
+                                                    Classes="RemoveButton"
                                                     AutomationProperties.Name="{x:Static loc:WrapperStrings.LabelRemove}"
                                                     AutomationProperties.HelpText="{Binding}"
                                                     ToolTip.Tip="{x:Static loc:WrapperStrings.TipRemoveItem}"
@@ -402,11 +459,13 @@
                                                     Click="OnRemoveItem">
                                                 <!-- The row's Path is on the array's view-model, one
                                                      ItemsControl up; this template's own context is the
-                                                     item string. -->
+                                                     item string. The role, #remove:<item>, is on the item's
+                                                     container, since its number is the item's place among
+                                                     its equals, which no binding can count. -->
                                                 <AutomationProperties.AutomationId>
-                                                    <MultiBinding StringFormat="{}{0}#remove:{1}">
+                                                    <MultiBinding StringFormat="{}{0}{1}">
                                                         <Binding Path="$parent[ItemsControl].((vm:StringArrayPropertyEditorViewModel)DataContext).Path" />
-                                                        <Binding />
+                                                        <Binding Path="$parent[ContentPresenter].(ctrl:EditorAutomationIds.Role)" />
                                                     </MultiBinding>
                                                 </AutomationProperties.AutomationId>
                                             </Button>
@@ -415,13 +474,15 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBox Text="{Binding NewItemText}"
+                                <TextBox Classes="NewItemInput"
+                                         Text="{Binding NewItemText}"
                                          AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#new-item'}"
-                                         AutomationProperties.Name="{Binding AddItemWatermark}"
+                                         AutomationProperties.Name="{x:Static loc:WrapperStrings.NameNewItem}"
                                          ToolTip.Tip="{x:Static loc:WrapperStrings.TipNewItem}"
                                          PlaceholderText="{Binding AddItemWatermark}"
                                          Width="300" />
                                 <Button Content="{x:Static loc:WrapperStrings.LabelAdd}"
+                                        Classes="AddButton"
                                         AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#add'}"
                                         AutomationProperties.Name="{x:Static loc:WrapperStrings.LabelAdd}"
                                         ToolTip.Tip="{x:Static loc:WrapperStrings.TipAddItem}"
@@ -443,11 +504,21 @@
                              object's name twice ("watcher" above a "watcher" expander). The child
                              count is useful instead of merely duplicative. The app-side wrapper
                              avoids this by rendering small objects inline and labelling
-                             collapsible ones by CATEGORY, never by property name. -->
+                             collapsible ones by CATEGORY, never by property name.
+
+                             It is named by the words the header shows; whether it is expanded is
+                             read from its expand and collapse pattern. Its tooltip says what a press
+                             of the header does, and the header shows it as its own
+                             (Themes/EditorControls.axaml). Avalonia would show the expander's over
+                             the settings inside it too, where a description has none of its own, so
+                             the expander's never opens. -->
                         <Expander IsExpanded="{Binding IsExpanded}"
-                                  Header="{Binding Children.Count, StringFormat='{}{0} settings'}"
+                                  Classes="ObjectExpander"
+                                  Header="{Binding SettingsCountText}"
                                   AutomationProperties.AutomationId="{Binding Path}"
-                                  AutomationProperties.Name="{Binding Children.Count}">
+                                  AutomationProperties.Name="{Binding SettingsCountText}"
+                                  ToolTip.Tip="{x:Static loc:WrapperStrings.TipObjectSettings}"
+                                  ToolTip.ToolTipOpening="OnObjectTipOpening">
                             <ItemsControl ItemsSource="{Binding Children}">
                                 <ItemsControl.ItemTemplate>
                                     <!-- x:DataType enables compiled bindings inside the recursive
@@ -475,10 +546,11 @@
                         Margin="0,4,0,0"
                         IsVisible="{Binding HasInheritedFromOtherScope}">
                 <ContentControl Content="{Binding InheritedFromScope}"
+                                Classes="InheritedScope"
                                 VerticalAlignment="Center" />
                 <TextBlock Text="{Binding InheritedDisplay}"
                            FontSize="11"
-                           Classes="SecondaryText"
+                           Classes="InheritedValue SecondaryText"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            MaxWidth="600" />

@@ -26,8 +26,24 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 /// </remarks>
 public static class EditorClasses
 {
+    // The parts of a property's row, in the order the row shows them, each of a class no other part carries. But for the
+    // line below the row, the fill and the text of its name, and the badge that marks it new, with its glyph and its word,
+    // each colours nothing and only names its part.
+
+    /// <summary>
+    /// A <see cref="Controls.PropertyEditorWrapper"/>, a property's row: it colours nothing, and a host's style reaches one
+    /// part of the package's rows alone by it and the part's own class, as <c>.PropertyEditor Button.ResetButton</c>.
+    /// </summary>
+    public const string PropertyEditor = "PropertyEditor";
+
     /// <summary>A row's border, whose line below the row takes <see cref="EditorColors.RowDividerBrush"/>.</summary>
     public const string RowDivider = "RowDivider";
+
+    /// <summary>A row's button that takes the value away at the scope being edited.</summary>
+    public const string ResetButton = "ResetButton";
+
+    /// <summary>What shows a row's severity, in the template for one; its font size is the base of the glyph's.</summary>
+    public const string PropertySeverity = "PropertySeverity";
 
     /// <summary>The fill behind a row's property name, <see cref="EditorColors.AppPropertyHeadingBackgroundBrush"/>.</summary>
     public const string PropertyHeading = "PropertyHeading";
@@ -35,14 +51,100 @@ public static class EditorClasses
     /// <summary>A row's property name, <see cref="EditorColors.AppPropertyHeadingBrush"/>.</summary>
     public const string PropertyHeadingLabel = "PropertyHeadingLabel";
 
-    /// <summary>Muted text, <see cref="EditorColors.SecondaryTextBrush"/>.</summary>
-    public const string SecondaryText = "SecondaryText";
+    /// <summary>What shows the scope a row's value comes from, in the template for one.</summary>
+    public const string PropertyScope = "PropertyScope";
+
+    /// <summary>The word that says a narrower scope overrides a row's value.</summary>
+    public const string OverriddenLabel = "OverriddenLabel";
+
+    /// <summary>What marks a row that cannot be edited, read by its word, around its glyph.</summary>
+    public const string ReadOnlyBadge = "ReadOnlyBadge";
+
+    /// <summary>The glyph, 🔒, that marks a row that cannot be edited.</summary>
+    public const string ReadOnlyGlyph = "ReadOnlyGlyph";
+
+    /// <summary>What marks a setting its product does not document, read by its word, around its glyph.</summary>
+    public const string UndocumentedBadge = "UndocumentedBadge";
+
+    /// <summary>The glyph, 🕵, that marks a setting its product does not document.</summary>
+    public const string UndocumentedGlyph = "UndocumentedGlyph";
 
     /// <summary>The fill of the badge that marks a setting new, <see cref="EditorColors.AccentBackgroundBrush"/>.</summary>
     public const string NewBadge = "NewBadge";
 
-    /// <summary>The label of the badge that marks a setting new, <see cref="EditorColors.AccentBrush"/>.</summary>
+    /// <summary>The glyph, ✨, of the badge that marks a setting new, <see cref="EditorColors.AccentBrush"/>.</summary>
+    public const string NewBadgeGlyph = "NewBadgeGlyph";
+
+    /// <summary>The word of the badge that marks a setting new, <see cref="EditorColors.AccentBrush"/>.</summary>
     public const string NewBadgeLabel = "NewBadgeLabel";
+
+    /// <summary>What shows the danger of a row's value while it is unsafe, in the template for one.</summary>
+    public const string PropertyDanger = "PropertyDanger";
+
+    /// <summary>A row's description, beside <see cref="LinkifiedText"/> and <see cref="SecondaryText"/>.</summary>
+    public const string PropertyDescription = "PropertyDescription";
+
+    /// <summary>What holds a row's editor, disabled while the row cannot be edited.</summary>
+    public const string PropertyInput = "PropertyInput";
+
+    /// <summary>The check box of a boolean's editor.</summary>
+    public const string BooleanInput = "BooleanInput";
+
+    /// <summary>What shows a boolean's status beside its check box, in the template for one.</summary>
+    public const string PropertyStatus = "PropertyStatus";
+
+    /// <summary>The text box of a string's editor.</summary>
+    public const string StringInput = "StringInput";
+
+    /// <summary>The text box of a path's editor.</summary>
+    public const string PathInput = "PathInput";
+
+    /// <summary>The button of a path's editor that browses for one.</summary>
+    public const string BrowseButton = "BrowseButton";
+
+    /// <summary>The combo box of an enumeration that takes its own values alone.</summary>
+    public const string StrictEnumInput = "StrictEnumInput";
+
+    /// <summary>A value in the list of <see cref="StrictEnumInput"/>.</summary>
+    public const string StrictEnumOption = "StrictEnumOption";
+
+    /// <summary>The auto-complete box of an enumeration that takes other values too.</summary>
+    public const string FreeFormEnumInput = "FreeFormEnumInput";
+
+    /// <summary>A value in the list of <see cref="FreeFormEnumInput"/>.</summary>
+    public const string FreeFormEnumOption = "FreeFormEnumOption";
+
+    /// <summary>The button, ▾, that shows every value of an enumeration that takes other values too.</summary>
+    public const string SuggestionsButton = "SuggestionsButton";
+
+    /// <summary>The numeric box of a number's editor.</summary>
+    public const string NumberInput = "NumberInput";
+
+    /// <summary>An item in a list's editor.</summary>
+    public const string ArrayItemLabel = "ArrayItemLabel";
+
+    /// <summary>The button, ×, that takes an item out of a list's editor.</summary>
+    public const string RemoveButton = "RemoveButton";
+
+    /// <summary>The text box in which a list's editor takes a new item.</summary>
+    public const string NewItemInput = "NewItemInput";
+
+    /// <summary>The button that adds the new item to a list's editor.</summary>
+    public const string AddButton = "AddButton";
+
+    /// <summary>The expander of an object's editor, which holds a row for each of its settings.</summary>
+    public const string ObjectExpander = "ObjectExpander";
+
+    /// <summary>What shows the scope a row inherits its value from, in the template for one.</summary>
+    public const string InheritedScope = "InheritedScope";
+
+    /// <summary>The value a row inherits, beside <see cref="SecondaryText"/>.</summary>
+    public const string InheritedValue = "InheritedValue";
+
+    // What more than one control or part carries.
+
+    /// <summary>Muted text, <see cref="EditorColors.SecondaryTextBrush"/>.</summary>
+    public const string SecondaryText = "SecondaryText";
 
     /// <summary>
     /// A <see cref="Controls.LinkifiedTextBlock"/>, a text that shows its addresses as links: it colours nothing, and a

@@ -152,6 +152,46 @@ public class StringArrayPropertyEditorViewModelTests
         Assert.Equal("b", vm.Items[0]);
     }
 
+    [Fact]
+    public void RemoveItem_RemovesTheFirstOfTheItemsEqualToIt()
+    {
+        StringArrayPropertyEditorViewModel vm = ListOfAAndBAndA();
+        vm.RemoveItemCommand.Execute("a");
+
+        Assert.Equal(["b", "a"], vm.Items);
+    }
+
+    [Theory]
+    [InlineData(0, new[] { "b", "a" })]
+    [InlineData(1, new[] { "a", "a" })]
+    [InlineData(2, new[] { "a", "b" })]
+    public void RemoveItemAt_RemovesTheItemThere_WhicheverItemsAreEqualToIt(int index, string[] left)
+    {
+        StringArrayPropertyEditorViewModel vm = ListOfAAndBAndA();
+        vm.RemoveItemAtCommand.Execute(index);
+
+        Assert.Equal(left, vm.Items);
+        Assert.True(vm.IsModified);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(3)]
+    public void RemoveItemAt_APlaceTheListDoesNotHave_RemovesNothing(int index)
+    {
+        StringArrayPropertyEditorViewModel vm = ListOfAAndBAndA();
+        vm.RemoveItemAtCommand.Execute(index);
+
+        Assert.Equal(["a", "b", "a"], vm.Items);
+    }
+
+    private static StringArrayPropertyEditorViewModel ListOfAAndBAndA()
+    {
+        StringArrayPropertyEditorViewModel vm = new(Schema(), FakeEditorScope.User);
+        vm.LoadFromValue(WithUser(["a", "b", "a"]), FakeEditorScope.User);
+        return vm;
+    }
+
     // ── Reset ─────────────────────────────────────────────────────────────────
 
     [Fact]

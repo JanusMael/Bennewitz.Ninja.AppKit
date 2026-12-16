@@ -46,4 +46,11 @@
         <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
     </Style>
 
+    <!-- The header of an object's editor, the button a theme puts in its expander, shows the
+         expander's tooltip as its own. The expander's own never opens, since Avalonia would show
+         it over the settings inside the expander too (PropertyEditorWrapper). -->
+    <Style Selector="Expander.ObjectExpander /template/ ToggleButton#ExpanderHeader">
+        <Setter Property="ToolTip.Tip" Value="{Binding $parent[Expander].(ToolTip.Tip)}" />
+    </Style>
+
 </Styles>
