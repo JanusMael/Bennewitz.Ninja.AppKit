@@ -27,8 +27,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 /// cells count in the order of its columns, wherever a person drags one.
 /// </para>
 /// <para>
-/// A part an event concerned is given everything anew; any other only its id, and only where that has changed. What a pass made
-/// for a text box's parts is kept until the next, for a button Fluent puts in the box meanwhile.
+/// A part an event concerned is given everything anew, and so is one that was not in the pass before, since it is new or was out
+/// of view; any other only its id, and only where that has changed. What a pass made for a text box's parts is kept until the
+/// next, for a button Fluent puts in the box meanwhile.
 /// </para>
 /// </remarks>
 internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, bool> concerned)
@@ -96,7 +97,7 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
         if (control is CalendarDayButton)
         {
             GivenPart day = GivenPart.Of(control);
-            if (isConcerned || !day.IsInRow)
+            if (!day.WasInThePassBefore(row.Passes) || isConcerned)
             {
                 day.FollowDate();
             }
@@ -134,7 +135,7 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
         }
 
         GivenPart given = GivenPart.Of(control);
-        if (isConcerned || owner.IsConcerned || !given.IsInRow)
+        if (!given.WasInThePassBefore(row.Passes) || isConcerned || owner.IsConcerned)
         {
             given.GiveAll(owner.Kind.Parts[part], owner.Control, wanted);
         }
@@ -209,9 +210,10 @@ internal sealed class EditorRowPass(EditorRow row, IReadOnlyDictionary<Control, 
 
                 break;
 
-            // The panel's children are in the order their containers were made, whichever item each shows now.
-            case VirtualizingPanel panel:
-                VisitInOrder(panel, static container => ItemsControl.ItemsControlFromItemContainer(container)?.IndexFromContainer(container), id, isConcerned);
+            // The panel's children are in the order their containers were made, whichever item each shows now. Its own list tells the
+            // place of each, and none of one it keeps hidden: a carousel page's pages are items of no list by their parents.
+            case VirtualizingPanel { TemplatedParent: ItemsControl list } panel:
+                VisitInOrder(panel, container => list.IndexFromContainer(container) is >= 0 and var index ? index : null, id, isConcerned);
                 break;
 
             // A row or a group's header the grid keeps for later is hidden and nowhere.

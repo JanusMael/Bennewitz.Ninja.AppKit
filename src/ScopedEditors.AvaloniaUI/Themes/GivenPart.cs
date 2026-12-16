@@ -18,7 +18,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 /// <para>
 /// Each is given only where nothing else has set it, as <c>GetDiagnostic</c> reports, and at
 /// <see cref="BindingPriority.Style"/>, so that what a host sets stays the host's, a style it adds later among them, and what
-/// a theme's template or a control's own code sets stays theirs.
+/// a theme's template or a control's own code sets stays theirs. A control theme that a host gives the part or its control
+/// later is the one exception, until the part is given all anew: a theme's values rank below every style's.
 /// </para>
 /// <para>
 /// A value set from code at that priority is told from a style's by nothing but what setting it returned, which is kept here
@@ -55,6 +56,7 @@ internal sealed class GivenPart
     private IDisposable? _help;
     private IDisposable? _id;
     private string? _wantedId;
+    private int _pass;
 
     private GivenPart(Control part) => _part = part;
 
@@ -78,6 +80,21 @@ internal sealed class GivenPart
 
     /// <summary>What <paramref name="part"/> has been given, or null where it has been given nothing.</summary>
     internal static GivenPart? Find(Control part) => part.GetValue(GivenProperty);
+
+    /// <summary>
+    /// Counts the part into the pass of its row whose number is <paramref name="pass"/>, and tells whether it was in the one before,
+    /// so that it misses nothing but what has been asked for since.
+    /// </summary>
+    /// <remarks>
+    /// One that has come to the row since was not, nor was one in what a tab or a page holds while another was shown: whatever that
+    /// pass gave anew, this one has missed.
+    /// </remarks>
+    internal bool WasInThePassBefore(int pass)
+    {
+        bool was = IsInRow && _pass == pass - 1;
+        _pass = pass;
+        return was;
+    }
 
     /// <summary>
     /// Gives the part its name as <paramref name="kind"/> has it, the name of <paramref name="control"/>, whose part it is, where
@@ -140,7 +157,7 @@ internal sealed class GivenPart
     /// <summary>Gives the part <paramref name="id"/> where it is not the one given last, or where that one was not the part's.</summary>
     internal void RenewId(string? id)
     {
-        if (!string.Equals(id, _wantedId, StringComparison.Ordinal))
+        if (_id is null || !string.Equals(id, _wantedId, StringComparison.Ordinal))
         {
             GiveId(id);
         }

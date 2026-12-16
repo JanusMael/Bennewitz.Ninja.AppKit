@@ -70,6 +70,9 @@ internal sealed class EditorPart(string role, Type type, string? name)
 /// </remarks>
 internal sealed class EditorPartKind
 {
+    /// <summary>The name Semi's <c>FullCarousel</c> gives the list of its items.</summary>
+    private const string CarouselItemList = "PART_ItemsPresenter2";
+
     /// <summary>
     /// The button of a numeric box that raises its value. Its content is an icon, and a button with no name is read by its
     /// content's type: "Avalonia.Controls.PathIcon", for each of twelve such buttons (measured 2026-09-07).
@@ -204,11 +207,14 @@ internal sealed class EditorPartKind
         After(Ids.Next, "PART_NextButton"),
         Acts(Ids.Pages, typeof(ListBox), "PART_PipsPagerList", static () => WrapperStrings.TipPageList));
 
-    /// <remarks>Semi's opt-in <c>FullCarousel</c> alone has the parts, and names only the list.</remarks>
+    /// <remarks>
+    /// Semi's opt-in <c>FullCarousel</c> alone has the parts, and names only the list, so the list beside them tells its two buttons
+    /// from those a host's own template writes.
+    /// </remarks>
     private static readonly EditorPartKind Showing = new(
-        Acts(Ids.Previous, typeof(Button), null, static () => WrapperStrings.TipPrevious, static part => Avalonia.Controls.Grid.GetColumn(part) == 0),
-        Acts(Ids.Next, typeof(Button), null, static () => WrapperStrings.TipNext, static part => Avalonia.Controls.Grid.GetColumn(part) == 2),
-        Acts(Ids.Items, typeof(ListBox), "PART_ItemsPresenter2", static () => WrapperStrings.TipItemList));
+        Acts(Ids.Previous, typeof(Button), null, static () => WrapperStrings.TipPrevious, static part => IsBesideItemList(part, column: 0)),
+        Acts(Ids.Next, typeof(Button), null, static () => WrapperStrings.TipNext, static part => IsBesideItemList(part, column: 2)),
+        Acts(Ids.Items, typeof(ListBox), CarouselItemList, static () => WrapperStrings.TipItemList));
 
     private static readonly EditorPartKind Split = new(
         new EditorPart(Ids.Primary, typeof(Button), "PART_PrimaryButton") { StandsForControl = true },
@@ -329,6 +335,11 @@ internal sealed class EditorPartKind
 
     /// <summary>A scroll bar or a part of one: named, and with no tooltip, so that the one of what it scrolls shows.</summary>
     private static EditorPart Shows(string role, Type type, string? name, Func<string> word) => new(role, type, name) { Name = word };
+
+    private static bool IsBesideItemList(Control part, int column) =>
+        Avalonia.Controls.Grid.GetColumn(part) == column &&
+        part.Parent is Panel panel &&
+        panel.Children.Any(static beside => beside is ListBox { Name: CarouselItemList });
 
     private static EditorPart Before(string role, string name) => Acts(role, typeof(Button), name, static () => WrapperStrings.TipPrevious);
 

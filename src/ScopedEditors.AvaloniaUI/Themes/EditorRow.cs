@@ -33,6 +33,9 @@ internal sealed class EditorRow
     /// <summary>The path of the property the row shows, or null where its data is no property editor's, or has none.</summary>
     internal string? Path => _root.DataContext is PropertyEditorViewModel { Path: { Length: > 0 } path } ? path : null;
 
+    /// <summary>How many passes the row has had, the one that runs now among them.</summary>
+    internal int Passes { get; private set; }
+
     /// <summary>Asks for a pass that gives what is new in the row, and each id the row's order now gives another number.</summary>
     /// <remarks>
     /// Posted to run once what is being laid out has been, so that each part has its styles, each header its text and each grid's
@@ -73,20 +76,10 @@ internal sealed class EditorRow
     }
 
     /// <summary>What the flyouts and the context menus opened on <paramref name="target"/> hold.</summary>
-    /// <remarks>
-    /// A flyout closed since is on no control any more, or on another, and is kept no longer: a host may make one for each opening.
-    /// A control's own context menu stays on it, closed or open.
-    /// </remarks>
-    internal IEnumerable<Control> OpenedOn(Control target)
-    {
-        if (_opened is null || !_opened.TryGetValue(target, out List<Popup>? popups))
-        {
-            return [];
-        }
-
-        popups.RemoveAll(popup => popup.Parent != target);
-        return popups.Select(static popup => popup.Child).OfType<Control>();
-    }
+    internal IEnumerable<Control> OpenedOn(Control target) =>
+        _opened is not null && _opened.TryGetValue(target, out List<Popup>? popups)
+            ? popups.Select(static popup => popup.Child).OfType<Control>()
+            : [];
 
     /// <summary>
     /// Asks for a pass where <paramref name="control"/>, which has come to the row, has parts, is one its control's template wrote,
@@ -99,7 +92,7 @@ internal sealed class EditorRow
     /// </remarks>
     internal void Welcome(Control control)
     {
-        if (control is TextBlock || EditorPartKind.HasParts(control) || EditorPartKind.IsPart(control))
+        if (MayChangeAPass(control))
         {
             Schedule();
         }
@@ -124,6 +117,18 @@ internal sealed class EditorRow
         }
     }
 
+    /// <summary>
+    /// Asks for a pass as <paramref name="control"/>, which is in the row throughout, is shown again or no more, where anything in it
+    /// may change what a pass gives: what comes after it is numbered with it or without it, and it has missed each pass meanwhile.
+    /// </summary>
+    internal void Turn(Control control)
+    {
+        if (!_isPosted && control != _root && control.GetSelfAndVisualDescendants().OfType<Control>().Any(MayChangeAPass))
+        {
+            Schedule();
+        }
+    }
+
     /// <summary>Is no row any more, where <paramref name="control"/> is the one marked.</summary>
     internal void End(Control control)
     {
@@ -133,6 +138,10 @@ internal sealed class EditorRow
             _root.AttachedToVisualTree -= OnAttachedToVisualTree;
         }
     }
+
+    /// <summary>Whether <paramref name="control"/> has parts, is one its control's template wrote, or may be what a header shows.</summary>
+    private static bool MayChangeAPass(Control control) =>
+        control is TextBlock || EditorPartKind.HasParts(control) || EditorPartKind.IsPart(control);
 
     /// <summary>
     /// Gives <paramref name="button"/> what the last pass made for it, where Fluent has put it in a box, and asks for a pass where
@@ -167,6 +176,8 @@ internal sealed class EditorRow
             return;
         }
 
+        ForgetClosed();
+
         // Out of a window a theme's own keys resolve to nothing, and nothing is laid out. Put back, a row raises nothing in it.
         if (!_root.IsAttachedToVisualTree())
         {
@@ -176,6 +187,20 @@ internal sealed class EditorRow
 
         Dictionary<Control, bool> concerned = _concerned;
         _concerned = [];
+        Passes++;
         _boxes = new EditorRowPass(this, concerned).Run();
+    }
+
+    /// <summary>Holds no longer what a flyout closed since showed, whether or not the row is in a window that a pass can walk.</summary>
+    /// <remarks>
+    /// Closed, a flyout is on no control, or on another, and a host may make one for each opening. A control's own context menu stays
+    /// on it, closed or open.
+    /// </remarks>
+    private void ForgetClosed()
+    {
+        foreach ((Control target, List<Popup> popups) in _opened ?? [])
+        {
+            popups.RemoveAll(popup => popup.Parent != target);
+        }
     }
 }

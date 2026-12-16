@@ -74,11 +74,11 @@ internal static class HostEditors
     internal static string[] Bars(Control editor) => [.. Boxes(editor).Select(BarOf)];
 
     /// <summary>One of them.</summary>
-    internal static string BarOf(TextBox box)
-    {
-        ScrollBar bar = Assert.Single(box.GetVisualDescendants().OfType<ScrollBar>(), bar => bar.Name == "PART_VerticalScrollBar");
-        return $"{box.Text} {After(AutomationProperties.GetAutomationId(bar))}";
-    }
+    internal static string BarOf(TextBox box) => $"{box.Text} {After(AutomationProperties.GetAutomationId(VerticalBarOf(box)))}";
+
+    /// <summary>That bar.</summary>
+    internal static ScrollBar VerticalBarOf(TextBox box) =>
+        Assert.Single(box.GetVisualDescendants().OfType<ScrollBar>(), static bar => bar.Name == "PART_VerticalScrollBar");
 
     /// <summary>What <paramref name="id"/> adds to <see cref="Path"/>, or the whole of one that begins with another.</summary>
     internal static string After(string? id) => id is null ? "none" : id.StartsWith(Path + "#", StringComparison.Ordinal) ? id[Path.Length..] : id;
