@@ -206,8 +206,9 @@ public sealed class JsonHighlightBlockTests : IDisposable
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// Its style key is a scroll viewer's, and it sets no template and no theme of its own: it shows its text through the
-    /// template one beside it takes. A host's style for a scroll viewer reaches it; one for its class reaches it alone,
+    /// Its style key is a scroll viewer's, and of a scroll viewer's properties it gives itself its padding and its
+    /// horizontal bar alone, no template, no theme and no fill: it shows its text through the template one beside it takes.
+    /// A host's style for a scroll viewer reaches it; one for its class reaches it alone,
     /// and a class the host gives it stands beside its own; and one naming its type, <c>:is()</c> included, selects
     /// nothing, since a selector reads the style key. Its text is a host's to style in the same way, by its own class.
     /// </summary>
@@ -248,8 +249,9 @@ public sealed class JsonHighlightBlockTests : IDisposable
             SelectableTextBlock beside = new() { Text = "beside it" };
             ScrollViewer plain = new() { Content = beside };
             Assert.Equal(typeof(ScrollViewer), block.StyleKey);
-            Assert.False(block.IsSet(TemplatedControl.TemplateProperty), "It sets a control template of its own.");
-            Assert.False(block.IsSet(StyledElement.ThemeProperty), "It sets a control theme of its own.");
+            Assert.Equal(
+                ["AutomationId", "Content", "HorizontalScrollBarVisibility", "Json", "Name", "Padding", "Tip"],
+                PropertiesOtherThanAScrollViewerS());
 
             ShownContent.WhileShown([block, plain], _ =>
             {
@@ -359,6 +361,81 @@ public sealed class JsonHighlightBlockTests : IDisposable
                 block.GetVisualDescendants().OfType<ScrollBar>().Where(bar => bar.IsVisible).Select(bar => bar.Orientation);
         }, CancellationToken.None);
 
+    /// <summary>The wheel over a block whose text fits scrolls the page the block is on, as over any text.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task The_wheel_over_a_block_whose_text_fits_scrolls_the_page_around_it(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        JsonHighlightBlock block = new() { Json = Json, Height = 100 };
+        ScrollViewer page = new() { Height = 300, Content = new StackPanel { Children = { block, new Border { Height = 900 } } } };
+
+        ShownContent.WhileShown([page], window =>
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Point over = DescriptionLinks.CentreOf(window, block);
+            window.MouseMove(over, RawInputModifiers.None);
+            window.MouseWheel(over, new Vector(0, -1), RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(default, block.Offset);
+            Assert.True(page.Offset.Y > 0, "The wheel scrolled nothing.");
+        });
+    }, CancellationToken.None);
+
+    // -----------------------------------------------------------------------
+    // Its text
+    // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// Its text stands at the top, 12 high in a font of even width, its lines as they are written, and is the block's one
+    /// stop of the Tab key, from what is before the block to what is after it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task Its_text_is_drawn_in_its_own_font_and_size_and_is_its_one_stop_of_the_Tab_key(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        JsonHighlightBlock block = new() { Json = Json, Height = 200 };
+        Button before = new() { Content = "before" };
+        Button after = new() { Content = "after" };
+
+        ShownContent.WhileShown([before, block, after], window =>
+        {
+            SelectableTextBlock text = TextOf(block);
+            Assert.Equal(["Cascadia Mono", "Consolas", "Courier New", "monospace"], text.FontFamily.FamilyNames);
+            Assert.Equal((12, TextWrapping.NoWrap, VerticalAlignment.Top), (text.FontSize, text.TextWrapping, text.VerticalAlignment));
+
+            Assert.True(before.Focus(NavigationMethod.Tab));
+            List<IInputElement?> stops = [];
+            for (int press = 0; press < 2; press++)
+            {
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                stops.Add(window.FocusManager?.GetFocusedElement());
+            }
+
+            Assert.Equal([text, after], stops);
+        });
+    }, CancellationToken.None);
+
+    /// <summary>A text given later takes the place of the one before, whole, and none empties the block.</summary>
+    [Fact]
+    public Task Another_text_takes_the_place_of_the_one_before() => Session.Dispatch(() =>
+    {
+        JsonHighlightBlock block = new() { Json = Json };
+
+        ShownContent.WhileShown([block], _ =>
+        {
+            Assert.Equal(Json, WordsOf(block));
+            block.Json = "[1, 2]";
+            Assert.Equal("[1, 2]", WordsOf(block));
+            block.Json = null;
+            Assert.Equal("", WordsOf(block));
+        });
+
+        static string WordsOf(JsonHighlightBlock block) => string.Concat(TextOf(block).Inlines!.OfType<Run>().Select(run => run.Text));
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // Its name, its tooltip and its ids
     // -----------------------------------------------------------------------
@@ -428,27 +505,188 @@ public sealed class JsonHighlightBlockTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
-    /// A tooltip that is a control can be in one popup alone, so the text takes none of those: pointed at, it shows the
-    /// block's, which opens each time.
+    /// A host's style gives the block its name, its tooltip and its id, whether it selects the block by its class or every
+    /// scroll viewer, and gives its text a tooltip and an id in the same way. What a host sets on a block wins over both.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task A_host_s_style_gives_it_its_name_its_tooltip_and_its_id(bool byClass) => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        application.Styles.Add(new Style(selector => byClass ? selector.OfType<ScrollViewer>().Class("JsonHighlight") : selector.OfType<ScrollViewer>())
+        {
+            Setters =
+            {
+                new Setter(AutomationProperties.NameProperty, "Settings file"),
+                new Setter(ToolTip.TipProperty, "As it is saved"),
+                new Setter(AutomationProperties.AutomationIdProperty, "raw"),
+            },
+        });
+        JsonHighlightBlock styled = new() { Json = Json };
+        JsonHighlightBlock set = new() { Json = Json };
+        AutomationProperties.SetName(set, "Backup");
+        ToolTip.SetTip(set, "As it was saved");
+        AutomationProperties.SetAutomationId(set, "backup");
+
+        ShownContent.WhileShown([styled, set], _ =>
+        {
+            Assert.Equal(
+                ["ScrollViewer 'Settings file' (As it is saved)", $"Text '{Json}' (As it is saved)"],
+                ShownContent.InTheControlView(styled));
+            Assert.Equal(("raw", "raw#text"), IdsOf(styled));
+            Assert.Equal(
+                ["ScrollViewer 'Backup' (As it was saved)", $"Text '{Json}' (As it was saved)"],
+                ShownContent.InTheControlView(set));
+            Assert.Equal(("backup", "backup#text"), IdsOf(set));
+
+            application.Styles.Add(new Style(selector => selector.OfType<SelectableTextBlock>().Class("JsonHighlightText"))
+            {
+                Setters = { new Setter(ToolTip.TipProperty, "Any text"), new Setter(AutomationProperties.AutomationIdProperty, "text") },
+            });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(("raw", "text"), IdsOf(styled));
+            Assert.Equal(["As it is saved", "Any text"], new Control[] { styled, TextOf(styled) }.Select(ToolTip.GetTip));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// An element that labels the block names it, as it would any control, until it labels it no more. The block's
+    /// <c>x:Name</c>, which Avalonia takes for the id of a control that has none, is no id of one that has.
     /// </summary>
     [Fact]
-    public Task A_tooltip_of_a_host_s_that_is_a_control_is_the_block_s_alone_and_opens_each_time() => Session.Dispatch(() =>
+    public Task An_element_that_labels_it_names_it_and_its_x_Name_is_not_its_id() => Session.Dispatch(() =>
     {
-        TextBlock tip = new() { Text = "As it is saved" };
-        JsonHighlightBlock block = new() { Json = Json };
+        TextBlock label = new() { Text = "Settings file" };
+        JsonHighlightBlock block = new() { Name = "Preview", Json = Json };
+        AutomationProperties.SetLabeledBy(block, label);
+
+        ShownContent.WhileShown([label, block], _ =>
+        {
+            Assert.Equal("Settings file", ShownContent.PeerName(block));
+            Assert.Equal("JsonHighlight", ControlAutomationPeer.CreatePeerForElement(block).GetAutomationId());
+
+            block.ClearValue(AutomationProperties.LabeledByProperty);
+            Assert.Equal("JSON", ShownContent.PeerName(block));
+        });
+    }, CancellationToken.None);
+
+    // -----------------------------------------------------------------------
+    // Its tooltip, pointed at
+    // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// The pointer finds the text between its words and its lines too, so its tooltip opens once and stays as the pointer
+    /// moves over the text, and does not open while a person drags over the text to select it.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ The headless platform's pointer finds a fill and no letter, so here the text's fill is all it finds of the text;
+    /// where letters are drawn, the fill is what closes the gaps between them.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task Its_tooltip_opens_once_as_the_pointer_moves_over_its_text_and_never_while_it_selects(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        Palette.Use(application, theme);
+        OpenTooltips.WithoutDelay(application);
+        JsonHighlightBlock block = new() { Json = "{\n  \"name\":   \"text\",\n\n  \"on\": true\n}", Width = 400, Height = 200 };
+
+        ShownContent.WhileShown([block], window =>
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            SelectableTextBlock text = TextOf(block);
+            int opened = 0;
+            ToolTip.AddToolTipOpeningHandler(text, (_, _) => opened++);
+            Point[] across = [.. PointsAcross(text, window)];
+            Assert.True(across.Length > 100, $"The text is {text.Bounds}, with {across.Length} places to point at.");
+
+            foreach (Point at in across)
+            {
+                Assert.Equal(["SelectableTextBlock: Formatted JSON, which you can select and copy"], OpenTooltips.At(window, at));
+            }
+
+            Assert.Equal(1, opened);
+
+            window.MouseDown(across[0], MouseButton.Left, RawInputModifiers.None);
+            foreach (Point at in across)
+            {
+                window.MouseMove(at, RawInputModifiers.LeftMouseButton);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            window.MouseUp(across[^1], MouseButton.Left, RawInputModifiers.None);
+            Assert.NotEqual("", text.SelectedText);
+            Assert.Equal((1, false), (opened, ToolTip.GetIsOpen(text)));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// Over the text as beside it, the block's tooltip waits as long as a host has it wait, and what the host does as it
+    /// opens holds: a tooltip the host keeps shut stays shut, and words it gives then are those shown. The host hears each
+    /// opening of the block's tooltip once, and its closing.
+    /// </summary>
+    [Fact]
+    public Task Its_tooltip_waits_opens_and_closes_over_its_text_as_the_host_has_the_block_s() => Session.Dispatch(() =>
+    {
+        JsonHighlightBlock block = new() { Json = Json, Width = 400, Height = 200 };
+        SelectableTextBlock text = TextOf(block);
+        ToolTip.SetShowDelay(block, 1200);
+        ToolTip.SetBetweenShowDelay(block, -1);
+        Assert.Equal((1200, -1), (ToolTip.GetShowDelay(text), ToolTip.GetBetweenShowDelay(text)));
+
+        ToolTip.SetShowDelay(block, 0);
+        bool shut = true;
+        List<string> heard = [];
+        ToolTip.AddToolTipOpeningHandler(block, (_, e) =>
+        {
+            heard.Add("opens");
+            e.Cancel = shut;
+            ToolTip.SetTip(block, "Saved just now");
+        });
+        ToolTip.AddToolTipClosingHandler(block, (_, _) => heard.Add("closes"));
+
+        ShownContent.WhileShown([block], window =>
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Point over = DescriptionLinks.CentreOf(window, text);
+            Assert.Empty(OpenTooltips.At(window, over));
+
+            shut = false;
+            Assert.Empty(OpenTooltips.At(window, new Point(899, 899)));
+            Assert.Equal(["SelectableTextBlock: Saved just now"], OpenTooltips.At(window, over));
+            Assert.Empty(OpenTooltips.At(window, new Point(899, 899)));
+            Assert.Equal(["opens", "opens", "closes"], heard);
+        });
+    }, CancellationToken.None);
+
+    public static TheoryData<string> KindsOfControl => ["a text", "a border around one"];
+
+    /// <summary>
+    /// A tooltip that is a control can be in one popup alone, so the text takes none of those, whatever control it is:
+    /// pointed at, it shows the block's, which opens each time, over the text as beside it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(KindsOfControl))]
+    public Task A_tooltip_of_a_host_s_that_is_a_control_is_the_block_s_alone_and_opens_each_time(string kind) => Session.Dispatch(() =>
+    {
+        OpenTooltips.WithoutDelay(Application.Current!);
+        TextBlock words = new() { Text = "As it is saved" };
+        Control tip = kind == "a text" ? words : new Border { Child = words };
+        JsonHighlightBlock block = new() { Json = Json, Width = 400, Height = 200 };
         ToolTip.SetTip(block, tip);
 
-        ShownContent.WhileShown([block], _ =>
+        ShownContent.WhileShown([block], window =>
         {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Assert.Null(ToolTip.GetTip(TextOf(block)));
-            foreach (Control pointedAt in (Control[])[block, TextOf(block), block])
+            Point overTheText = DescriptionLinks.CentreOf(window, TextOf(block));
+            Point besideIt = DescriptionLinks.CentreOf(window, block);
+            foreach (Point at in (Point[])[overTheText, besideIt, overTheText])
             {
-                ToolTip.SetIsOpen(pointedAt, true);
-                Dispatcher.UIThread.RunJobs();
-                Assert.Equal(pointedAt == block, ToolTip.GetIsOpen(pointedAt));
-                Assert.Equal(pointedAt == block, tip.IsAttachedToVisualTree());
-                ToolTip.SetIsOpen(pointedAt, false);
-                Dispatcher.UIThread.RunJobs();
+                Assert.Equal([$"JsonHighlightBlock: {tip}"], OpenTooltips.At(window, at));
+                Assert.True(tip.IsAttachedToVisualTree(), "The tooltip's popup does not show the host's control.");
+                Assert.Empty(OpenTooltips.At(window, new Point(899, 899)));
             }
         });
     }, CancellationToken.None);
@@ -476,6 +714,41 @@ public sealed class JsonHighlightBlockTests : IDisposable
     // -----------------------------------------------------------------------
 
     private static SelectableTextBlock TextOf(JsonHighlightBlock block) => Assert.IsType<SelectableTextBlock>(block.Content);
+
+    /// <summary>
+    /// The properties that have another value on a new block than on a new scroll viewer, by name, before any style or
+    /// theme reaches either: those the block gives itself, as a value or as a default.
+    /// </summary>
+    private static string[] PropertiesOtherThanAScrollViewerS()
+    {
+        JsonHighlightBlock block = new() { Json = Json };
+        ScrollViewer plain = new();
+        AvaloniaPropertyRegistry registry = AvaloniaPropertyRegistry.Instance;
+        AvaloniaProperty[] all = [.. registry.GetRegistered(block), .. registry.GetRegisteredAttached(block.GetType())];
+        Assert.Contains(TemplatedControl.TemplateProperty, all);
+        Assert.Contains(StyledElement.ThemeProperty, all);
+        Assert.Contains(TemplatedControl.BackgroundProperty, all);
+        return
+        [
+            .. all.Where(property => !property.IsDirect && !Equals(block.GetValue(property), plain.GetValue(property)))
+                  .Select(property => property.Name)
+                  .Distinct()
+                  .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    /// <summary>Places all over <paramref name="control"/>, as points of <paramref name="window"/>.</summary>
+    private static IEnumerable<Point> PointsAcross(Control control, Window window)
+    {
+        Point origin = control.TranslatePoint(default, window) ?? throw new InvalidOperationException("The control is not in the window.");
+        for (double y = 1; y < control.Bounds.Height; y += 5)
+        {
+            for (double x = 1; x < control.Bounds.Width; x += 10)
+            {
+                yield return origin + new Point(x, y);
+            }
+        }
+    }
 
     private static (string? Block, string? Text) IdsOf(JsonHighlightBlock block) =>
         (AutomationProperties.GetAutomationId(block), AutomationProperties.GetAutomationId(TextOf(block)));

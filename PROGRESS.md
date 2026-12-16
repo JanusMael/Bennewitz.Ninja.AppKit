@@ -2321,42 +2321,88 @@ released.
   these two, which colour nothing.
 - **Its name, tooltip and ids.** It is named `JSON`, and it and its text are tipped
   `Formatted JSON, which you can select and copy`, in the host's words where it gives any. Its id is `JsonHighlight`
-  unless its host sets one, and its text's is that id and then `#text`. A tooltip the host sets on the block shows over
-  the text too, but for one that is a control: one control can be in one popup, and the second to open with it would
-  throw, so the text takes none and shows the block's.
+  unless its host gives it one, and its text's is that id and then `#text`. What a host sets on the block, or gives it
+  by a style, wins over each, and an element that labels the block names it. The block's tooltip shows over the text too,
+  after the delays a host sets on the block, which hears it open and close there as its own and may keep it shut, but for
+  a tooltip that is a control: one control can be in one popup, and the second to open with it would throw, so the text
+  takes none and shows the block's. The text has a fill that draws nothing, by which the pointer finds it between its
+  letters too.
 - **`CopyValue`'s item** takes its words and its tooltip from `WrapperStrings`, the host's where it gives any, and its
   id from its grid's, `<id>#copy-value`, or `CopyValue#copy-value` where the grid has none, and follows a change of it.
   It is named by its header, with no name set beside it: an underscore in a host's words marks their access key, and a
-  name would be read with it.
+  name would be read with it. A tooltip or an id a host gives the item itself stays.
 - **What breaks**, so the commit is marked `!`; step 9's upgrading note names each (decision 16):
   - `JsonHighlightBlock` is a `ScrollViewer` and no `UserControl`: a style that names it selects nothing, a theme's and
     a host's styles for a `ScrollViewer` reach it, and its `Content` is its text;
-  - a `Padding` set on it replaces its 12, where it was added outside them, and a border set on it is not drawn, since
-    no theme draws one for a scroll viewer: it goes in a `Border` around the block. Neither ClaudeForge nor OpenForge2k
-    sets either;
+  - a `Padding` set on it replaces its 12, where it was added outside them; and a border, a corner radius and a content
+    alignment set on it do nothing, since no theme gives a scroll viewer any of them: a border goes in a `Border` around
+    the block;
+  - its `x:Name` is its automation id no more, and a `LinkifiedTextBlock`'s is not since step 6a, whose record left that
+    out: each control has a constant for its id, which a host replaces through `AutomationProperties.AutomationId`;
+  - a placement or an offset a host sets for its tooltip holds beside the text alone: over the text the tooltip opens at
+    the pointer;
   - UI Automation finds it as a scroll viewer, in the control view alone, with the scroll pattern, where it was a custom
     control in both views around an unnamed one;
   - a tooltip shows over the JSON, its scroll bars included, and over the menu item.
+
+  ClaudeForge and OpenForge2k give the block its text and nothing else, and name neither control, so none of these
+  changes either app but the last two.
 - **Left to later steps**: the names and ids of the scroll bars in the block and of the copy menu's scroll buttons,
-  which a theme writes (6d); the copy item's log line (step 7); the walks that read both (step 8).
-- **The tests**, 23 more, under both themes where a theme has a say:
-  - `Controls/JsonHighlightBlockTests`, 12 more: to Avalonia's styling the block is a scroll viewer; its padding and its
-    bars are defaults, which a host's style replaces; it scrolls a text larger than itself by the wheel, by Page Down
-    and by UI Automation, and shows no bar for one that fits; a screen reader reads its text once, and finds the block
-    around it by its name; a name, a tooltip and an id the host sets win, before the block is shown or after, and reach
-    its text; a tooltip that is a control opens each time; and its words are the host's;
-  - `Behaviors/CopyValueTests`, 11, the first `CopyValue` has: a grid with no menu gets one that holds the item alone,
-    once however often it is loaded; a host's menu keeps its items as they were and gains the item after a separator;
-    the item is read by the words it shows, and tipped; its words and its tooltip are the host's, an access key's mark
-    neither shown nor read; its id follows its grid's; and a press of it, by the mouse or by Enter, copies the text of
-    the cell that was right-clicked.
-- **Seen red** before the judge. Each of 35 planted breaks turned the tests aimed at it red, one at a time, in copies of
+  which a theme writes (6d); the copy item's log line (step 7); the walks that read both (step 8); and in the README,
+  that two grids which share one menu each need an id of their own, or the item each adds to it has the same one (step 9).
+- **The tests**, 47 more, under both themes where a theme has a say:
+  - `Controls/JsonHighlightBlockTests`, 24 more: to Avalonia's styling the block is a scroll viewer, which gives itself
+    its padding and its horizontal bar and nothing else of one; both are defaults, which a host's style replaces; it
+    scrolls a text larger than itself by the wheel, by Page Down and by UI Automation, shows no bar for one that fits, and
+    leaves the wheel over that one to the page; its text has a font and a size of its own, its lines as they are written,
+    is the block's one stop of the Tab key, and gives way whole to the next; a screen reader reads it once, and finds the
+    block around it by its name; a name, a tooltip and an id a host sets, or gives by a style, win and reach the text, and
+    what labels the block names it; the tooltip opens once as the pointer moves over the text and never while it selects,
+    waits, opens and closes as the host has the block's, and opens each time where it is a control; and its words are the
+    host's;
+  - `Behaviors/CopyValueTests`, 21, the first `CopyValue` has: a grid with no menu gets one that holds the item alone,
+    once however often it is loaded; a host's menu keeps its items as they were and gains the item after a separator; the
+    grid's own parts are those of a grid without the item; the item is read by the words it shows, once in its menu, and
+    its tooltip opens as it is pointed at; its words and its tooltip are the host's, an access key's mark neither shown
+    nor read; its id follows its grid's; a tooltip and an id the host gives the item stay; and a press of it, by the mouse
+    or by Enter, copies the text of the cell that was right-clicked, the first where it shows two, nothing after a right
+    click beside the cells, and never another grid's;
+  - `Controls/LinkifiedTextBlockTests`, 2 more: a description's id is a constant, which its `x:Name` is not and a host's
+    style replaces; and a description wraps though a host's style keeps every text block on one line.
+- **Seen red.** Before the judge, each of 35 planted breaks turned the tests aimed at it red, one at a time, in copies of
   the branch's tree, each green before its first and after its last: 33 in a first planting, and two in a second, the
   runs not styled again at the block's measure and no separator before the copy item, since the text first planted for
-  each was at fault: one changed nothing, and the other did not compile.
-- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1539
-  tests, 1523 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
-  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+  each was at fault: one changed nothing, and the other did not compile. After the judge, each of 41 more did so in the
+  same way, the 19 of its own that no test had caught and 22 of what the second commit changes and tests: 36 in a first
+  planting, and five after it, since one was aimed at the wrong test, two did not compile and two were thought of later.
+- **The judge** (a fresh agent, 2026-12-15) reproduced the build, the tests, the conventions check, the trimmed publish,
+  the pictures, the times and 9 of the 35 breaks, drew 496 pictures more, and tried the block under six kinds of a host's
+  tooltip and the item in menus that a host shares between two grids, fills from a source or sets late. It found no test
+  weakened and nothing beyond the step. It had no real screen reader, no popup in a window of its own and no system but
+  Windows. 19 of its own 24 breaks passed every test. What it found, each settled:
+  - **the tooltip closed and opened again at each gap between two words or two lines**, and opened while a drag selected
+    text: with no fill the text was found by its letters alone, and between them the block, whose tooltip is another to
+    Avalonia. The text has a fill now. Counted with the judge's own program, the tooltip opens once as the pointer moves
+    360 px along a line, or 160 px up across the lines, as a host's did on `main`; the first commit opened it 13 and 21
+    times. In a drag of 300 px it never opens; the first commit opened it 25 times under Semi and 16 under Fluent;
+  - **what a host's style gave the block no longer reached it**, its name, its tooltip and its id being values set on it,
+    and what labelled it no longer named it. Its id is a default of its own now, as its padding is, and a description's id
+    too; its name and its tooltip are values at a style's priority, its name none while an element labels it. The copy
+    item's tooltip and id are at that priority as well: the grid's next id replaced one the host had given the item;
+  - **a host's delays and its handler of the tooltip's opening did not hold over the text**. They do now, and its handler
+    of the closing, found beside them;
+  - **this record and the commit left out some of what breaks**: the corner radius, the content alignment, the `x:Name` and
+    the tooltip's placement. 60 of its 496 pictures differ from `main`'s, each by what is named above: the radius, the
+    alignment, a padding of zero, and bars asked for on the block, which `main`'s did not heed;
+  - **two tests did not read what they name**: one opened the tooltip itself where it says "pointed at", and one read the
+    item's name alone, which an item in no automation view has too. Each points at its place now, or reads the whole menu;
+  - **a test the plan asks for was missing**, that the grid's own parts stay as the host and the theme set them;
+  - **what its 19 breaks changed, no test held.** A test holds each now.
+- **Verified on Windows**, after the judge's findings were settled. The solution's Release build, not incremental, with
+  warnings as errors: 0 warnings. 1563 tests, 1547 passed and 16 skipped, the skips those of before by name.
+  `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
+  `trimcheck/expected-warnings.txt` and none new. Each of the judge's 496 pictures is the one it drew of the first
+  commit, to the pixel.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on

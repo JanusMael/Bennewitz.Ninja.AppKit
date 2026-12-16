@@ -36,7 +36,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// To Avalonia's styling the text is a <see cref="TextBlock"/>, its style key: the host's theme and styles for one reach
 /// it, a style naming <c>LinkifiedTextBlock</c> selects nothing, and a host's selects it alone as
 /// <c>TextBlock.LinkifiedText</c>, by its style class <see cref="EditorClasses.LinkifiedText"/>. Its automation id is
-/// <c>LinkifiedText</c> unless the host sets one, and each link's is built from it.
+/// <c>LinkifiedText</c>, whatever its <c>x:Name</c>, unless the host sets one or gives it one by a style, and each link's
+/// is built from it.
 /// </para>
 /// </remarks>
 public sealed partial class LinkifiedTextBlock : TextBlock
@@ -81,11 +82,16 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     /// <summary>True while a link that had the focus before the text was arranged is given it back.</summary>
     private bool _givingTheFocusBack;
 
+    static LinkifiedTextBlock() =>
+        AutomationProperties.AutomationIdProperty.OverrideDefaultValue<LinkifiedTextBlock>(EditorAutomationIds.LinkifiedText);
+
     /// <summary>Create a new <see cref="LinkifiedTextBlock"/>.</summary>
     public LinkifiedTextBlock()
     {
         Classes.Add(EditorClasses.LinkifiedText);
-        AutomationProperties.SetAutomationId(this, EditorAutomationIds.LinkifiedText);
+
+        // Set, where a default value would lose to a host's style for every text block: a description is a paragraph, and
+        // one kept from wrapping ends at the edge of its row.
         TextWrapping = TextWrapping.Wrap;
         AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= _givingTheFocusBack);
     }
