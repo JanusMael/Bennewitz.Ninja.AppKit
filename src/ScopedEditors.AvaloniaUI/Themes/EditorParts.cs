@@ -32,7 +32,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 /// that has parts or a text leaves it, which <see cref="RowProperty"/> tells: a template applied, a container prepared, a grid's
 /// editing box shown and a column header built each bring some. It is told besides of a popup opened, a flyout closed, an item's
 /// header changed, a child moved, a grid's row or group loaded again, an id changed and the row's data changed, none of which
-/// brings a control. A button Fluent puts in a text box, as it does each time the box takes the focus, changes no other part's
+/// brings a control, and of what stays in the row and is shown only in turn, as what a tab, a page, a carousel or a list of
+/// controls holds is. A button Fluent puts in a text box, as it does each time the box takes the focus, changes no other part's
 /// number, and is given what the last pass made for it without another.
 /// </para>
 /// <para>
@@ -71,6 +72,8 @@ internal static class EditorParts
                 AutomationProperties.AutomationIdProperty.Changed.AddClassHandler<Control>(OnIdChanged),
                 HeaderedItemsControl.HeaderProperty.Changed.AddClassHandler<TreeViewItem>(static (item, _) => ConcernPartsOf(item)),
                 ContentControl.ContentProperty.Changed.AddClassHandler<TableViewColumnHeader>(static (header, _) => ConcernPartsOf(header)),
+                Visual.VisualParentProperty.Changed.AddClassHandler<Control>(OnVisualParentChanged),
+                Visual.IsVisibleProperty.Changed.AddClassHandler<Control>(OnVisibleChanged),
             ];
         }
     }
@@ -182,6 +185,30 @@ internal static class EditorParts
         (e.NewValue as EditorRow)?.Welcome(control);
     }
 
+    /// <remarks>
+    /// What a tab or a page holds stays its logical child while another is shown, and so stays in the row. What a popup shows is
+    /// counted open or closed, and <see cref="OnPopupOpenChanged"/> hears of it.
+    /// </remarks>
+    private static void OnVisualParentChanged(Control control, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (control.Parent is not Popup)
+        {
+            RowOf(control)?.Turn(control);
+        }
+    }
+
+    /// <remarks>
+    /// A list that virtualizes its items, as a carousel does, hides one that is a control itself while it is out of view, and keeps it
+    /// in its panel. What a host hides keeps its place.
+    /// </remarks>
+    private static void OnVisibleChanged(Control control, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (control.GetVisualParent() is VirtualizingPanel)
+        {
+            RowOf(control)?.Turn(control);
+        }
+    }
+
     private static void OnIdChanged(Control control, AvaloniaPropertyChangedEventArgs e)
     {
         if (!GivenPart.IsGivingId)
@@ -216,7 +243,7 @@ internal static class EditorParts
         }
         else if (target is not null)
         {
-            // Once closed, a flyout is on no control, and the pass that comes then keeps it no longer.
+            // Once closed, a flyout is on no control, and the row holds what it showed no longer.
             row.Schedule();
         }
     }

@@ -133,10 +133,13 @@ public sealed class HostEditorEventTests : IDisposable
         }
     }, CancellationToken.None);
 
-    /// <summary>A child a host moves in its panel, which raises nothing on the child, is concerned, and those it passes are numbered again.</summary>
+    /// <summary>
+    /// The children a host moves in their panel, one or several at once, which raises nothing on them, are concerned, and those they
+    /// pass are numbered again.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
-    public Task A_child_moved_in_a_panel_is_concerned_and_those_it_passes_are_numbered_again(HostTheme theme) => Session.Dispatch(() =>
+    public Task Children_moved_in_a_panel_are_concerned_and_those_they_pass_are_numbered_again(HostTheme theme) => Session.Dispatch(() =>
     {
         HostEditors.Start(theme);
         TextBox[] boxes = [.. "abcd".Select(text => new TextBox { Text = $"{text}" })];
@@ -146,15 +149,57 @@ public sealed class HostEditorEventTests : IDisposable
 
         ShownContent.WhileShown([row], _ =>
         {
-            string[] moved = IdsIn(boxes[2]);
-            string[] passed = [.. IdsIn(boxes[0]), .. IdsIn(boxes[1])];
-
-            Heard heard = WhatIsHeard(row, () => editor.Children.Move(2, 0));
-
-            Assert.Equal(moved, heard.Words);
-            Assert.Equal([.. moved.Concat(passed).Order(StringComparer.Ordinal)], heard.Any);
-            Assert.Equal(["c #vscroll", "a #vscroll2", "b #vscroll3", "d #vscroll4"], HostEditors.Bars(editor));
+            AssertMoves(() => editor.Children.Move(2, 0), moved: "c", passed: "ab", now: "cabd");
+            AssertMoves(() => editor.Children.MoveRange(0, 2, 3), moved: "ca", passed: "bd", now: "bdca");
         });
+
+        void AssertMoves(Action move, string moved, string passed, string now)
+        {
+            string[] ofTheMoved = IdsInBoxes(moved);
+            string[] ofEither = IdsInBoxes(moved + passed);
+
+            Heard heard = WhatIsHeard(row, move);
+
+            Assert.Equal(ofTheMoved, heard.Words);
+            Assert.Equal(ofEither, heard.Any);
+            Assert.Equal(now.Select((text, at) => $"{text} #vscroll{(at == 0 ? "" : at + 1)}"), HostEditors.Bars(editor));
+        }
+
+        string[] IdsInBoxes(string texts) => [.. boxes.Where(box => texts.Contains(box.Text!, StringComparison.Ordinal)).SelectMany(IdsIn).Order(StringComparer.Ordinal)];
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// The children of a panel, and the rows and groups of a grid, are heard once, however many passes walk the two: a handler more at
+    /// each would be one more to run at each change, for as long as the control lives.
+    /// </summary>
+    [Fact]
+    public Task A_panel_and_a_grid_are_heard_once_however_many_passes_walk_them() => Session.Dispatch(() =>
+    {
+        HostEditors.Start(HostTheme.Semi);
+        DataGrid grid = WithABoxInEachRow(["a"]);
+        StackPanel editor = new() { Children = { grid } };
+        Control row = HostEditors.Marked(HostEditors.Property(Path), editor);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            for (int time = 0; time < 3; time++)
+            {
+                row.DataContext = HostEditors.Property($"settings.{time}");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal($"a settings.{time}#vscroll2", Assert.Single(HostEditors.Bars(grid)));
+            }
+
+            Assert.Equal(1, HandlersIn(editor.Children, typeof(AvaloniaList<Control>), "_collectionChanged"));
+            Assert.All(
+                [nameof(grid.LoadingRow), nameof(grid.UnloadingRow), nameof(grid.LoadingRowGroup), nameof(grid.UnloadingRowGroup)],
+                name => Assert.Equal(1, HandlersIn(grid, typeof(DataGrid), name)));
+        });
+
+        // The package's alone, since a panel hears its children too. Nothing public tells who hears an event.
+        static int HandlersIn(object raises, Type declares, string field) =>
+            Assert.IsAssignableFrom<Delegate>(declares.GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(raises))
+                  .GetInvocationList()
+                  .Count(handler => handler.Method.Module == typeof(EditorParts).Module);
     }, CancellationToken.None);
 
     /// <summary>
@@ -229,7 +274,9 @@ public sealed class HostEditorEventTests : IDisposable
     /// A pass walks the whole row, so only what may change something it gives asks for one: a control with parts that comes or
     /// goes, and a part that comes as its control's template writes it. A part that goes does not, nor does any other control that
     /// comes or goes: the icon Semi's clear button first shows with the focus, Fluent's clear button, which comes and goes with the
-    /// focus and is given what the last pass made for it, and a button of the host's, in a box too.
+    /// focus and is given what the last pass made for it, and a button of the host's, in a box too. What a tab holds asks for one as
+    /// it is shown and as it is shown no more, where it has a part, though the row holds it throughout; and what a popup holds is
+    /// counted open and closed.
     /// </summary>
     [Theory]
     [MemberData(nameof(RowsWithAPathAndWithNone))]
@@ -241,7 +288,9 @@ public sealed class HostEditorEventTests : IDisposable
         TextBox[] boxes = [.. "ab".Select(text => new TextBox { Text = $"{text}", Classes = { "clearButton" } })];
         Slider slider = new();
         Button hosts = new() { Content = new PathIcon() };
-        StackPanel editor = new() { Children = { list, boxes[0], boxes[1], slider, hosts } };
+        TabControl tabs = new() { Items = { new TabItem { Header = "a", Content = new PathIcon() }, new TabItem { Header = "b", Content = new Border() }, new TabItem { Header = "c", Content = new TextBox() } } };
+        ComboBox combo = new() { ItemsSource = new[] { "fast" } };
+        StackPanel editor = new() { Children = { list, boxes[0], boxes[1], slider, hosts, tabs, combo } };
         int moved = 0;
         using IDisposable heard = EditorParts.RowProperty.Changed.AddClassHandler<Control>((_, _) => moved++);
 
@@ -258,11 +307,17 @@ public sealed class HostEditorEventTests : IDisposable
                 ("the parts of a control come anew", () => slider.Template = new ThemeParts.Again(slider.Template!), true, true),
                 ("a control with no part comes", () => editor.Children.Add(withNone), true, false),
                 ("a control with no part goes", () => editor.Children.Remove(withNone), true, false),
+                ("a tab shows what has no part", () => tabs.SelectedIndex = 1, false, false),
+                ("a tab shows a box first", () => tabs.SelectedIndex = 2, true, true),
+                ("a tab shows what has no part in its place", () => tabs.SelectedIndex = 1, false, true),
+                ("the tab shows its box again", () => tabs.SelectedIndex = 2, false, true),
                 ("a box takes the focus first", () => boxes[0].Focus(), true, false),
                 ("another takes it", () => boxes[1].Focus(), true, false),
                 ("the first takes it again", () => boxes[0].Focus(), isFluent, false),
                 ("the host's button takes it", () => hosts.Focus(), isFluent, false),
                 ("the host puts a button in a box", () => boxes[0].InnerRightContent = new Button { Theme = new ControlTheme(typeof(Button)) }, true, false),
+                ("a popup opens first", () => combo.IsDropDownOpen = true, true, true),
+                ("it closes", () => combo.IsDropDownOpen = false, true, false),
             ];
 
             Assert.Equal(
@@ -277,6 +332,36 @@ public sealed class HostEditorEventTests : IDisposable
             change();
             Dispatcher.UIThread.RunJobs();
             return $"moves {moved > 0}, asks {panel.Asked > 0}";
+        }
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// A row that leaves its window and comes back shows what it showed, so it asks for no pass, where nothing in it is built anew
+    /// meanwhile, as a text a presenter shows is.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_row_that_leaves_its_window_and_comes_back_asks_for_no_pass(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        CountingPanel panel = new();
+        ListBox list = new() { Items = { new ListBoxItem { Content = new PathIcon() } }, ItemsPanel = new FuncTemplate<Panel?>(() => panel) };
+        Control row = HostEditors.Marked(HostEditors.Property(Path), list);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            Panel view = Assert.IsAssignableFrom<Panel>(row.Parent);
+            Assert.False(Asks(() => view.Children.Remove(row)));
+            Assert.False(Asks(() => view.Children.Add(row)));
+            Assert.True(Asks(() => row.DataContext = HostEditors.Property("settings.other")));
+        });
+
+        bool Asks(Action change)
+        {
+            panel.Asked = 0;
+            change();
+            Dispatcher.UIThread.RunJobs();
+            return panel.Asked > 0;
         }
     }, CancellationToken.None);
 
@@ -315,6 +400,79 @@ public sealed class HostEditorEventTests : IDisposable
             open(false);
             Dispatcher.UIThread.RunJobs();
         }
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// What an open popup and an open flyout show is given everything anew with the rest of their row as the row's data changes,
+    /// the words a host has changed meanwhile among it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task What_a_popup_shows_is_given_everything_anew_with_its_row(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        ComboBox combo = new() { ItemsSource = new[] { "fast", "safe" } };
+        TextBox inside = new() { Text = "inside" };
+        Button opens = new() { Content = "Open", Flyout = new Flyout { Content = inside } };
+        Control row = HostEditors.Marked(HostEditors.Property(Path), new StackPanel { Children = { combo, opens } });
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            AssertIsGivenAnew(Assert.IsAssignableFrom<Control>(Assert.Single(combo.GetVisualDescendants().OfType<Popup>()).Child));
+            combo.IsDropDownOpen = false;
+
+            opens.Flyout.ShowAt(opens);
+            Dispatcher.UIThread.RunJobs();
+            AssertIsGivenAnew(Assert.IsAssignableFrom<Control>(inside.FindAncestorOfType<FlyoutPresenter>()));
+        });
+
+        void AssertIsGivenAnew(Control shown)
+        {
+            ThemeParts.Part[] before = ThemeParts.In(shown);
+            Assert.Contains("[NameScrollVertical]", before.Select(part => part.Name));
+
+            GiveOthers(static key => $"Other {key}", "settings.other");
+            Assert.Equal(
+                before.Select(part => new ThemeParts.Part("settings.other" + HostEditors.After(part.Id), InOthers(part.Name), InOthers(part.Tip))),
+                ThemeParts.In(shown));
+
+            GiveOthers(ThemeParts.InBrackets, Path);
+            Assert.Equal(before, ThemeParts.In(shown));
+        }
+
+        void GiveOthers(Func<string, string> words, string path)
+        {
+            WrapperStrings.Resolver = words;
+            row.DataContext = HostEditors.Property(path);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        // What a theme names itself, as a bar's buttons, keeps its name.
+        static string? InOthers(object? words) => words is string text && text.StartsWith('[') ? $"Other {text[1..^1]}" : words as string;
+    }, CancellationToken.None);
+
+    /// <summary>What two popups of the host's show at once is numbered by the places of the two, whichever opened first.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task What_two_popups_show_at_once_is_numbered_by_their_places(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        Popup[] popups = [.. "ab".Select(text => new Popup { Child = new TextBox { Text = $"{text}" } })];
+        StackPanel editor = new();
+        editor.Children.AddRange(popups);
+
+        ShownContent.WhileShown([HostEditors.Row(Path, editor)], _ =>
+        {
+            foreach (Popup popup in (Popup[])[popups[1], popups[0]])
+            {
+                popup.IsOpen = true;
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Assert.Equal(["a #vscroll", "b #vscroll2"], popups.Select(popup => HostEditors.BarOf(Assert.IsType<TextBox>(popup.Child))));
+        });
     }, CancellationToken.None);
 
     /// <summary>
@@ -399,7 +557,8 @@ public sealed class HostEditorEventTests : IDisposable
     /// <summary>
     /// A menu a host gives a control is covered as it opens, whether a flyout or a context menu, its two scroll buttons the only
     /// parts of it a theme writes; and the one a theme gives a text box, selectable text or a scroll bar stays the theme's, as
-    /// does one a host gives such a control through a style, which nothing tells from a theme's.
+    /// does one a host gives such a control through a style, which nothing tells from a theme's. One the host shows at such a control
+    /// beside the theme's is the host's.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -430,17 +589,19 @@ public sealed class HostEditorEventTests : IDisposable
             given.Close();
             Dispatcher.UIThread.RunJobs();
 
+            (string?, string?)[] covered = [("[TipScrollMenuUp]", Path + "#scroll-up"), ("[TipScrollMenuDown]", Path + "#scroll-down")];
             foreach (Control control in withThemes)
             {
                 MenuFlyout menu = Assert.IsType<MenuFlyout>(control.ContextFlyout);
                 AssertShows(control, menu, (null, null), (null, null));
+                AssertShows(control, new MenuFlyout { Items = { new MenuItem { Header = "The host's" } } }, covered);
             }
 
             foreach (Control control in withHosts)
             {
                 MenuFlyout menu = new() { Items = { new MenuItem { Header = "The host's" } } };
                 control.ContextFlyout = menu;
-                AssertShows(control, menu, ("[TipScrollMenuUp]", Path + "#scroll-up"), ("[TipScrollMenuDown]", Path + "#scroll-down"));
+                AssertShows(control, menu, covered);
 
                 // It stays on its control while it is closed, and is counted once however often a person opens it.
                 control.ContextFlyout = null;
@@ -449,8 +610,7 @@ public sealed class HostEditorEventTests : IDisposable
                 {
                     control.ContextMenu.Open(control);
                     Dispatcher.UIThread.RunJobs();
-                    Assert.Equal(
-                        [("[TipScrollMenuUp]", Path + "#scroll-up"), ("[TipScrollMenuDown]", Path + "#scroll-down")], ScrollButtonsIn(control.ContextMenu));
+                    Assert.Equal(covered, ScrollButtonsIn(control.ContextMenu));
                     control.ContextMenu.Close();
                     Dispatcher.UIThread.RunJobs();
                 }
@@ -821,8 +981,9 @@ public sealed class HostEditorEventTests : IDisposable
 
     /// <summary>
     /// Nothing the helper keeps outlives what a host is done with: a flyout it made for one opening and a control it took out,
-    /// while the row they were in goes on showing, a control it took out of a row in no window, before the row had one or after,
-    /// and a row whose window it closed.
+    /// while the row they were in goes on showing, a flyout that closed as its row left the window, a control it took out of a row in
+    /// no window, before the row had one or after, and a row whose window it closed; nor does what is kept for a control marked a row
+    /// outlive the mark.
     /// </summary>
     /// <remarks>
     /// Each is made and let go in a method of its own, since a local of the test's would hold it. The control the test holds shows
@@ -838,8 +999,11 @@ public sealed class HostEditorEventTests : IDisposable
         Control inNoWindow = HostEditors.Marked(HostEditors.Property(Path), waiting);
         StackPanel closed = new();
         Control inNoWindowNow = HostEditors.Marked(HostEditors.Property(Path), closed);
+        Button opensInWhatLeaves = new() { Content = "Open" };
+        Control leaves = HostEditors.Marked(HostEditors.Property(Path), opensInWhatLeaves);
+        Control noRowNow = HostEditors.Marked(HostEditors.Property(Path), new TextBox());
 
-        ShownContent.WhileShown([HostEditors.Row(Path, editor)], _ =>
+        ShownContent.WhileShown([HostEditors.Row(Path, editor), leaves, noRowNow], _ =>
         {
             List<Control> held = [];
             WeakReference kept = TakenOutOf(editor, held.Add);
@@ -850,9 +1014,11 @@ public sealed class HostEditorEventTests : IDisposable
                 ("a flyout's content", OpenedAndClosedOn(opens, hasParts: true)),
                 ("a control taken out", TakenOutOf(editor, static _ => { })),
                 ("the content of a flyout with no part", OpenedAndClosedOn(opens, hasParts: false)),
+                ("the content of a flyout that closed as its row left the window", OpenAsItsRowLeaves(leaves, opensInWhatLeaves)),
                 ("a control taken out of a row in no window", RenamedAndTakenOutOf(waiting)),
                 ("a box taken out of a row whose window closed", TakenOutOnceClosed(closed, inNoWindowNow)),
                 ("a row whose window closed", ShownAndClosed()),
+                ("what was kept for a control marked a row", MarkedARowNoMore(noRowNow)),
             ];
 
             for (int round = 0; round < 3; round++)
@@ -867,8 +1033,7 @@ public sealed class HostEditorEventTests : IDisposable
             Assert.True(kept.IsAlive, "The control the test holds is read as collected, so the reading tells nothing.");
             Assert.Equal([], left.Where(one => one.One.IsAlive).Select(one => one.What));
             GC.KeepAlive(held);
-            GC.KeepAlive(inNoWindow);
-            GC.KeepAlive(inNoWindowNow);
+            GC.KeepAlive((Control[])[inNoWindow, inNoWindowNow, leaves, noRowNow]);
         });
     }, CancellationToken.None);
 
@@ -922,17 +1087,54 @@ public sealed class HostEditorEventTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             AssertDaysAreNamed(calendar, new DateTime(2027, 1, 15), "Freitag, 15. Januar 2027");
         }
+    }, CancellationToken.None);
 
-        // Six weeks, the last days of the month before and the first of the next among them.
-        static void AssertDaysAreNamed(Calendar calendar, DateTime shown, string name)
+    /// <summary>
+    /// As its row is given another property, a calendar's days are named in the culture there is then: at once while the calendar is
+    /// shown, and as it is shown again where another tab was shown meanwhile.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_calendar_s_days_are_named_in_the_culture_of_then_as_their_row_is_given_another_property(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+        try
         {
-            CalendarDayButton[] days = [.. calendar.GetVisualDescendants().OfType<CalendarDayButton>()];
-            Assert.Equal(42, days.Length);
-            Assert.Equal(name, ShownContent.PeerName(Assert.Single(days, day => Equals(day.DataContext, shown))));
-            Assert.All(
-                days,
-                day => Assert.Equal(
-                    new ThemeParts.Part(null, Assert.IsType<DateTime>(day.DataContext).ToString("D", CultureInfo.CurrentCulture), null), ThemeParts.Read(day)));
+            DateTime shown = new(2027, 1, 15);
+            Calendar calendar = new() { DisplayDate = shown };
+            TabControl tabs = new() { Items = { new TabItem { Header = "First", Content = calendar }, new TabItem { Header = "Second", Content = "Another" } } };
+            Control row = HostEditors.Marked(HostEditors.Property(Path), tabs);
+            ShownContent.WhileShown([row], _ =>
+            {
+                AssertDaysAreNamed(calendar, shown, "Freitag, 15. Januar 2027");
+
+                GiveAnother("settings.other", "fr-FR");
+                AssertDaysAreNamed(calendar, shown, "vendredi 15 janvier 2027");
+
+                Show(tab: 1);
+                GiveAnother(Path, "es-ES");
+                Show(tab: 0);
+                AssertDaysAreNamed(calendar, shown, "viernes, 15 de enero de 2027");
+            });
+
+            void GiveAnother(string path, string inCulture)
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(inCulture);
+                row.DataContext = HostEditors.Property(path);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            void Show(int tab)
+            {
+                tabs.SelectedIndex = tab;
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
         }
     }, CancellationToken.None);
 
@@ -1038,6 +1240,35 @@ public sealed class HostEditorEventTests : IDisposable
     }
 
     /// <summary>
+    /// What a flyout made for one opening on <paramref name="opens"/> showed, once <paramref name="row"/>, which holds that control,
+    /// has left its window, which closes the flyout, and waits for another.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenAsItsRowLeaves(Control row, Control opens)
+    {
+        TextBox inside = new();
+        Flyout flyout = new() { Content = inside };
+        flyout.ShowAt(opens);
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotEmpty(IdsIn(inside));
+
+        Assert.IsAssignableFrom<Panel>(row.Parent).Children.Remove(row);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(flyout.IsOpen);
+        return new WeakReference(inside);
+    }
+
+    /// <summary>What the helper kept for <paramref name="row"/> while the host had it marked one.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference MarkedARowNoMore(Control row)
+    {
+        WeakReference kept = new(Assert.IsType<EditorRow>(row.GetValue(EditorParts.RowProperty)));
+        PropertyEditorWrapper.SetIsRow(row, false);
+        Dispatcher.UIThread.RunJobs();
+        return kept;
+    }
+
+    /// <summary>
     /// A control put in <paramref name="editor"/>, its parts given what they take and a flyout opened on it, taken out again and
     /// handed to <paramref name="keep"/>.
     /// </summary>
@@ -1105,6 +1336,21 @@ public sealed class HostEditorEventTests : IDisposable
     /// <summary>The ids of the parts in <paramref name="shown"/>, in order.</summary>
     private static string[] IdsIn(Control shown) =>
         [.. ThemeParts.ControlsIn(shown).Select(AutomationProperties.GetAutomationId).OfType<string>().Order(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Asserts that each day <paramref name="calendar"/> shows, six weeks with the last of the month before and the first of the next
+    /// among them, is named by its date in the culture of now, the one of <paramref name="shown"/> with <paramref name="name"/>.
+    /// </summary>
+    private static void AssertDaysAreNamed(Calendar calendar, DateTime shown, string name)
+    {
+        CalendarDayButton[] days = [.. calendar.GetVisualDescendants().OfType<CalendarDayButton>()];
+        Assert.Equal(42, days.Length);
+        Assert.Equal(name, ShownContent.PeerName(Assert.Single(days, day => Equals(day.DataContext, shown))));
+        Assert.All(
+            days,
+            day => Assert.Equal(
+                new ThemeParts.Part(null, Assert.IsType<DateTime>(day.DataContext).ToString("D", CultureInfo.CurrentCulture), null), ThemeParts.Read(day)));
+    }
 
     private static void AssertHasNothingOfTheRow(Control left) =>
         Assert.Equal((null, null), (AutomationProperties.GetAutomationId(left), ToolTip.GetTip(left)));

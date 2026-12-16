@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
@@ -81,6 +82,23 @@ public sealed class TemplatePartAutomationNameTests : IDisposable
     [MemberData(nameof(PartsAndHostsNames))]
     public Task A_name_a_host_gives_a_part_is_the_one_it_keeps(string part, HostTheme theme, HostsName way) =>
         Session.Dispatch(() => NamedParts.AssertKeepsTheHosts(part, theme, way), CancellationToken.None);
+
+    /// <summary>What a host's template calls by a part's name is that part only where it is of the part's type, and is named only there.</summary>
+    [Fact]
+    public Task What_a_host_s_template_calls_by_a_part_s_name_and_is_of_another_type_is_not_named() => Session.Dispatch(() =>
+    {
+        HostEditors.Start(HostTheme.Semi);
+        Border another = new() { Name = "PART_IncreaseButton" };
+        RepeatButton part = new() { Name = "PART_DecreaseButton" };
+        NumericUpDown number = new()
+        {
+            Template = new FuncControlTemplate<NumericUpDown>(
+                (_, scope) => new StackPanel { Children = { another.RegisterInNameScope(scope), part.RegisterInNameScope(scope) } }),
+        };
+
+        ShownContent.WhileShown([number], _ =>
+            Assert.Equal((null, "[LabelSpinnerDecrease]"), (AutomationProperties.GetName(another), AutomationProperties.GetName(part))));
+    }, CancellationToken.None);
 
     [Fact]
     public Task NumericUpDown_SpinnerButtons_AnnounceSomethingOtherThanTheirTypeName()

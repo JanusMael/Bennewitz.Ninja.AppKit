@@ -1,9 +1,11 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -422,9 +424,70 @@ public sealed class HostEditorPartTests : IDisposable
         static RepeatButton Wordless(string name, INameScope scope) => new RepeatButton { Name = name }.RegisterInNameScope(scope);
     }, CancellationToken.None);
 
+    /// <summary>
+    /// A control of the host's own derived from a standard one, in which the theme its style key names writes the same parts, has
+    /// them as that one has. Four are shown, and one derived from each control the package knows parts of is told for its kind.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_control_of_the_host_s_derived_from_a_standard_one_has_its_parts(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        (string Kind, Control Own)[] owns =
+        [
+            ("TextBox", new OwnTextBox()), ("NumericUpDown", new OwnNumericUpDown { Value = 1 }), ("Slider", new OwnSlider { Maximum = 10, Value = 4 }),
+            ("Expander", new OwnExpander { Header = new TextBlock { Text = "Advanced" }, Content = "The host's." }),
+        ];
+
+        ShownContent.WhileShown([.. owns.Select(own => HostEditors.Row(Path, own.Own))], _ => Assert.All(owns, own =>
+        {
+            AutomationProperties.SetName(own.Own, StandardControls.Name);
+            StandardControls.ShowEach(own.Own);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(ThemeParts.InOrder(StandardControls.PartsOf(own.Kind, Path, theme)), ThemeParts.InOrder(ThemeParts.In(own.Own)));
+        }));
+
+        ModuleBuilder hosts = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("TheHosts"), AssemblyBuilderAccess.Run).DefineDynamicModule("TheHosts");
+        Type[] withParts =
+        [
+            .. new[] { typeof(Button), typeof(DataGrid) }
+               .SelectMany(type => type.Assembly.GetExportedTypes())
+               .Where(type => type.IsAssignableTo(typeof(TemplatedControl)) && !type.IsAssignableTo(typeof(TopLevel)))
+               .Where(type => type is { IsAbstract: false, IsSealed: false } && type.GetConstructor(Type.EmptyTypes) is not null)
+               .Where(type => KindOf(type) is not null),
+        ];
+        Assert.InRange(withParts.Length, 25, 60);
+        Assert.All(withParts, type => Assert.Same(KindOf(type), KindOf(hosts.DefineType($"Own{type.Name}", TypeAttributes.Public, type).CreateType())));
+
+        static EditorPartKind? KindOf(Type type) => EditorPartKind.Of(Assert.IsAssignableFrom<TemplatedControl>(Activator.CreateInstance(type)));
+    }, CancellationToken.None);
+
     // -----------------------------------------------------------------------
     // What stays the host's
     // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// What a tooltip of the host's shows, which a person reads and does not act on, is left alone, so that opening one asks nothing of
+    /// its row.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task What_a_tooltip_of_the_host_s_shows_is_left_alone(HostTheme theme) => Session.Dispatch(() =>
+    {
+        OpenTooltips.WithoutDelay(HostEditors.Start(theme));
+        TextBox inside = new() { Text = "inside" };
+        Border pointed = new() { Width = 20, Height = 20, Background = Brushes.Gray };
+        ToolTip.SetTip(pointed, inside);
+
+        ShownContent.WhileShown([HostEditors.Row(Path, pointed)], window =>
+        {
+            Assert.Single(OpenTooltips.At(window, DescriptionLinks.CentreOf(window, pointed)));
+            Assert.Same(pointed.GetValue(EditorParts.RowProperty), inside.GetValue(EditorParts.RowProperty));
+            Control[] parts = ThemeParts.ControlsIn(inside);
+            Assert.NotEmpty(parts);
+            Assert.All(parts, part => Assert.Equal((null, null), (AutomationProperties.GetAutomationId(part), ToolTip.GetTip(part))));
+        });
+    }, CancellationToken.None);
 
     /// <summary>
     /// A button the host puts beside a box's text stays the host's, set on the box or given by a style, with a control theme of
@@ -470,6 +533,31 @@ public sealed class HostEditorPartTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
+    /// So does one that a carousel's template of the host's own writes, where Semi's opt-in one has its two, which no name tells:
+    /// the list of items beside them does.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_button_of_the_host_s_in_a_carousel_stays_the_host_s(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        Button[] hosts = [.. new[] { 0, 1, 2 }.Select(column => new Button { Content = $"The host's {column}", [Grid.ColumnProperty] = column })];
+        Carousel carousel = new()
+        {
+            ItemsSource = new[] { "fast", "safe" },
+            Template = new FuncControlTemplate<Carousel>((_, scope) =>
+            {
+                Grid grid = new() { Children = { new ItemsPresenter { Name = "PART_ItemsPresenter" }.RegisterInNameScope(scope) } };
+                grid.Children.AddRange(hosts);
+                return grid;
+            }),
+        };
+
+        ShownContent.WhileShown([HostEditors.Row(Path, carousel)], _ => Assert.Equal(
+            hosts.Select(button => new ThemeParts.Part(null, $"{button.Content}", null)), hosts.Select(ThemeParts.Read)));
+    }, CancellationToken.None);
+
+    /// <summary>
     /// A button of the host's own that holds Fluent's theme for the clear button, as its markup gives it through a static
     /// resource, is told from Fluent's by nothing where the host puts it at a box's right, as Fluent does its own, so it takes
     /// Fluent's role and words there, but for what the host sets on it. Anywhere else it stays the host's.
@@ -501,92 +589,103 @@ public sealed class HostEditorPartTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
-    /// A name, a tooltip and an id the host gives a part in any way it has win, as the part is first shown and once the row
-    /// has given its parts everything anew.
+    /// A name, a tooltip, an id and a help text the host gives a part in any way it has win, as the part is first shown and once
+    /// the row has given its parts everything anew, whether the part takes the package's words or, as the first of a split button's
+    /// two does, its control's.
     /// </summary>
     [Theory]
     [MemberData(nameof(Ways))]
     public Task What_a_host_gives_a_part_wins(HostTheme theme, HostsWay way) => Session.Dispatch(() =>
     {
+        string[] names = ["PART_PrimaryButton", "PART_SecondaryButton"];
         Application application = HostEditors.Start(theme);
         SplitButton split = new() { Content = "Run" };
+        AutomationProperties.SetName(split, "Runs it");
+        AutomationProperties.SetHelpText(split, "What it is read with");
         switch (way)
         {
             case HostsWay.Template:
-                split.Template = new FuncControlTemplate<SplitButton>((_, scope) => new StackPanel
+                split.Template = new FuncControlTemplate<SplitButton>((_, scope) =>
                 {
-                    Children = { new Button { Name = "PART_PrimaryButton" }.RegisterInNameScope(scope), GivenInATemplate().RegisterInNameScope(scope) },
+                    StackPanel both = new();
+                    both.Children.AddRange(names.Select(name => new Button { Name = name }.RegisterInNameScope(scope)));
+                    Assert.All(both.Children, part => GiveAll(part, BindingPriority.Template));
+                    return both;
                 });
                 break;
             case HostsWay.ControlTheme:
                 Assert.True(application.TryFindResource(typeof(SplitButton), out object? standard));
-                split.Theme = new ControlTheme(typeof(SplitButton))
-                {
-                    BasedOn = Assert.IsType<ControlTheme>(standard), Children = { GivingAll(selector => selector.Nesting()) },
-                };
+                split.Theme = new ControlTheme(typeof(SplitButton)) { BasedOn = Assert.IsType<ControlTheme>(standard) };
+                Assert.All(names, name => split.Theme.Children.Add(GivingAll(name, selector => selector.Nesting())));
                 break;
             case HostsWay.Style:
-                application.Styles.Add(GivingAll(selector => selector.OfType<SplitButton>()));
+                application.Styles.AddRange(names.Select(name => GivingAll(name, selector => selector.OfType<SplitButton>())));
                 break;
             case HostsWay.Instance:
-                split.TemplateApplied += static (_, e) => GiveAll(Assert.IsType<Button>(e.NameScope.Find("PART_SecondaryButton")), BindingPriority.LocalValue);
+                split.TemplateApplied += (_, e) => Assert.All(names, name => GiveAll(Assert.IsType<Button>(e.NameScope.Find(name)), BindingPriority.LocalValue));
                 break;
             case HostsWay.CurrentValue:
-                split.TemplateApplied += static (_, e) => GiveAll(Assert.IsType<Button>(e.NameScope.Find("PART_SecondaryButton")), priority: null);
+                split.TemplateApplied += (_, e) => Assert.All(names, name => GiveAll(Assert.IsType<Button>(e.NameScope.Find(name)), priority: null));
                 break;
         }
 
-        ThemeParts.Part hosts = new("host-more", "The host's more", "The host's tooltip for more");
         Control row = HostEditors.Marked(HostEditors.Property(Path), split);
         ShownContent.WhileShown([row], window =>
         {
             if (way == HostsWay.StyleAddedLater)
             {
-                Assert.Equal(new ThemeParts.Part(Path + "#more", "[TipMoreOptions]", "[TipMoreOptions]"), ThemeParts.Read(MoreOf(split)));
-                window.Styles.Add(GivingAll(selector => selector.OfType<SplitButton>()));
+                Assert.Equal(
+                    [
+                        (new ThemeParts.Part(Path + "#primary", "Runs it", null), "What it is read with"),
+                        (new ThemeParts.Part(Path + "#more", "[TipMoreOptions]", "[TipMoreOptions]"), null),
+                    ],
+                    ReadBoth());
+                window.Styles.AddRange(names.Select(name => GivingAll(name, selector => selector.OfType<SplitButton>())));
                 Dispatcher.UIThread.RunJobs();
             }
 
-            Assert.Equal(hosts, ThemeParts.Read(MoreOf(split)));
+            (ThemeParts.Part, string?)[] hosts = [.. names.Select(name => (new ThemeParts.Part("its id", $"The name of {name}", "Its tooltip"), "Its help text"))];
+            Assert.Equal(hosts, ReadBoth());
 
             row.DataContext = HostEditors.Property("settings.other");
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(hosts, ThemeParts.Read(MoreOf(split)));
+            Assert.Equal(hosts, ReadBoth());
         });
 
-        static Button GivenInATemplate()
-        {
-            Button more = new() { Name = "PART_SecondaryButton" };
-            GiveAll(more, BindingPriority.Template);
-            return more;
-        }
+        (ThemeParts.Part, string?)[] ReadBoth() =>
+        [
+            .. names.Select(name => Assert.Single(split.GetVisualDescendants().OfType<Button>(), part => part.Name == name))
+                    .Select(part => (ThemeParts.Read(part), AutomationProperties.GetHelpText(part))),
+        ];
 
-        static void GiveAll(Button more, BindingPriority? priority)
+        static void GiveAll(Control part, BindingPriority? priority)
         {
-            Give(AutomationProperties.NameProperty, "The host's more");
-            Give(ToolTip.TipProperty, "The host's tooltip for more");
-            Give(AutomationProperties.AutomationIdProperty, "host-more");
+            Give(AutomationProperties.NameProperty, $"The name of {part.Name}");
+            Give(ToolTip.TipProperty, "Its tooltip");
+            Give(AutomationProperties.AutomationIdProperty, "its id");
+            Give(AutomationProperties.HelpTextProperty, "Its help text");
 
             void Give<T>(StyledProperty<T> property, T value)
             {
                 if (priority is { } at)
                 {
-                    more.SetValue(property, value, at);
+                    part.SetValue(property, value, at);
                 }
                 else
                 {
-                    more.SetCurrentValue(property, value);
+                    part.SetCurrentValue(property, value);
                 }
             }
         }
 
-        static Style GivingAll(Func<Selector?, Selector> owner) => new(selector => MorePart(owner(selector)))
+        static Style GivingAll(string name, Func<Selector?, Selector> owner) => new(selector => owner(selector).Template().OfType<Button>().Name(name))
         {
             Setters =
             {
-                new Setter(AutomationProperties.NameProperty, "The host's more"),
-                new Setter(ToolTip.TipProperty, "The host's tooltip for more"),
-                new Setter(AutomationProperties.AutomationIdProperty, "host-more"),
+                new Setter(AutomationProperties.NameProperty, $"The name of {name}"),
+                new Setter(ToolTip.TipProperty, "Its tooltip"),
+                new Setter(AutomationProperties.AutomationIdProperty, "its id"),
+                new Setter(AutomationProperties.HelpTextProperty, "Its help text"),
             },
         };
     }, CancellationToken.None);
@@ -845,6 +944,26 @@ public sealed class HostEditorPartTests : IDisposable
     }
 
     private static string? HelpOf(Control part) => ControlAutomationPeer.CreatePeerForElement(part).GetHelpText();
+
+    private sealed class OwnTextBox : TextBox
+    {
+        protected override Type StyleKeyOverride => typeof(TextBox);
+    }
+
+    private sealed class OwnNumericUpDown : NumericUpDown
+    {
+        protected override Type StyleKeyOverride => typeof(NumericUpDown);
+    }
+
+    private sealed class OwnSlider : Slider
+    {
+        protected override Type StyleKeyOverride => typeof(Slider);
+    }
+
+    private sealed class OwnExpander : Expander
+    {
+        protected override Type StyleKeyOverride => typeof(Expander);
+    }
 
     /// <summary>What a static resource in a host's markup asks for what is above it: the application alone.</summary>
     private sealed class Markup : IServiceProvider, IAvaloniaXamlIlParentStackProvider

@@ -166,6 +166,37 @@ public sealed class HostEditorIdTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
+    /// A part the host gives an id of its own, here through a class of its control's, has the package's again once the host takes
+    /// its own away, though the host's was there before the package gave any.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_part_whose_id_the_host_takes_away_has_the_package_s(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Application application = HostEditors.Start(theme);
+        application.Styles.Add(new Style(selector => selector.OfType<TextBox>().Class("hosts").Template().OfType<ScrollViewer>().Template().OfType<ScrollBar>())
+        {
+            Setters = { new Setter(AutomationProperties.AutomationIdProperty, "mine") },
+        });
+        TextBox box = new() { Text = "a", Classes = { "hosts" } };
+
+        ShownContent.WhileShown([HostEditors.Row(Path, box)], _ =>
+        {
+            for (int time = 0; time < 2; time++)
+            {
+                Assert.Equal("a mine", HostEditors.BarOf(box));
+
+                box.Classes.Remove("hosts");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("a #vscroll", HostEditors.BarOf(box));
+
+                box.Classes.Add("hosts");
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
     /// So does the button Fluent puts in a box as the box takes the focus, of which the row's last pass could know only its box: here
     /// what presents it, which a host's style gives an id.
     /// </summary>
@@ -388,30 +419,69 @@ public sealed class HostEditorIdTests : IDisposable
 
         ShownContent.WhileShown([HostEditors.Row(Path, list)], _ =>
         {
-            Assert.InRange(AssertEachFollowsItsItem("item-0"), 2, 50);
+            Assert.InRange(AssertEachKeepsItsOwn(list, "item-0"), 2, 50);
 
             items.Insert(0, "added");
             Dispatcher.UIThread.RunJobs();
-            AssertEachFollowsItsItem("added", "item-0");
+            AssertEachKeepsItsOwn(list, "added", "item-0");
 
             items.RemoveAt(1);
             Dispatcher.UIThread.RunJobs();
-            AssertEachFollowsItsItem("added", "item-1");
+            AssertEachKeepsItsOwn(list, "added", "item-1");
 
             Control[] before = [.. list.GetRealizedContainers()];
             list.ScrollIntoView(items.Count - 1);
             Dispatcher.UIThread.RunJobs();
-            AssertEachFollowsItsItem("item-99");
+            AssertEachKeepsItsOwn(list, "item-99");
             Assert.NotEmpty(before.Intersect(list.GetRealizedContainers()));
         });
+    }, CancellationToken.None);
 
-        int AssertEachFollowsItsItem(params string[] shown)
+    /// <summary>
+    /// So do the boxes in the details of a grid's rows, as ClaudeForge's hooks view has them, each with an id bound to its entry: as
+    /// entries and items before them are added and removed, and as the grid scrolls and gives a row another item.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_part_under_an_id_the_host_binds_to_an_entry_in_a_row_s_details_keeps_its_id(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        ObservableCollection<Hook> hooks = [.. Enumerable.Range(0, 40).Select(number => new Hook($"hook-{number}", $"entry-{number}a", $"entry-{number}b"))];
+        DataGrid grid = new()
         {
-            TextBox[] boxes = HostEditors.Boxes(list);
-            Assert.All(boxes, box => Assert.Equal($"{box.Text} {box.Text}#vscroll", HostEditors.BarOf(box)));
-            Assert.All(shown, item => Assert.Contains(item, boxes.Select(box => box.Text)));
-            return boxes.Length;
-        }
+            Height = 400,
+            AutoGenerateColumns = false,
+            ItemsSource = hooks,
+            RowDetailsVisibilityMode = DataGridRowDetailsVisibilityMode.Visible,
+            RowDetailsTemplate = new FuncDataTemplate<Hook>((_, _) => new ItemsControl
+            {
+                [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(Hook.Entries)),
+                ItemTemplate = new FuncDataTemplate<string>(
+                    (_, _) => new TextBox { [!TextBox.TextProperty] = new Binding("."), [!AutomationProperties.AutomationIdProperty] = new Binding(".") }),
+            }),
+            Columns = { new DataGridTextColumn { Header = "Matcher", Binding = new Binding(nameof(Hook.Matcher)) } },
+        };
+
+        ShownContent.WhileShown([HostEditors.Row(Path, grid)], _ =>
+        {
+            Assert.InRange(AssertEachKeepsItsOwn(grid, "entry-0a", "entry-0b", "entry-1a"), 4, 40);
+
+            hooks.Insert(0, new Hook("added", "first", "second"));
+            hooks[1].Entries.Insert(0, "before");
+            Dispatcher.UIThread.RunJobs();
+            AssertEachKeepsItsOwn(grid, "first", "second", "before", "entry-0a");
+
+            hooks.RemoveAt(0);
+            hooks[0].Entries.RemoveAt(1);
+            Dispatcher.UIThread.RunJobs();
+            AssertEachKeepsItsOwn(grid, "before", "entry-0b", "entry-1a");
+
+            DataGridRow[] before = [.. grid.GetVisualDescendants().OfType<DataGridRow>()];
+            grid.ScrollIntoView(hooks[^1], null);
+            Dispatcher.UIThread.RunJobs();
+            AssertEachKeepsItsOwn(grid, "entry-39a", "entry-39b");
+            Assert.NotEmpty(before.Intersect(grid.GetVisualDescendants().OfType<DataGridRow>().Where(row => row.IsVisible)));
+        });
     }, CancellationToken.None);
 
     /// <summary>The cells of a grid count in the order of its columns, wherever a person drags one.</summary>
@@ -645,6 +715,47 @@ public sealed class HostEditorIdTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
+    /// A grid's group's expander takes its header's new text as that changes in place, which the grid raises nothing for: here what a
+    /// theme of the host's shows of a key that is renamed.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_grid_s_group_s_expander_follows_its_header_s_text(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Application application = HostEditors.Start(theme);
+        Named key = new("First");
+        DataGrid grid = new()
+        {
+            Height = 300, AutoGenerateColumns = false, Columns = { new DataGridTextColumn { Header = "Name", Binding = new Binding(".") } },
+            ItemsSource = new DataGridCollectionView(new[] { "a", "b" }) { GroupDescriptions = { new Into(key) } },
+            RowGroupTheme = new ControlTheme(typeof(DataGridRowGroupHeader))
+            {
+                Setters =
+                {
+                    new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<DataGridRowGroupHeader>(static (_, scope) => new StackPanel
+                    {
+                        Children =
+                        {
+                            new ToggleButton { Name = "PART_ExpanderButton" }.RegisterInNameScope(scope),
+                            new TextBlock { [!TextBlock.TextProperty] = new Binding("Key.Name") },
+                        },
+                    })),
+                },
+            },
+        };
+
+        ShownContent.WhileShown([HostEditors.Row(Path, grid)], _ =>
+        {
+            ToggleButton expander = Assert.Single(grid.GetVisualDescendants().OfType<ToggleButton>(), part => part.Name == "PART_ExpanderButton");
+            Assert.Equal(Path + "#expand:First", AutomationProperties.GetAutomationId(expander));
+
+            key.Name = "Renamed";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Path + "#expand:Renamed", AutomationProperties.GetAutomationId(expander));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
     /// A table's column's grip takes the column's header, as columns before it are added and removed and as the header changes,
     /// the second of two alike numbered.
     /// </summary>
@@ -672,9 +783,14 @@ public sealed class HostEditorIdTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(["#resize:Kind", "#resize:Size on disk", "#resize:Name"], Grips(table));
 
-            size.Header = new TextBlock { Text = "Weight" };
+            TextBlock text = new() { Text = "Weight" };
+            size.Header = text;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(["#resize:Kind", "#resize:Weight", "#resize:Name"], Grips(table));
+
+            text.Text = "Mass";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(["#resize:Kind", "#resize:Mass", "#resize:Name"], Grips(table));
         });
 
         static TableViewColumn Column(string header) => new() { Header = header, Binding = new Binding("."), Width = new GridLength(100) };
@@ -683,6 +799,18 @@ public sealed class HostEditorIdTests : IDisposable
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// That each box <paramref name="view"/> shows, whose id the host binds to the text it shows, has that id in its parts', and that
+    /// <paramref name="shown"/> are among the texts; and how many boxes it shows.
+    /// </summary>
+    private static int AssertEachKeepsItsOwn(Control view, params string[] shown)
+    {
+        TextBox[] boxes = HostEditors.Boxes(view);
+        Assert.All(boxes, box => Assert.Equal($"{box.Text} {box.Text}#vscroll", HostEditors.BarOf(box)));
+        Assert.All(shown, text => Assert.Contains(text, boxes.Select(box => box.Text)));
+        return boxes.Length;
+    }
 
     private static string[] Chevrons(TreeView tree) =>
     [
@@ -729,7 +857,13 @@ public sealed class HostEditorIdTests : IDisposable
 
     private sealed record Grouped(string Kind, string Name);
 
-    /// <summary>A node of a host's tree, which a person renames.</summary>
+    /// <summary>Puts every item of a grid in the one group whose key is <paramref name="key"/>.</summary>
+    private sealed class Into(object key) : DataGridGroupDescription
+    {
+        public override object GroupKeyFromItem(object item, int level, System.Globalization.CultureInfo culture) => key;
+    }
+
+    /// <summary>A node of a host's tree, or a key its grid is grouped by, which a person renames.</summary>
     private sealed class Named(string name, params Named[] inside) : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
