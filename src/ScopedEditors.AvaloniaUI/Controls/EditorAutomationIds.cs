@@ -9,12 +9,24 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// <remarks>
 /// A control's own id is a constant, which a host's replaces, as a property row's path does. A part inside it takes that
 /// id and then its role: <c>LinkifiedText#env:EDITOR_HOME</c>, or <c>settings.name#description#env:EDITOR_HOME</c> on a
-/// row.
+/// row. What the package adds to a host's grid takes the grid's id in the same way, or a constant where it has none.
 /// </remarks>
 internal static class EditorAutomationIds
 {
     /// <summary>A <see cref="LinkifiedTextBlock"/>'s own.</summary>
     internal const string LinkifiedText = "LinkifiedText";
+
+    /// <summary>A <see cref="JsonHighlightBlock"/>'s own.</summary>
+    internal const string JsonHighlight = "JsonHighlight";
+
+    /// <summary>What stands for the id of a grid that has none, in the id of what <see cref="Behaviors.CopyValue"/> adds.</summary>
+    internal const string CopyValue = "CopyValue";
+
+    /// <summary>The role of the menu item by which <see cref="Behaviors.CopyValue"/> copies a cell's value.</summary>
+    internal const string CopyValueItem = "#copy-value";
+
+    /// <summary>The role of the text inside a control.</summary>
+    internal const string Text = "#text";
 
     /// <summary>The role of a link, which its address follows.</summary>
     internal const string Link = "#link";

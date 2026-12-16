@@ -1,11 +1,14 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Logging;
 using Avalonia.VisualTree;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
+using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
 
@@ -15,6 +18,12 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
 /// If the DataGrid already has a ContextMenu the item is appended after a separator,
 /// preserving any existing items.
 /// </summary>
+/// <remarks>
+/// The item's words and its tooltip are the host's, or the defaults of <see cref="WrapperStrings"/>. Its header is a
+/// string, as a menu item's is, so a host's words may mark an access key with an underscore; a screen reader reads
+/// them without it. Its automation id is its grid's, then <c>#copy-value</c>, and follows it: a window with two such
+/// grids gives each an id of its own, since a grid with none gives <c>CopyValue#copy-value</c>.
+/// </remarks>
 public static class CopyValue
 {
     private static readonly ConditionalWeakTable<DataGrid, LastCellHolder> s_last = new();
@@ -92,7 +101,9 @@ public static class CopyValue
 
         dg.SetValue(IsMenuAttachedProperty, true);
 
-        MenuItem copyItem = new() { Header = "Copy value" };
+        MenuItem copyItem = new() { Header = WrapperStrings.LabelCopyValue };
+        ToolTip.SetTip(copyItem, WrapperStrings.TipCopyValue);
+        copyItem.Bind(AutomationProperties.AutomationIdProperty, dg.GetObservable(AutomationProperties.AutomationIdProperty, IdOfItem));
         copyItem.Click += OnCopyClick;
 
         if (dg.ContextMenu is null)
@@ -122,6 +133,10 @@ public static class CopyValue
             }
         }
     }
+
+    /// <summary>The automation id of the item added to a grid whose own is <paramref name="grid"/>.</summary>
+    private static string IdOfItem(string? grid) =>
+        (string.IsNullOrEmpty(grid) ? EditorAutomationIds.CopyValue : grid) + EditorAutomationIds.CopyValueItem;
 
     // ── Pointer handler ──────────────────────────────────────────────────────
 

@@ -2122,7 +2122,7 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
 | Part | What it builds |
 |---|---|
 | 6a | A description's links, `IEnvVarLinks`, `OpenLink`, and the style keys and classes of `LinkifiedTextBlock` and `TipCell`: built, below |
-| 6b | `JsonHighlightBlock` on `ScrollViewer`, and the item `CopyValue` puts in a grid's menu |
+| 6b | `JsonHighlightBlock` on `ScrollViewer`, and the item `CopyValue` puts in a grid's menu: built, below |
 | 6c | The row's own parts: a class for each, their names, tooltips and ids, and a repeated item's remove button |
 | 6d | The parts a theme writes in the package's rows and controls, through styles that select by the package's classes |
 | 6e | The wrapper's helper, which covers an editor a host's template shows in a row; `PropertyEditorWrapper.IsRow`; and `AccessibilityNames.axaml`'s six names through the helper |
@@ -2302,6 +2302,62 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
   `trimcheck/expected-warnings.txt` and none new. The judge's 752 pictures of the branch are byte for byte what they
   were before.
 
+**`plans/00010` step 6b: the JSON block and the copy item**, built 2026-12-15 as decisions 7 and 9 give them. Nothing is
+released.
+- **Measured first**, on Avalonia 12.1.3, under Semi and Fluent, drawing with Skia:
+  - **The look holds.** `main`'s block and the new one were drawn in eleven places, a text that fits, one taller, one
+    wider and one larger than the view among them, in six states, at rest, scrolled, selected, pointed at, with the
+    pointer on a scroll bar and disabled, in Light and Dark: 216 of 264 pictures are the same to the pixel. The other 48
+    are the two places where a host sets a border or a padding on the block itself (What breaks).
+  - **So does its use.** Tab, Page Down and Page Up, the wheel both ways, a drag over the text and Ctrl+C do the same in
+    both.
+  - **So does its time.** A text of 1,000 lines shows in 2.5 to 2.6 s in both, and another text given to the block in
+    4.3 to 4.7 s in `main`'s and 4.2 to 4.5 s in the new one: each the median of five rounds after two warm-ups, the two
+    blocks in turn, twice under each theme.
+- **`JsonHighlightBlock` is a `ScrollViewer`**, where it was a `UserControl` holding one: its style key is a scroll
+  viewer's, it sets no theme and no template, and it carries the class `JsonHighlight`, its text the class
+  `JsonHighlightText`. Its padding of 12 and its bar for a line wider than the view are default values of its own, as
+  `TipCell`'s fill is, so a host's plain style for a scroll viewer reaches them. `EditorClasses` names 29 classes with
+  these two, which colour nothing.
+- **Its name, tooltip and ids.** It is named `JSON`, and it and its text are tipped
+  `Formatted JSON, which you can select and copy`, in the host's words where it gives any. Its id is `JsonHighlight`
+  unless its host sets one, and its text's is that id and then `#text`. A tooltip the host sets on the block shows over
+  the text too, but for one that is a control: one control can be in one popup, and the second to open with it would
+  throw, so the text takes none and shows the block's.
+- **`CopyValue`'s item** takes its words and its tooltip from `WrapperStrings`, the host's where it gives any, and its
+  id from its grid's, `<id>#copy-value`, or `CopyValue#copy-value` where the grid has none, and follows a change of it.
+  It is named by its header, with no name set beside it: an underscore in a host's words marks their access key, and a
+  name would be read with it.
+- **What breaks**, so the commit is marked `!`; step 9's upgrading note names each (decision 16):
+  - `JsonHighlightBlock` is a `ScrollViewer` and no `UserControl`: a style that names it selects nothing, a theme's and
+    a host's styles for a `ScrollViewer` reach it, and its `Content` is its text;
+  - a `Padding` set on it replaces its 12, where it was added outside them, and a border set on it is not drawn, since
+    no theme draws one for a scroll viewer: it goes in a `Border` around the block. Neither ClaudeForge nor OpenForge2k
+    sets either;
+  - UI Automation finds it as a scroll viewer, in the control view alone, with the scroll pattern, where it was a custom
+    control in both views around an unnamed one;
+  - a tooltip shows over the JSON, its scroll bars included, and over the menu item.
+- **Left to later steps**: the names and ids of the scroll bars in the block and of the copy menu's scroll buttons,
+  which a theme writes (6d); the copy item's log line (step 7); the walks that read both (step 8).
+- **The tests**, 23 more, under both themes where a theme has a say:
+  - `Controls/JsonHighlightBlockTests`, 12 more: to Avalonia's styling the block is a scroll viewer; its padding and its
+    bars are defaults, which a host's style replaces; it scrolls a text larger than itself by the wheel, by Page Down
+    and by UI Automation, and shows no bar for one that fits; a screen reader reads its text once, and finds the block
+    around it by its name; a name, a tooltip and an id the host sets win, before the block is shown or after, and reach
+    its text; a tooltip that is a control opens each time; and its words are the host's;
+  - `Behaviors/CopyValueTests`, 11, the first `CopyValue` has: a grid with no menu gets one that holds the item alone,
+    once however often it is loaded; a host's menu keeps its items as they were and gains the item after a separator;
+    the item is read by the words it shows, and tipped; its words and its tooltip are the host's, an access key's mark
+    neither shown nor read; its id follows its grid's; and a press of it, by the mouse or by Enter, copies the text of
+    the cell that was right-clicked.
+- **Seen red** before the judge. Each of 35 planted breaks turned the tests aimed at it red, one at a time, in copies of
+  the branch's tree, each green before its first and after its last: 33 in a first planting, and two in a second, the
+  runs not styled again at the block's measure and no separator before the copy item, since the text first planted for
+  each was at fault: one changed nothing, and the other did not compile.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 1539
+  tests, 1523 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2366,8 +2422,8 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
    sources do not hold: step 3 measured that it does, before its code, and step 6 measures its own root first, as the
    plan says. Its steps run in order, each in a change of its own with a judge: step 1 ended with this record, steps 2,
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
-   recorded above, and step 6, the controls, lands in five parts: 6a, the links, is recorded above, and 6b, the JSON
-   block and the item that copies a value, is next. His choices of 2026-12-04:
+   recorded above, and step 6, the controls, lands in five parts: 6a, the links, and 6b, the JSON block and the item
+   that copies a value, are recorded above, and 6c, the row's own parts, is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -2403,7 +2459,7 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
    released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
    the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
-   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and step 6a adds none (measured
+   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a and 6b add none (measured
    2026-12-15):
    - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation. The XamlQuality
      session gives the fix as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary
@@ -2452,7 +2508,15 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
    and so plain text, one of which, `http://localhost:4317).`, would be a link without it (counted 2026-12-15). Leaving
    the punctuation out changes those links' ids, which the family's next release publishes, so it is best settled before
    it. The maintainer's to choose.
-7. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
+7. **Two defects found beside step 6b of `plans/00010`, each before it as after it**, and neither named by the plan, so
+   each waits for the maintainer's word:
+   - opened from the keyboard, the menu `CopyValue` adds its item to copies the cell that was last right-clicked, or
+     nothing where none was: the behaviour learns its cell from a press of the right button alone
+     (`DataGridCopyValueBehavior.cs`, `OnPointerPressed`);
+   - a JSON text that ends inside an escape, as `{"a": "b\` does, throws `ArgumentOutOfRangeException` out of
+     `JsonHighlightBlock.Json`'s setter: `JsonTokenizer.Tokenize` steps two characters past a backslash, and the text
+     has one. Every other cut text shows (both measured 2026-12-15).
+8. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
 

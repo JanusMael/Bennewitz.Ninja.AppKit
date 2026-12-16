@@ -149,11 +149,14 @@ internal static class Palette
 
     /// <summary>
     /// The classes of <see cref="EditorClasses"/> that colour nothing and only name what carries them, by which a host
-    /// styles it: two parts, each of which takes the colour of its value's class beside it, and two controls, each of
-    /// which a style by its own type would not select.
+    /// styles it: two parts, each of which takes the colour of its value's class beside it; three controls, each of which
+    /// a style by its own type would not select; and the text inside one of those, whose runs carry the colours' classes.
     /// </summary>
     internal static readonly string[] NamesOfParts =
-        [EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus, EditorClasses.LinkifiedText, EditorClasses.TipCell];
+        [
+            EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus, EditorClasses.LinkifiedText, EditorClasses.TipCell,
+            EditorClasses.JsonHighlight, EditorClasses.JsonHighlightText,
+        ];
 
     /// <summary>Every other class of <see cref="EditorClasses"/> with the key the palette's style for it reads.</summary>
     internal static readonly Painted[] ByClass =
