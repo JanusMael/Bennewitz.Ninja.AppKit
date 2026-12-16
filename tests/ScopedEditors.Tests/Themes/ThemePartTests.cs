@@ -2,10 +2,13 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -34,7 +37,12 @@ public sealed class ThemePartTests : IDisposable
 
     public static TheoryData<HostTheme> Themes => [HostTheme.Semi, HostTheme.Fluent];
 
-    public static MatrixTheoryData<HostTheme, string> Editors => new([HostTheme.Semi, HostTheme.Fluent], EditorKinds.All);
+    /// <summary>A row of each kind of editor, editable and locked.</summary>
+    public static MatrixTheoryData<HostTheme, string, bool> EditorsEditableAndLocked =>
+        new([HostTheme.Semi, HostTheme.Fluent], EditorKinds.All, [false, true]);
+
+    /// <summary>A host's controls beside a property's row, and in one.</summary>
+    public static MatrixTheoryData<HostTheme, bool> PlacesOfAHostsControls => new([HostTheme.Semi, HostTheme.Fluent], [false, true]);
 
     /// <summary>The editors that show a box inside another control, which has the focus and stands for it.</summary>
     public static MatrixTheoryData<HostTheme, string> EditorsWithAnInnerBox => new([HostTheme.Semi, HostTheme.Fluent], ["Number", "FreeFormEnum"]);
@@ -42,6 +50,9 @@ public sealed class ThemePartTests : IDisposable
     /// <summary>Those with one a theme hides too, as it does the box of a combo box that takes its own values alone.</summary>
     public static MatrixTheoryData<HostTheme, string> EditorsThatHoldAnInnerBox =>
         new([HostTheme.Semi, HostTheme.Fluent], ["Number", "FreeFormEnum", "StrictEnum"]);
+
+    /// <summary>An open list of suggestions with room below it in its window, and one at the window's foot.</summary>
+    public static MatrixTheoryData<HostTheme, bool> ListsOfSuggestions => new([HostTheme.Semi, HostTheme.Fluent], [true, false]);
 
     /// <summary>The editors whose controls stay as a row takes another property, and which hold a part of a theme's.</summary>
     public static MatrixTheoryData<HostTheme, string> EditorsThatStay =>
@@ -59,25 +70,109 @@ public sealed class ThemePartTests : IDisposable
     // What each part has
     // -----------------------------------------------------------------------
 
-    /// <summary>In a row of each kind of editor, an object's holding the row of a setting inside it.</summary>
+    /// <summary>
+    /// In a row of each kind of editor, an object's holding the row of a setting inside it, and in a locked one, whose input is
+    /// disabled with all its parts.
+    /// </summary>
     [Theory]
-    [MemberData(nameof(Editors))]
-    public Task Each_part_of_a_theme_s_in_a_row_has_its_name_its_tooltip_and_its_id(HostTheme theme, string kind) => Session.Dispatch(() =>
+    [MemberData(nameof(EditorsEditableAndLocked))]
+    public Task Each_part_of_a_theme_s_in_a_row_has_its_name_its_tooltip_and_its_id(HostTheme theme, string kind, bool locked) => Session.Dispatch(() =>
     {
         Palette.Use(Application.Current!, theme);
         WrapperStrings.Resolver = ThemeParts.InBrackets;
-        PropertyEditorWrapper row = Row(kind, Path);
+        PropertyEditorWrapper row = Row(kind, Path, locked);
 
         ShownContent.WhileShown([row], _ =>
         {
             ThemeParts.ShowEach(row);
             Assert.Equal(InOrder(ThemeParts.OfAnEditor(kind, Path, Name, theme)), InOrder(ThemeParts.In(row)));
+            Assert.Equal(locked && kind != "Boolean", ThemeParts.ControlsIn(row).Any(part => !part.IsEffectivelyEnabled));
         });
     }, CancellationToken.None);
 
     /// <summary>
+    /// Each button does what its id and its name say: whoever is read "Page down" and presses sees the next page, and a harness
+    /// that asks for <c>#clear</c> empties the box.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task Each_button_of_a_theme_s_does_what_its_id_says(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        JsonHighlightBlock block = new() { Json = string.Join('\n', Enumerable.Repeat(new string('1', 150), 60)), Width = 200, Height = 100 };
+        PropertyEditorWrapper number = Row("Number", "settings.number");
+        PropertyEditorWrapper text = Row("String", "settings.text");
+        PropertyEditorWrapper choice = Row("StrictEnum", "settings.choice");
+
+        ShownContent.WhileShown([block, number, text, choice], _ =>
+        {
+            foreach (Control shown in (Control[])[block, number, text, choice])
+            {
+                ThemeParts.ShowEach(shown);
+            }
+
+            Size small = block.SmallChange;
+            Size page = block.LargeChange;
+            Assert.True(small.Width < page.Width && small.Height < page.Height);
+            foreach ((string role, Vector expected) in ((string, Vector)[])
+                     [
+                         ("#hscroll#left", new(-small.Width, 0)), ("#hscroll#page-left", new(-page.Width, 0)),
+                         ("#hscroll#page-right", new(page.Width, 0)), ("#hscroll#right", new(small.Width, 0)),
+                         ("#vscroll#up", new(0, -small.Height)), ("#vscroll#page-up", new(0, -page.Height)),
+                         ("#vscroll#page-down", new(0, page.Height)), ("#vscroll#down", new(0, small.Height)),
+                     ])
+            {
+                Vector from = new(300, 300);
+                block.Offset = from;
+                Dispatcher.UIThread.RunJobs();
+                Press(block, "JsonHighlight" + role);
+                Assert.Equal((role, expected), (role, block.Offset - from));
+            }
+
+            NumericUpDown value = Assert.Single(number.GetVisualDescendants().OfType<NumericUpDown>());
+            value.Value = 5;
+            Press(number, "settings.number#increase");
+            Assert.Equal(6, value.Value);
+            Press(number, "settings.number#decrease");
+            Assert.Equal(5, value.Value);
+
+            // Semi's template alone holds these three.
+            if (theme == HostTheme.Semi)
+            {
+                TextBox box = Assert.Single(text.GetVisualDescendants().OfType<TextBox>());
+                box.Text = "typed";
+                Press(text, "settings.text#reveal");
+                Assert.Equal((true, "typed"), (box.RevealPassword, box.Text));
+                Press(text, "settings.text#clear");
+                Assert.True(string.IsNullOrEmpty(box.Text));
+
+                ComboBox combo = Assert.Single(choice.GetVisualDescendants().OfType<ComboBox>());
+                combo.SelectedIndex = 1;
+                Press(choice, "settings.choice#clear");
+                Assert.Equal(-1, combo.SelectedIndex);
+            }
+        });
+
+        static void Press(Control shown, string id)
+        {
+            AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(
+                Assert.Single(ThemeParts.ControlsIn(shown), part => AutomationProperties.GetAutomationId(part) == id));
+            if (peer is IToggleProvider toggles)
+            {
+                toggles.Toggle();
+            }
+            else
+            {
+                Assert.IsAssignableFrom<IInvokeProvider>(peer).Invoke();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+        }
+    }, CancellationToken.None);
+
+    /// <summary>
     /// In the JSON block, whose own id is a constant, or the host's where the host gives it one. In a block whose id the
-    /// host takes away no part has one, since a role alone would be the same in each such block.
+    /// host takes away or empties no part has one, since a role alone would be the same in each such block.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -95,8 +190,11 @@ public sealed class ThemePartTests : IDisposable
             AutomationProperties.SetAutomationId(block, "backup");
             Assert.Equal(InOrder(ThemeParts.OfAScrollingView("backup")), InOrder(ThemeParts.In(block)));
 
-            AutomationProperties.SetAutomationId(block, null);
-            Assert.All(ThemeParts.In(block), part => Assert.Null(part.Id));
+            foreach (string? none in (string?[])[null, ""])
+            {
+                AutomationProperties.SetAutomationId(block, none);
+                Assert.All(ThemeParts.In(block), part => Assert.Null(part.Id));
+            }
         });
     }, CancellationToken.None);
 
@@ -149,6 +247,28 @@ public sealed class ThemePartTests : IDisposable
 
             Assert.Equal(parts, ThemeParts.ControlsIn(row));
             Assert.Equal(InOrder(ThemeParts.OfAnEditor(kind, "settings.other", "other", theme)), InOrder(ThemeParts.In(row)));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>An object's editor keeps its header too as its row takes another object, whose rows are built anew.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task An_object_s_header_follows_its_row_to_another_object(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        WrapperStrings.Resolver = ThemeParts.InBrackets;
+        PropertyEditorWrapper row = Row("Object", Path);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            Control header = Assert.Single(ThemeParts.ControlsIn(row), part => part.Name == "ExpanderHeader");
+            Assert.Equal(Path + "#header", AutomationProperties.GetAutomationId(header));
+
+            row.DataContext = EditorKinds.Editor("Object", "settings.other");
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(header, Assert.Single(ThemeParts.ControlsIn(row), part => part.Name == "ExpanderHeader"));
+            Assert.Equal(new ThemeParts.Part("settings.other#header", "[LabelObjectSettings]", "[TipObjectSettings]"), ThemeParts.Read(header));
         });
     }, CancellationToken.None);
 
@@ -206,8 +326,91 @@ public sealed class ThemePartTests : IDisposable
                 Assert.Equal(read, HelpOf(box));
             }
         });
+    }, CancellationToken.None);
 
-        static string? HelpOf(Control part) => ControlAutomationPeer.CreatePeerForElement(part).GetHelpText();
+    /// <summary>
+    /// While it has an error the box is read with that, as it was before it took its control's help text, which a peer reads
+    /// before an error, and afterwards with its help text again.
+    /// </summary>
+    /// <remarks>
+    /// The error is its control's where the theme's template hands the box those, as a person's entry that a host refuses
+    /// gives one, and is set on the box itself where it does not: in Fluent's numeric box and in a combo box.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(EditorsThatHoldAnInnerBox))]
+    public Task The_box_inside_an_input_is_read_with_its_error_while_it_has_one(HostTheme theme, string kind) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        PropertyEditorWrapper row = Row(kind, Path);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            Control box = Assert.Single(ThemeParts.ControlsIn(row), part => AutomationProperties.GetAutomationId(part) == Path + "#text");
+            bool takesItsControls = (kind, theme) is ("FreeFormEnum", _) or ("Number", HostTheme.Semi);
+            Control refused = takesItsControls ? Assert.IsAssignableFrom<Control>(box.TemplatedParent) : box;
+
+            DataValidationErrors.SetErrors(refused, ["There is no such value."]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("There is no such value.", HelpOf(box));
+
+            DataValidationErrors.ClearErrors(refused);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Description, HelpOf(box));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// Pointed at, an open list of suggestions shows its tooltip below it, or above it where its window has no room there, and
+    /// so over none of them: whoever rests on one suggestion and then presses the next has the next.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ListsOfSuggestions))]
+    public Task The_tooltip_of_a_list_of_suggestions_covers_none_of_them(HostTheme theme, bool roomBelow) => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        Palette.Use(application, theme);
+        OpenTooltips.WithoutDelay(application);
+        Border above = new();
+        PropertyEditorWrapper row = Row("FreeFormEnum", Path);
+
+        ShownContent.WhileShown([above, row], window =>
+        {
+            AutoCompleteBox box = Assert.Single(row.GetVisualDescendants().OfType<AutoCompleteBox>());
+            ListBox list = Opened();
+            if (!roomBelow)
+            {
+                double room = window.ClientSize.Height - PlaceOf(list).Bottom;
+                box.IsDropDownOpen = false;
+                above.Height = room - 10;
+                Dispatcher.UIThread.RunJobs();
+                list = Opened();
+                Assert.Equal(10, window.ClientSize.Height - PlaceOf(list).Bottom, tolerance: 1);
+            }
+
+            ListBoxItem[] suggestions = [.. list.GetVisualDescendants().OfType<ListBoxItem>()];
+            Assert.Equal(2, suggestions.Length);
+            Assert.Equal(["ListBox: Suggestions"], OpenTooltips.At(window, DescriptionLinks.CentreOf(window, suggestions[0])));
+            Rect tooltip = PlaceOf(Assert.Single(window.GetVisualDescendants().OfType<ToolTip>()));
+            Assert.True(
+                roomBelow ? tooltip.Top >= PlaceOf(list).Bottom : tooltip.Bottom <= PlaceOf(list).Top,
+                $"The tooltip is at {tooltip}, and the list at {PlaceOf(list)} in a window {window.ClientSize.Height} high.");
+
+            Point next = DescriptionLinks.CentreOf(window, suggestions[1]);
+            window.MouseMove(next);
+            window.MouseDown(next, MouseButton.Left);
+            window.MouseUp(next, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(("safe", false), (box.Text, box.IsDropDownOpen));
+
+            ListBox Opened()
+            {
+                box.IsDropDownOpen = true;
+                Dispatcher.UIThread.RunJobs();
+                return Assert.Single(ThemeParts.Under(box).OfType<ListBox>(), held => held.IsEffectivelyVisible);
+            }
+
+            Rect PlaceOf(Control control) => new Rect(control.Bounds.Size).TransformToAABB(control.TransformToVisual(window)!.Value);
+        });
     }, CancellationToken.None);
 
     /// <summary>A scroll bar, which has no tooltip, shows that of the control it scrolls.</summary>
@@ -233,8 +436,8 @@ public sealed class ThemePartTests : IDisposable
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// Beside a row, a host's own controls of the same kinds keep their theme's parts: none has an id or a tooltip, nor
-    /// any of the package's words.
+    /// A host's own controls of the same kinds keep their theme's parts, beside a row and inside one, in the editor a host's
+    /// template shows for a kind of property of its own: none has an id or a tooltip, nor any of the package's words.
     /// </summary>
     /// <remarks>
     /// The words are brackets round a key, so that one is told from a theme's own, which are the same in English. The two
@@ -242,10 +445,11 @@ public sealed class ThemePartTests : IDisposable
     /// read as it was loaded, before the host's were set.
     /// </remarks>
     [Theory]
-    [MemberData(nameof(Themes))]
-    public Task The_parts_of_a_host_s_own_controls_keep_what_their_theme_gives_them(HostTheme theme) => Session.Dispatch(() =>
+    [MemberData(nameof(PlacesOfAHostsControls))]
+    public Task The_parts_of_a_host_s_own_controls_keep_what_their_theme_gives_them(HostTheme theme, bool inARow) => Session.Dispatch(() =>
     {
-        Palette.Use(Application.Current!, theme);
+        Application application = Application.Current!;
+        Palette.Use(application, theme);
         string[] values = ["fast", "safe"];
         Control[] hosts =
         [
@@ -262,15 +466,18 @@ public sealed class ThemePartTests : IDisposable
             ToolTip.SetTip(control, "The host's own");
         }
 
-        StackPanel below = new();
-        ShownContent.WhileShown([Row("Number", Path), below], _ =>
+        StackPanel panel = new();
+        application.DataTemplates.Add(new FuncDataTemplate<HostProperty>((_, _) => panel));
+        Control holds = inARow ? new PropertyEditorWrapper { DataContext = new HostProperty("settings.hook") } : panel;
+        ShownContent.WhileShown([Row("Number", Path), holds], _ =>
         {
             WrapperStrings.Resolver = ThemeParts.InBrackets;
-            below.Children.AddRange(hosts);
+            panel.Children.AddRange(hosts);
             Dispatcher.UIThread.RunJobs();
 
             foreach (Control control in hosts)
             {
+                Assert.Equal(inARow, control.GetVisualAncestors().OfType<PropertyEditorWrapper>().Any());
                 ThemeParts.ShowEach(control);
                 ThemeParts.Part[] parts = ThemeParts.In(control);
                 Assert.NotEmpty(parts);
@@ -392,11 +599,24 @@ public sealed class ThemePartTests : IDisposable
     // Helpers
     // -----------------------------------------------------------------------
 
-    private static PropertyEditorWrapper Row(string kind, string path) => new() { DataContext = EditorKinds.Editor(kind, path, Description) };
+    private static PropertyEditorWrapper Row(string kind, string path, bool locked = false) =>
+        new() { DataContext = EditorKinds.Editor(kind, path, Description, locked) };
 
     /// <summary>The parts by their ids, since the two themes write them in orders of their own.</summary>
     private static ThemeParts.Part[] InOrder(IEnumerable<ThemeParts.Part> parts) => [.. parts.OrderBy(part => part.Id, StringComparer.Ordinal)];
 
     private static TextBox InnerBoxOf(PropertyEditorWrapper row) =>
         Assert.Single(row.GetVisualDescendants().OfType<TextBox>(), box => box.Name == "PART_TextBox" && box.IsEffectivelyVisible);
+
+    private static string? HelpOf(Control part) => ControlAutomationPeer.CreatePeerForElement(part).GetHelpText();
+
+    /// <summary>A property of a host's own kind, which the package has no editor for.</summary>
+    private sealed class HostProperty(string path) : PropertyEditorViewModel(new FakeEditorSchema(path), FakeEditorScope.User)
+    {
+        public override object? ToValue() => null;
+
+        public override void LoadFromValue(IEditorValue value, IEditorScope editingScope)
+        {
+        }
+    }
 }

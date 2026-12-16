@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -25,11 +26,44 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
 /// The ids and the keys of the words are written out here, as a host's tests write the ids, and never read from the
 /// package's constants, so one whose value changes fails a test.
 /// </para>
+/// <para>
+/// ⚠ Two parts that had each other's id and words would be a whole set still, and a test that compares the sets would pass.
+/// So <see cref="Read"/> also holds each id to the part its role says it is, by what both themes' templates call that part.
+/// </para>
 /// </remarks>
 internal static class ThemeParts
 {
     /// <summary>What a part is found by and read as: its id, the name its peer gives, and its tooltip.</summary>
     internal sealed record Part(string? Id, string? Name, object? Tip);
+
+    /// <summary>
+    /// Whether a control is the part of each role: mostly by its name in both themes' templates, by which its control's own
+    /// code finds it and gives it what it does, a scroll bar's <c>PART_LineUpButton</c> among them, which is the one at the top
+    /// and the one at the left.
+    /// </summary>
+    private static readonly Dictionary<string, Func<Control, bool>> Roles = new(StringComparer.Ordinal)
+    {
+        ["#text"] = static part => part.Name is "PART_TextBox" or "PART_EditableTextBox",
+        ["#clear"] = static part => part.Name is "PART_ClearButton" or "ClearButton",
+        ["#reveal"] = static part => part.Name == "PART_RevealButton",
+        ["#increase"] = static part => part.Name == "PART_IncreaseButton",
+        ["#decrease"] = static part => part.Name == "PART_DecreaseButton",
+        ["#suggestion-list"] = static part => part.Name == "PART_SelectingItemsControl",
+        ["#header"] = static part => part.Name == "ExpanderHeader",
+        ["#scroll-up"] = static part => DockPanel.GetDock(part) == Dock.Top,
+        ["#scroll-down"] = static part => DockPanel.GetDock(part) == Dock.Bottom,
+        ["#hscroll"] = static part => part is ScrollBar { Orientation: Orientation.Horizontal },
+        ["#left"] = static part => IsIn(part, Orientation.Horizontal, "PART_LineUpButton"),
+        ["#page-left"] = static part => IsIn(part, Orientation.Horizontal, "PART_PageUpButton"),
+        ["#page-right"] = static part => IsIn(part, Orientation.Horizontal, "PART_PageDownButton"),
+        ["#right"] = static part => IsIn(part, Orientation.Horizontal, "PART_LineDownButton"),
+        ["#vscroll"] = static part => part is ScrollBar { Orientation: Orientation.Vertical },
+        ["#up"] = static part => IsIn(part, Orientation.Vertical, "PART_LineUpButton"),
+        ["#page-up"] = static part => IsIn(part, Orientation.Vertical, "PART_PageUpButton"),
+        ["#page-down"] = static part => IsIn(part, Orientation.Vertical, "PART_PageDownButton"),
+        ["#down"] = static part => IsIn(part, Orientation.Vertical, "PART_LineDownButton"),
+        ["#thumb"] = static part => part is Thumb,
+    };
 
     // -----------------------------------------------------------------------
     // Finding them
@@ -91,8 +125,19 @@ internal static class ThemeParts
     internal static Control[] ControlsIn(Control shown) =>
         [.. Under(shown).Where(control => control.TemplatedParent is not null && IsInteractive(control))];
 
-    internal static Part Read(Control part) =>
-        new(AutomationProperties.GetAutomationId(part), ShownContent.PeerName(part), ToolTip.GetTip(part));
+    /// <summary>What <paramref name="part"/> is found by and read as, its id held to the part its role says it is.</summary>
+    internal static Part Read(Control part)
+    {
+        string? id = AutomationProperties.GetAutomationId(part);
+        if (id?.LastIndexOf('#') is >= 0 and int at)
+        {
+            string role = id[at..];
+            Assert.True(Roles.TryGetValue(role, out Func<Control, bool>? isIt), $"No part has the role {role}, which the id {id} ends with.");
+            Assert.True(isIt(part), $"The id {id} is on a {part.GetType().Name} its theme calls '{part.Name}'.");
+        }
+
+        return new Part(id, ShownContent.PeerName(part), ToolTip.GetTip(part));
+    }
 
     /// <summary>Each control in <paramref name="shown"/>, itself included, what each popup in it holds too.</summary>
     internal static IEnumerable<Control> Under(Control shown)
@@ -115,6 +160,10 @@ internal static class ThemeParts
     internal static bool IsInteractive(Control control) =>
         control is Button or TextBox or ComboBox or ListBox or MenuItem or Slider or NumericUpDown or AutoCompleteBox
             or DatePicker or TimePicker or CalendarDatePicker or SelectableTextBlock or ScrollBar or Thumb;
+
+    /// <summary>Whether <paramref name="part"/> is what a scroll bar of <paramref name="orientation"/> calls <paramref name="name"/>.</summary>
+    private static bool IsIn(Control part, Orientation orientation, string name) =>
+        part.Name == name && part.TemplatedParent is ScrollBar bar && bar.Orientation == orientation;
 
     private static void Show(Control control)
     {
