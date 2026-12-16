@@ -2125,7 +2125,7 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
 | 6b | `JsonHighlightBlock` on `ScrollViewer`, and the item `CopyValue` puts in a grid's menu: built, below |
 | 6c | The row's own parts: a class for each, their names, tooltips and ids, and a repeated item's remove button: built, below |
 | 6d | The parts a theme writes in the package's rows and controls, through styles that select by the package's classes: built, below |
-| 6e | The wrapper's helper, which covers an editor a host's template shows in a row; `PropertyEditorWrapper.IsRow`; and `AccessibilityNames.axaml`'s six names through the helper |
+| 6e | The wrapper's helper, which covers an editor a host's template shows in a row; `PropertyEditorWrapper.IsRow`; and `AccessibilityNames.axaml`'s six names through the helper: built, below |
 
 **`plans/00010` step 6a: the links**, built 2026-12-15 as decisions 4, 7, 9 and 12 give them. Nothing is released.
 - **Measured first**, in pictures compared pixel by pixel, under Semi and Fluent, in Light and Dark, on Avalonia 12.1.3:
@@ -2600,6 +2600,123 @@ them. Nothing is released.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
   `trimcheck/expected-warnings.txt` and none new.
 
+**`plans/00010` step 6e: the wrapper's helper**, built 2026-12-16 as decision 9 gives it, but for the two departures in
+"Drift from `plans/00010`". Nothing is released.
+- **Measured first**, on Avalonia 12.1.3, under Semi 12.1.0 and Fluent:
+  - **The names' file builds its root wherever it is included.** `AccessibilityNames.axaml`, whose root is an internal
+    `Styles` of the package's own with no `x:Class`, is built where the bundle includes it and where a host includes the
+    file alone, from markup compiled in another assembly and loaded at run time, as `Editors.axaml` is.
+  - **An inherited attached property tells the helper of all that joins or leaves a row.** Set on the control marked, it
+    reaches each control as it joins the row and before its template is applied: one the host hides, what a popup holds
+    before it first opens, and what a flyout and a context menu show while they are open. A list's container loses it as
+    the list puts it away. So one property stands for most of the events decision 9 names; the rest, which bring no
+    control, are heard each by its own.
+  - **A style's binding counts as set before it has a value**, which the plan has otherwise ("Drift from
+    `plans/00010`").
+  - **The time.** Two pages were timed twice each, 15 rounds at a time, with the helper and without it in turn, on
+    Windows. The ratios of the medians, first and second time, are these. A host's editor that holds a grid of 400
+    cells, 300 of them boxes, in a row against one outside any row with the helper's handlers taken away: to show it
+    1.05 and 0.98, to scroll it through 1.04 and 1.01 and to pass the focus through it 0.81 and 0.88 under Semi; 1.04
+    and 1.01, 1.10 and 1.02, 1.15 and 1.08 under Fluent. A tree of 420 items outside any row, with the handlers against
+    without: 1.07 and 1.03, 1.02 and 1.07, 0.97 and 1.00 under Semi; 1.15 and 1.07, 0.09 and 0.08, 0.97 and 0.97 under
+    Fluent. So none comes near the 2 that would bring the plan back. The 0.09 and the 0.08 say nothing of the helper:
+    one garbage collection falls in that step without it and in the showing with it, and with the pauses left out the
+    two take 6.1 and 5.4 ms. The helper's first build did pass 2, with 2.05 for the focus through Fluent's grid, since
+    Fluent puts a button in each box as the box takes the focus, and that button, and the icon in it, each asked for a
+    walk of the whole editor. With the icon asking for none it was 1.96 and 1.78, and it is what it is now since the
+    button asks for none either.
+- **Each part a theme writes in an editor a host's template shows in a row has a name, a tooltip and an id**, where
+  nothing has set them. `EditorPartKind` is the table: the parts Semi's and Fluent's templates write in each templated
+  control of `Avalonia.Controls` and `Avalonia.Controls.DataGrid`, each with the role and the words of the plan's
+  tables, and a test finds none it lacks. `EditorRowPass` gives them in one walk of the row, in the order it is laid
+  out, posted once for however many changes. What may change what a part is given asks for it: a control with parts, a
+  part or a text that joins the row, a control with parts or a text that leaves it, and decision 9's other events, to
+  which a grid's row or group that the grid drops is added, since it stays in the grid, hidden, and those after it count
+  without it:
+  - an id is that of the nearest control above the part that has one, or else the path of the property the row shows,
+    and the part's role. Two boxes with no id give `<path>#clear` and `<path>#clear2`, whether or not the first's button
+    is there, since Fluent's comes and goes with the focus;
+  - a tree item's chevron, a grid's group's expander and a table's column's grip take the text their header shows,
+    `#expand:Models`, and follow it as it changes;
+  - a calendar's days are named by their dates, in the current culture's long form;
+  - what the host sets stays the host's, whether its own template, its control theme, a style before the include or
+    after it or the control itself sets it, and what a theme's template or a control's own code sets stays theirs. The
+    package writes at the priority of a style and only where nothing has, and takes back what it wrote as a part is
+    given anew or leaves its row;
+  - Fluent's two buttons in a text box have no name and no class, so each is told by the control theme it holds, and a
+    host's button there stays the host's. Fluent puts the clear button in as the box takes the focus, which changes no
+    other part's number, so the button asks for no walk: it is given what the last one made for its box, and a walk
+    follows only where that does not tell, as where something between the two has an id or another button had that
+    number first;
+  - a list's tooltip opens below the list, or above it where its window has no room there, as 6d's does, and at the
+    place the host gives it where the host gives one; and a part that stands for its control is read with its error
+    while it has one.
+- **`PropertyEditorWrapper.IsRow`** marks a control a property's row. The wrapper marks itself, and a host's copy of the
+  wrapper does so with one attribute on its root, by which ClaudeForge's and OpenForge2k's editors can be covered.
+- **The six names `AccessibilityNames.axaml` gave are the helper's**, given wherever the parts are, as their control's
+  template is applied, and only where nothing has set them. The file holds no style and keeps its address; what was
+  measured of each part stands beside the helper's code. The spinner's two names and the chevron's are the words there
+  are as the part is named, where the file read them once as it was loaded.
+- **What breaks**, so the commit is marked `!`; step 9's upgrading note names each (decision 16):
+  - a host's control theme, or a style of the host's before the include, that names one of the six parts now wins, where
+    the package's name replaced it;
+  - in an editor a host's template shows in a row, UI Automation, and so a test that searches through it, finds each
+    part by the package's id, where it found the name the part has in its theme's template, as `PART_ClearButton`, and
+    reads it by the package's word where it read a type's name or a placeholder; and each part that acts shows a tooltip
+    of its own, where the one of the editor, or of what the editor is in, showed;
+  - a host that includes `Themes/Editors.axaml` or the names' file in one window's styles has the six names in every
+    window, since the helper hears the whole process. The palette stays that window's;
+  - a control whose template was applied before the file was loaded keeps its parts unnamed until a template is applied
+    again, where the styles reached it.
+- **Limits the plan does not name**:
+  - an id on the row's own root comes before the row's path;
+  - a context menu or a flyout that a host's style, and not the control itself, gives a text box, selectable text or a
+    scroll bar is taken for the theme's, and its two scroll buttons are passed over;
+  - a hidden or a blank text in a header is passed over, and a tree item hidden from the first whose header is no string
+    counts for nothing until it is shown, since its text is not known;
+  - a grid's cells count in the order of its columns, wherever a person drags one, and the details a grid has closed
+    keep their numbers;
+  - a scroll viewer inside a control hidden from the first counts only once that control is shown, since no template
+    wrote it before;
+  - a part that stands for its control follows the control's `Name` and not its `LabeledBy`, as the styles did.
+- **Left to later steps**: the lines the package writes (step 7); the sweeps over the package's IL, the helper's one
+  lookup of a resource among them, and the walks (step 8); and the README's table of ids, with these roles, `IsRow` and
+  the limits (step 9).
+- **The tests**, 288 more, each under both themes where a theme has a say:
+  - `Themes/HostEditorPartTests`, 132: in an editor of each standard control, in the wrapper's row and in a host's own
+    marked one, each part has its name, its tooltip and its id, compared whole with a list written by hand, each id on
+    the part its role says it is, and none from a style of the package's; no control of the two packages has a part the
+    table lacks; a tooltip a host gives a control is the one over the part that stands for it, and the part is read with
+    it, or with its error while it has one; a list's tooltip covers none of its items; what a host gives a part wins, in
+    each of the ways it can give it; what is taken back leaves a part as though nothing had been given;
+  - `Themes/HostEditorIdTests`, 29: the numbers, as controls come, go, move and are hidden; an id above a part; a row
+    inside a row; one id for one control in a view of every standard control, and in a grid shaped like ClaudeForge's
+    hooks view, with details and editing templates; the headers of a tree, a grid's groups and a table;
+  - `Themes/HostEditorEventTests`, 48: each event gives the parts it concerns anew and leaves the others alone, down to
+    the number of values set; a row given another property; a row in no window; a calendar's days; and the helper is
+    started by the first wrapper, the first control marked and the names' file, each the first of the three, and once;
+    and nothing the helper keeps outlives a flyout, a control or a window the host is done with;
+  - `Themes/TemplatePartAutomationNameTests` and `Themes/TreeChevronAutomationNameTests`, 48 more: the six names outside
+    any row, given anew with a template and left to a host that names the part itself, which were red with the file's
+    six styles put back;
+  - `Themes/ThemePartTests`, 30 more: each part of the package's own rows, editable and locked, has it all from the
+    package's styles, read in a row the test has unmarked, since in a marked one the helper gives what a style no longer
+    does. A host's own controls in a row, whose parts 6d left to their theme, have the helper's now, and
+    `HostEditorPartTests` reads them in place of two cases here.
+  - `Themes/EditorsThemeTests`, 1 more: the names' file, as `Editors.axaml` does, gives a host's compiled include a
+    public method that returns an internal root. One test there expects the six names in every window now, with the file
+    in one window's styles.
+- **Seen red** before the judge. Each of 429 planted breaks turned the tests aimed at it red, one at a time, in copies
+  of the branch's tree, each green before its first and after its last. At first 415 of 428 came out as listed. Of the
+  other thirteen, four were the list's own mistakes and nine were lines that no test held as it claimed to: seven tests
+  were corrected, one break was added for one of them, and each is red since. None hid a defect of the package. Step
+  6d's 113 were planted again over this step's tree, since in a marked row the helper gives what a style no longer does:
+  90 turn 6d's own tests red, 20 the test added here alone, which reads an unmarked row, two that test once it read
+  locked rows too, and one this step's tests of a host's editor.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2006
+  tests, 1990 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2664,9 +2781,9 @@ them. Nothing is released.
    sources do not hold: step 3 measured that it does, before its code, and step 6 measures its own root first, as the
    plan says. Its steps run in order, each in a change of its own with a judge: step 1 ended with this record, steps 2,
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
-   recorded above, and step 6, the controls, lands in five parts: 6a, the links, 6b, the JSON block and the item that
-   copies a value, 6c, the row's own parts, and 6d, the parts a theme writes in them, are recorded above, and 6e, the
-   wrapper's helper, is next. His choices of 2026-12-04:
+   recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
+   that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
+   Step 7, the log lines, is next. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -2702,7 +2819,7 @@ them. Nothing is released.
    released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
    the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
-   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a to 6d add none (measured
+   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a to 6e add none (measured
    2026-12-16):
    - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation. The XamlQuality
      session gives the fix as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary
@@ -3271,14 +3388,25 @@ them. Nothing is released.
   takes its line's height from the glyph's font too, and a text block cuts its letters at its own edges (measured
   2026-12-15 with Skia, in Inter and eight other fonts, at 100 to 300 percent). So the look stays, and `NEW` is read
   from its border, as the other two words are. Held by `PropertyEditorWrapperBadgeTests`.
-- **A box that stands for its control has no tooltip of its own.** Decision 9 has the box inside a numeric, an
-  auto-complete or an editable combo box take its control's tooltip. Avalonia shows a control's tooltip over each part
-  of it that has none, so the box shows it already, where and when the control's is to open. A copy would open at the
-  box's place and after the box's delays, whatever a host gives the control's, and a host's handlers of the control's
-  would not hear it, as step 6c's judge found of an expander's header. So the box takes the control's name and its help
-  text, with which a screen reader reads the box, since it has the focus and the control has not, and gives the help
-  text up while it has an error, which would not be read beside it. Held by `ThemePartTests`' three tests of the box
-  inside an input.
+- **A part that stands for its control has no tooltip of its own.** Decision 9 has the box inside a numeric, an
+  auto-complete or an editable combo box take its control's tooltip, and in a host's editor a calendar date picker's
+  box, an expander's header, a date or a time picker's button and a split button's first one too. Avalonia shows a
+  control's tooltip over each part of it that has none, so the part shows it already, where and when the control's is to
+  open. A copy would open at the part's place and after the part's delays, whatever a host gives the control's, and a
+  host's handlers of the control's would not hear it, as step 6c's judge found of an expander's header. So the part
+  takes the control's name and its help text, with which a screen reader reads the part, since it has the focus and the
+  control has not. In a host's editor, whose controls seldom have a help text, it takes what the control's tooltip says
+  where that text is blank. It gives both up while it has an error, which would not be read beside them. Whether it may
+  stay so is asked of the maintainer before step 6e merges. Held by `ThemePartTests`' three tests of the box inside an
+  input, and by `HostEditorPartTests.A_tooltip_a_host_gives_its_control_is_the_one_over_the_part_that_stands_for_it` and
+  `The_part_that_stands_for_its_control_is_read_with_its_error_while_it_has_one`.
+- **A value that a style's binding gives late is not held back.** Decision 9 and a Limit have one that arrives after the
+  helper has written stay behind the helper's until its next event. In Avalonia 12.1.3 a binding in a style or a control
+  theme counts as set from the start, with the property's default until it has a value
+  (`UntypedBindingExpressionBase.cs`, 172 to 182), so the helper gives nothing there: the host's value shows as it
+  arrives, and until then the part has no name of the package's. A tooltip a host sets to null stays none, for the same
+  reason. Which of the two it should be is asked of the maintainer before this step merges. Held by
+  `HostEditorPartTests.What_a_host_s_style_gives_late_shows_as_it_arrives_and_a_tooltip_it_sets_to_null_is_none`.
 
 ## What the merge changed for consumers
 

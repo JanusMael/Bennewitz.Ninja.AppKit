@@ -5,7 +5,6 @@ using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -14,6 +13,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 using Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
@@ -40,9 +40,6 @@ public sealed class ThemePartTests : IDisposable
     /// <summary>A row of each kind of editor, editable and locked.</summary>
     public static MatrixTheoryData<HostTheme, string, bool> EditorsEditableAndLocked =>
         new([HostTheme.Semi, HostTheme.Fluent], EditorKinds.All, [false, true]);
-
-    /// <summary>A host's controls beside a property's row, and in one.</summary>
-    public static MatrixTheoryData<HostTheme, bool> PlacesOfAHostsControls => new([HostTheme.Semi, HostTheme.Fluent], [false, true]);
 
     /// <summary>The editors that show a box inside another control, which has the focus and stands for it.</summary>
     public static MatrixTheoryData<HostTheme, string> EditorsWithAnInnerBox => new([HostTheme.Semi, HostTheme.Fluent], ["Number", "FreeFormEnum"]);
@@ -85,8 +82,36 @@ public sealed class ThemePartTests : IDisposable
         ShownContent.WhileShown([row], _ =>
         {
             ThemeParts.ShowEach(row);
-            Assert.Equal(InOrder(ThemeParts.OfAnEditor(kind, Path, Name, theme)), InOrder(ThemeParts.In(row)));
+            Assert.Equal(ThemeParts.InOrder(ThemeParts.OfAnEditor(kind, Path, Name, theme)), ThemeParts.InOrder(ThemeParts.In(row)));
             Assert.Equal(locked && kind != "Boolean", ThemeParts.ControlsIn(row).Any(part => !part.IsEffectivelyEnabled));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// The package's styles give each part of its own rows all it has, but for the names the helper gives everywhere. In a row it
+    /// also gives what no style has set, as it does in a host's editor, and so would hide that a style had stopped giving it, or
+    /// gave it to an enabled part alone.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(EditorsEditableAndLocked))]
+    public Task Each_part_of_a_theme_s_in_a_row_has_it_all_from_the_package_s_styles(HostTheme theme, string kind, bool locked) => Session.Dispatch(() =>
+    {
+        Palette.Use(Application.Current!, theme);
+        WrapperStrings.Resolver = ThemeParts.InBrackets;
+        PropertyEditorWrapper row = Row(kind, Path, locked);
+
+        // Its styles pick it by type and class. To the helper, which has nothing but its mark, it is a row no more.
+        PropertyEditorWrapper.SetIsRow(row, false);
+        ShownContent.WhileShown([row], _ =>
+        {
+            ThemeParts.ShowEach(row);
+            Assert.Equal(ThemeParts.InOrder(ThemeParts.OfAnEditor(kind, Path, Name, theme)), ThemeParts.InOrder(ThemeParts.In(row)));
+            Assert.Equal(locked && kind != "Boolean", ThemeParts.ControlsIn(row).Any(part => !part.IsEffectivelyEnabled));
+
+            // The row inside an object's is marked, and is a string's, which has a case of its own.
+            Assert.All(
+                ThemeParts.ControlsIn(row).Where(part => !AutomationProperties.GetAutomationId(part)!.StartsWith($"{Path}.inside", StringComparison.Ordinal)),
+                part => Assert.NotEqual(true, GivenPart.Find(part)?.IsInRow));
         });
     }, CancellationToken.None);
 
@@ -185,10 +210,10 @@ public sealed class ThemePartTests : IDisposable
         ShownContent.WhileShown([block], _ =>
         {
             ThemeParts.ShowEach(block);
-            Assert.Equal(InOrder(ThemeParts.OfAScrollingView("JsonHighlight")), InOrder(ThemeParts.In(block)));
+            Assert.Equal(ThemeParts.InOrder(ThemeParts.OfAScrollingView("JsonHighlight")), ThemeParts.InOrder(ThemeParts.In(block)));
 
             AutomationProperties.SetAutomationId(block, "backup");
-            Assert.Equal(InOrder(ThemeParts.OfAScrollingView("backup")), InOrder(ThemeParts.In(block)));
+            Assert.Equal(ThemeParts.InOrder(ThemeParts.OfAScrollingView("backup")), ThemeParts.InOrder(ThemeParts.In(block)));
 
             foreach (string? none in (string?[])[null, ""])
             {
@@ -221,7 +246,7 @@ public sealed class ThemePartTests : IDisposable
             rows.Children.Add(after);
             Dispatcher.UIThread.RunJobs();
             ThemeParts.ShowEach(after);
-            Assert.Equal(InOrder(ThemeParts.OfAnEditor("Number", Path, Name, theme)), InOrder(ThemeParts.In(after)));
+            Assert.Equal(ThemeParts.InOrder(ThemeParts.OfAnEditor("Number", Path, Name, theme)), ThemeParts.InOrder(ThemeParts.In(after)));
         });
     }, CancellationToken.None);
 
@@ -246,7 +271,7 @@ public sealed class ThemePartTests : IDisposable
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(parts, ThemeParts.ControlsIn(row));
-            Assert.Equal(InOrder(ThemeParts.OfAnEditor(kind, "settings.other", "other", theme)), InOrder(ThemeParts.In(row)));
+            Assert.Equal(ThemeParts.InOrder(ThemeParts.OfAnEditor(kind, "settings.other", "other", theme)), ThemeParts.InOrder(ThemeParts.In(row)));
         });
     }, CancellationToken.None);
 
@@ -436,20 +461,15 @@ public sealed class ThemePartTests : IDisposable
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// A host's own controls of the same kinds keep their theme's parts, beside a row and inside one, in the editor a host's
-    /// template shows for a kind of property of its own: none has an id or a tooltip, nor any of the package's words.
+    /// Beside a row, a host's own controls of the same kinds keep their theme's parts: none has an id or a tooltip, nor any of
+    /// the package's words but the names of a numeric box's two buttons, which have theirs wherever they are.
     /// </summary>
-    /// <remarks>
-    /// The words are brackets round a key, so that one is told from a theme's own, which are the same in English. The two
-    /// buttons of a numeric box are named wherever they are, by <c>Themes/AccessibilityNames.axaml</c>, whose words were
-    /// read as it was loaded, before the host's were set.
-    /// </remarks>
+    /// <remarks>The words are brackets round a key, so that one is told from a theme's own, which are the same in English.</remarks>
     [Theory]
-    [MemberData(nameof(PlacesOfAHostsControls))]
-    public Task The_parts_of_a_host_s_own_controls_keep_what_their_theme_gives_them(HostTheme theme, bool inARow) => Session.Dispatch(() =>
+    [MemberData(nameof(Themes))]
+    public Task The_parts_of_a_host_s_own_controls_keep_what_their_theme_gives_them(HostTheme theme) => Session.Dispatch(() =>
     {
-        Application application = Application.Current!;
-        Palette.Use(application, theme);
+        Palette.Use(Application.Current!, theme);
         string[] values = ["fast", "safe"];
         Control[] hosts =
         [
@@ -466,22 +486,18 @@ public sealed class ThemePartTests : IDisposable
             ToolTip.SetTip(control, "The host's own");
         }
 
-        StackPanel panel = new();
-        application.DataTemplates.Add(new FuncDataTemplate<HostProperty>((_, _) => panel));
-        Control holds = inARow ? new PropertyEditorWrapper { DataContext = new HostProperty("settings.hook") } : panel;
-        ShownContent.WhileShown([Row("Number", Path), holds], _ =>
+        WrapperStrings.Resolver = ThemeParts.InBrackets;
+        ShownContent.WhileShown([Row("Number", Path), .. hosts], _ =>
         {
-            WrapperStrings.Resolver = ThemeParts.InBrackets;
-            panel.Children.AddRange(hosts);
-            Dispatcher.UIThread.RunJobs();
-
             foreach (Control control in hosts)
             {
-                Assert.Equal(inARow, control.GetVisualAncestors().OfType<PropertyEditorWrapper>().Any());
                 ThemeParts.ShowEach(control);
                 ThemeParts.Part[] parts = ThemeParts.In(control);
                 Assert.NotEmpty(parts);
-                Assert.DoesNotContain(parts, part => part.Id is not null || part.Tip is not null || part.Name?.StartsWith('[') == true);
+                Assert.DoesNotContain(parts, part => part.Id is not null || part.Tip is not null);
+                Assert.Equal(
+                    control is NumericUpDown ? ["[LabelSpinnerDecrease]", "[LabelSpinnerIncrease]"] : [],
+                    parts.Select(part => part.Name).Where(name => name?.StartsWith('[') == true).Order(StringComparer.Ordinal));
             }
         });
     }, CancellationToken.None);
@@ -522,7 +538,7 @@ public sealed class ThemePartTests : IDisposable
                     var _ => part,
                 }),
             ];
-            Assert.Equal(InOrder(expected), InOrder(ThemeParts.In(row)));
+            Assert.Equal(ThemeParts.InOrder(expected), ThemeParts.InOrder(ThemeParts.In(row)));
         });
 
         static Selector NumberInput(Selector? selector) => selector.Class("PropertyEditor").Descendant().OfType<NumericUpDown>().Class("NumberInput");
@@ -602,21 +618,8 @@ public sealed class ThemePartTests : IDisposable
     private static PropertyEditorWrapper Row(string kind, string path, bool locked = false) =>
         new() { DataContext = EditorKinds.Editor(kind, path, Description, locked) };
 
-    /// <summary>The parts by their ids, since the two themes write them in orders of their own.</summary>
-    private static ThemeParts.Part[] InOrder(IEnumerable<ThemeParts.Part> parts) => [.. parts.OrderBy(part => part.Id, StringComparer.Ordinal)];
-
     private static TextBox InnerBoxOf(PropertyEditorWrapper row) =>
         Assert.Single(row.GetVisualDescendants().OfType<TextBox>(), box => box.Name == "PART_TextBox" && box.IsEffectivelyVisible);
 
     private static string? HelpOf(Control part) => ControlAutomationPeer.CreatePeerForElement(part).GetHelpText();
-
-    /// <summary>A property of a host's own kind, which the package has no editor for.</summary>
-    private sealed class HostProperty(string path) : PropertyEditorViewModel(new FakeEditorSchema(path), FakeEditorScope.User)
-    {
-        public override object? ToValue() => null;
-
-        public override void LoadFromValue(IEditorValue value, IEditorScope editingScope)
-        {
-        }
-    }
 }

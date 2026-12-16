@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
@@ -23,12 +24,36 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 /// </remarks>
 public partial class PropertyEditorWrapper : UserControl
 {
+    /// <summary>
+    /// Marks a control as a property's row, which each wrapper does to itself: a host's own copy of the wrapper sets it on its
+    /// root, <c>PropertyEditorWrapper.IsRow="True"</c>.
+    /// </summary>
+    /// <remarks>
+    /// In a row, each interactive part that a theme's template writes in one of Avalonia's own controls, the clear button of a
+    /// text box or a scroll bar's thumb, takes a name, a tooltip and an automation id where nothing has set them. Its id is that
+    /// of the nearest control above it that has one, then its role, <c>#clear</c>; where no control in the row has one, the
+    /// <see cref="PropertyEditorViewModel.Path"/> of the row's data comes first, and with other data the part takes no id. A row
+    /// inside another gives its own.
+    /// </remarks>
+    public static readonly AttachedProperty<bool> IsRowProperty =
+        AvaloniaProperty.RegisterAttached<PropertyEditorWrapper, Control, bool>("IsRow");
+
+    static PropertyEditorWrapper() =>
+        IsRowProperty.Changed.AddClassHandler<Control>(static (control, e) => EditorParts.MarkRow(control, e.GetNewValue<bool>()));
+
     /// <summary>Create a new <see cref="PropertyEditorWrapper"/>.</summary>
     public PropertyEditorWrapper()
     {
         Classes.Add(EditorClasses.PropertyEditor);
+        SetIsRow(this, true);
         InitializeComponent();
     }
+
+    /// <summary>Whether <paramref name="control"/> is marked a property's row.</summary>
+    public static bool GetIsRow(Control control) => control.GetValue(IsRowProperty);
+
+    /// <summary>Marks <paramref name="control"/> a property's row, or takes the mark away.</summary>
+    public static void SetIsRow(Control control, bool value) => control.SetValue(IsRowProperty, value);
 
     private void OnItemPrepared(object? sender, ContainerPreparedEventArgs e) => NumberItem(sender, e.Container, e.Index);
 
