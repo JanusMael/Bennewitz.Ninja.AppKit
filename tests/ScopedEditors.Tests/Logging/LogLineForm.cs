@@ -55,11 +55,11 @@ internal static partial class LogLineForm
             $"{{{hole}}} is bare, and its value '{value}' would run into the next pair: {template}");
     }
 
-    [GeneratedRegex(@"^\[[A-Z][A-Za-z]*\.[A-Z][A-Za-z]*\](?: (?<pair>[^ ]+))*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\[[A-Z][A-Za-z]*\.[A-Z][A-Za-z]*\](?: (?<pair>[^ ]+))*\z", RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 
     [GeneratedRegex(
-        @"^(?<key>[a-z][A-Za-z0-9]*)=(?:""\{(?<quoted>[A-Z][A-Za-z0-9]*)\}""|\{(?<bare>[A-Z][A-Za-z0-9]*)\}|(?<word>[A-Za-z0-9]+))$",
+        @"^(?<key>[a-z][A-Za-z0-9]*)=(?:""\{(?<quoted>[A-Z][A-Za-z0-9]*)\}""|\{(?<bare>[A-Z][A-Za-z0-9]*)\}|(?<word>[A-Za-z0-9]+))\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Pair();
 }

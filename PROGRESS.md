@@ -2863,13 +2863,36 @@ Avalonia 12.1.3, 12.2.1 and 12.2.2, and four things beside them. It merged with 
   package's sources, and fails on one that writes none of the three, or on a mention of `Trace`, `Debug` or `Console`,
   since CodeQuality's `BNCQ1012` reads no call to that logger.
 - **What breaks**, so the commit is marked `!`: a host that looks for the old text in its log, or takes the exception
-  from the line's value, finds neither. Step 9's upgrading note names it (decision 16).
+  from the line's value, finds neither. Step 9's upgrading note names it.
 - **Seen red.** Each of 23 planted breaks turned the tests aimed at it red, one at a time, in copies of the branch's
   tree, each green before its first and after its last: among them the copy's old line, an exception in the hole of each
-  line, a line no test makes be written, and the form taking each thing it must refuse.
+  line, a line no test makes be written, and the form with one of its rules taken away, eight of them in turn.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2138
   tests, 40 of them new, 2122 passed and 16 skipped, the skips those of before by name. `repo-conventions check`
   conforms, and the rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
+**What the review of step 7 found**, put right on 2026-12-21, after JanusMael/Bennewitz.Ninja.AppKit#94 had merged with
+it named in its text. The package's change was right, and all of it is in the tests. Nothing is released.
+- **A second line beside the right one was seen only when it too began with `[Editor.`.** Each cause is now held to one
+  line at Warning or above, whatever it says, and to the control it is written for.
+- **A copy that did not wait for the clipboard would have passed**, since the copy's test failed at reading the cell. A
+  clipboard that refuses the text is a cause of its own now, in a window whose platform answers with the test's
+  clipboard (`Support/ServingPlatform`, which `RecordingLauncher` uses too). What a cause throws holds another
+  exception, so that a line which said the inner one's type or message is seen.
+- **`LogLineForm` took a template that ends in a line break**, since `$` matches before one, and so did AppServices'
+  twin of it: both end in `\z` now. No line of either family ends so. Rows of their own hold the two to it, and to
+  refusing a format inside quotes, and ScopedEditors' to refusing a guid, a date and a character.
+- **The scan of the sources missed `TraceSource` and `Debugger.Log`**, and nothing held it to three of the four names it
+  looked for. It reads templates and no values, so a second caller of a method that writes a line is not seen; its
+  comment and `src/AGENTS.md` say so.
+- **Seen red.** The four rows of a line break, in both families, before `$` became `\z`; and 13 planted breaks, each
+  alone in a copy of the tree green before and after: seven in the package, among them those above, and six in what the
+  tests read by.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2151
+  tests, 13 of them new, 2135 passed and 16 skipped, the skips those of before by name. `repo-conventions check`
+  conforms, and the rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new. On
+  Avalonia 12.2.2 and Semi 12.2.0, the pins raised in a copy, 4 of the family's 1105 are red, the same 4 as before step
+  7.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on

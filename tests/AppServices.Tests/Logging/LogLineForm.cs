@@ -100,11 +100,11 @@ internal static partial class LogLineForm
     public static object? ValueOf(LogEvent logEvent, string name) =>
         Assert.IsType<ScalarValue>(logEvent.Properties[name]).Value;
 
-    [GeneratedRegex(@"^\[[A-Z][A-Za-z]*\.[A-Z][A-Za-z]*\](?: (?<pair>[^ ]+))*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\[[A-Z][A-Za-z]*\.[A-Z][A-Za-z]*\](?: (?<pair>[^ ]+))*\z", RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 
     [GeneratedRegex(
-        @"^(?<key>[a-z][A-Za-z0-9]*)=(?:""\{(?<quoted>[A-Z][A-Za-z0-9]*)\}""|\{(?<bare>[A-Z][A-Za-z0-9]*)\}|(?<word>[A-Za-z0-9]+))$",
+        @"^(?<key>[a-z][A-Za-z0-9]*)=(?:""\{(?<quoted>[A-Z][A-Za-z0-9]*)\}""|\{(?<bare>[A-Z][A-Za-z0-9]*)\}|(?<word>[A-Za-z0-9]+))\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Pair();
 }
