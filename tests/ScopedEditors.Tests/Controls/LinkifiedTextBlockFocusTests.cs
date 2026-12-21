@@ -15,8 +15,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// <summary>
 /// The keyboard's focus on a description's link (<c>plans/00010</c>, decision 9, a link reached by the keyboard), under
 /// Semi and under Fluent: a link that has it keeps it each time its text is arranged again, shown as it was shown, its
-/// ring with it, and at the size a host's style gives a link that has the focus; Tab to a link out of view brings it into
-/// view, and the next Tab goes on from there; and whoever scrolls away from it is not pulled back.
+/// ring with it, and at the size a host's style gives a link that has the focus, and nothing above the text is told; Tab
+/// to a link out of view brings it into view, and the next Tab goes on from there; and whoever scrolls away from it is
+/// not pulled back.
 /// </summary>
 /// <remarks>
 /// ⚠ At each arrange Avalonia 12.1.3's <see cref="TextBlock"/> takes the controls in its line out of the visual tree and
@@ -176,6 +177,46 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
                         link.Bounds.Height >= words.TextLayout.Height && link.Bounds.Width >= words.TextLayout.Width && link.Bounds.Height > atRest.Height,
                         $"The link, {when}, is {link.Bounds.Size} around words of {words.TextLayout.Width} by {words.TextLayout.Height}; it was {atRest} at rest.");
                 }
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// What is above a text hears of a link's focus as a person takes it there and as they take it on, and of nothing as the
+    /// text is arranged between the two, though the link itself loses the focus then and is given it back.
+    /// </summary>
+    /// <remarks>
+    /// A scroll viewer that heard it come back would scroll to the link. Avalonia 12.2 makes that request only once the
+    /// layout is done, so a text that stopped the request, as this one did, no longer knew it for its own (measured
+    /// 2026-12-16 on 12.2.1: the wheel could not leave the link that had the focus).
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task Nothing_above_a_text_hears_of_the_focus_its_link_is_given_back(HostTheme theme) =>
+        Session.Dispatch(() =>
+        {
+            Palette.Use(Application.Current!, theme);
+            Border above = new() { Height = 20 };
+            LinkifiedTextBlock text = new() { SourceText = $"See {First} or {Second}" };
+
+            ShownContent.WhileShown([above, text], window =>
+            {
+                HyperlinkButton[] links = DescriptionLinks.In(text);
+                List<string> heard = [];
+                List<string> itself = [];
+                window.AddHandler(InputElement.GotFocusEvent, (_, e) => heard.Add($"came to {Array.IndexOf(links, e.Source)}"));
+                window.AddHandler(InputElement.LostFocusEvent, (_, e) => heard.Add($"left {Array.IndexOf(links, e.Source)}"));
+                links[0].GotFocus += (_, _) => itself.Add("came");
+                links[0].LostFocus += (_, _) => itself.Add("left");
+
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                above.Height = 60;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(["came", "left", "came"], itself);
+                Assert.True(links[0].IsFocused, "The link was not given the focus back.");
+                Assert.Equal(["came to 0"], heard);
+
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                Assert.Equal(["came to 0", "left 0", "came to 1"], heard);
             });
         }, CancellationToken.None);
 

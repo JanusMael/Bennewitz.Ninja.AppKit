@@ -2792,6 +2792,40 @@ and 6e merged with them, its pull request naming both (JanusMael/Bennewitz.Ninja
 - **The maintainer's choices of 2026-12-16** stand where each was asked: 6e's two departures under "Drift from
   `plans/00010`", the pins, the order of the Templates sync, and the three small changes of items 5 to 7 under "Next".
 
+**What Avalonia 12.2.1 and Semi 12.1.0.2 broke in ScopedEditors' package**, put right 2026-12-21, between steps 6 and 7
+of `plans/00010`, which names neither version. Nothing is released.
+- **Why it was looked for.** The pins, Avalonia 12.1.3 and Semi 12.1.0, are the floor every consumer inherits, and the
+  tests run on them alone. ClaudeForge ships Avalonia 12.2.1 with Semi 12.1.0.2 (its `main` at `ceb2fb12`, 2026-12-14),
+  so the family's tests were run on those, the pins raised in a copy: 19 of 1041 were red, for two defects, a gap
+  and two things that hold on the pinned versions alone. Avalonia 12.2.2 and Semi 12.2.0, out on 2026-12-15 and 16,
+  break nothing more: with the change the same 4 of 1047 are red on them as on the two before.
+- **The wheel could not leave a link that had the focus.** A text gives its link the focus back at each arrange, and
+  stopped the request this makes of a scroll viewer, to bring the link into view. Avalonia 12.2 makes that request only
+  once the layout is done, when nothing tells it from one for a link a person went to. So what stops is the focus's own
+  event: nothing above the text hears the link's focus come back, as nothing there heard it go. On the pinned version a
+  host's handler of `GotFocus` above the text is spared that event too ("Drift from `plans/00010`").
+- **The button that reveals a password had no name, tooltip or id in the package's own box.** Semi 12.1.0 writes a
+  `ToggleButton` there and 12.1.0.2 a `ToggleSwitch`, and the style picked the first by its type alone; it takes any
+  kind of toggle of that name now.
+- **In a host's editor the two buttons by which Fluent's command bar scrolls its popup had nothing.** Avalonia 12.2's
+  Fluent puts the commands in a view it made for menus, with two buttons no theme names; they have what a menu's have.
+- **Left for whoever raises the pins**, 4 tests, each true of the pinned versions: a button whose content is a control
+  is named by the content's type, where 12.2.1 leaves it with no name; a tree item's chevron is the only way to expand
+  it, where 12.2.1's item expands through its own peer; and the parts of a command bar, and the ids of a view of every
+  control, which hold the two buttons more there.
+- **One build serves them all.** The package's assemblies and tests, built on the pins and run with Avalonia 12.2.2 and
+  Semi 12.2.0: the same 4 are red, and nothing else. AppServices' 1043 tests give no failure on Avalonia 12.2.2, the
+  usual 16 of them skipped.
+- **The tests**, 6 more: nothing above a text hears the focus its link is given back, the button that reveals a text has
+  all of it whichever toggle a theme makes it, and a command bar's two buttons have what a menu's have, under both
+  themes. They stand in for the later versions on the pinned ones, where each of the three is red without the change.
+- **Seen red:** 7 planted breaks, each alone in a copy of the tree green before and after: the focus's event let
+  past the text, the request stopped in its place, every link's focus stopped, the toggle picked by either type alone,
+  and a command bar's view taken for a list's or every view for a menu's. Each turned red the tests aimed at it.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2090
+  tests, 2074 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2858,9 +2892,9 @@ and 6e merged with them, its pull request naming both (JanusMael/Bennewitz.Ninja
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
-   Next come a change of its own for what Avalonia 12.2.1 and Semi 12.1.0.2, which ClaudeForge ships, break in the
-   package (measured 2026-12-16), and then step 7, the log lines. The pins stay where they are, by the maintainer's
-   word of that day, and the tests run on the newest versions too before each release. His choices of 2026-12-04:
+   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and step 7, the log lines, is next. The pins
+   stay where they are, by the maintainer's word of 2026-12-16, and the tests run on the newest versions too before
+   each release. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -3445,12 +3479,13 @@ and 6e merged with them, its pull request naming both (JanusMael/Bennewitz.Ninja
   gets the theme's look for a link, in the palette's colours. Step 6d's styles for a theme's parts go there too.
 - **`LinkifiedTextBlock` gives a focused link its focus back at each arrange**, which no decision foresaw: without it a
   link "reached by the keyboard" (step 6's row) loses the focus as soon as its text moves (the record of step 6a). It
-  hands it back as the link comes back into the tree, shown as it was, and stops the request this makes to bring the
-  link into view, which pulled back whoever scrolled the text away from the link. Three things stay so, each measured
-  2026-12-15: a host that listens for `GotFocus` above the text hears the link again at each such arrange, with no
-  `LostFocus` between; in a popup, each such arrange gives the focus to the control of the window that had it before and
-  takes it back, so that control hears both; and a line built again, by a new text or another contract, holds new links,
-  to which the focus of an old one does not pass. Held by `LinkifiedTextBlockFocusTests`.
+  hands it back as the link comes back into the tree, shown as it was, and handles its `GotFocus` there, so that
+  nothing above the text hears it come, as nothing heard it go: a scroll viewer that did would bring the link into
+  view, and pull back whoever scrolled the text away from it. Three things stay so, measured 2026-12-15 and 2026-12-16:
+  a host that listens above the text for `GettingFocus`, or for handled events too, hears the link again at each such
+  arrange, with no `LostFocus` between; in a popup, each such arrange gives the focus to the control of the window that
+  had it before and takes it back, so that control hears both; and a line built again, by a new text or another
+  contract, holds new links, to which the focus of an old one does not pass. Held by `LinkifiedTextBlockFocusTests`.
 - **The package writes a third line, `[Editor.LinkFailed] reason={Reason}`**, where decision 11 names two: an opener that
   throws is caught in the click's handler, since an exception that escaped it would end the process over a link, and is
   said in one Warning. `main` left it in a task nobody observed. Step 7's test of the package's lines holds it too.
