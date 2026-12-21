@@ -30,6 +30,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
 /// </remarks>
 public static class CopyValue
 {
+    /// <summary>What is written when copying a cell's text fails: the family's form, filled by the logger.</summary>
+    internal const string CopyFailedLine = "[Editor.CopyFailed] reason={Reason}";
+
     private static readonly ConditionalWeakTable<DataGrid, LastCellHolder> s_last = new();
 
     private sealed class LastCellHolder
@@ -130,17 +133,17 @@ public static class CopyValue
 
         // Async void, as an event handler has to be, so the whole body is guarded: a throw escaping
         // it would reach the dispatcher and end the host's process over a failed copy. Reported
-        // through Avalonia's logger, which the host routes to wherever it logs.
+        // through Avalonia's logger, which the host routes to wherever it logs and which takes no
+        // exception, so its type alone is said.
         async void OnCopyClick(object? sender, RoutedEventArgs e)
         {
             try
             {
                 await CopyCellAsync(dg);
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?
-                    .Log(dg, "Copying a cell's value to the clipboard failed: {Exception}", ex);
+                Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(dg, CopyFailedLine, exception.GetType().Name);
             }
         }
     }

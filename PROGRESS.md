@@ -2849,6 +2849,28 @@ Avalonia 12.1.3, 12.2.1 and 12.2.2, and four things beside them. It merged with 
   rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new. On Avalonia 12.2.2 and
   Semi 12.2.0, the pins raised in a copy, the same 4 of the family's 1055 are red as before it.
 
+**`plans/00010` step 7: the log lines**, written 2026-12-16 as decision 11 gives them and built over `main` on
+2026-12-21. Nothing is released.
+- **The line a failed copy writes is in the family's form**: `[Editor.CopyFailed] reason={Reason}`, a Warning as before,
+  its reason the exception's type name. It was `Copying a cell's value to the clipboard failed: {Exception}` with the
+  exception itself in the hole, which a host's sink writes whole, its stack inside the line. Avalonia's logger takes no
+  exception, so neither the message nor the stack is carried, which the plan names as a limit. The package's other two
+  lines, `[Editor.Strings]` (step 3) and `[Editor.LinkFailed]` (step 6a), were in the form already.
+- **What holds the three.** `Logging/LogLineTests` makes each be written, by a word whose text fails in each of its four
+  ways, a link whose opener throws and a cell whose text cannot be read, and reads it as Avalonia's logger is given it:
+  one Warning, its template as the test spells it out, its values text. `LogLineForm` holds it to the form, and
+  `LogLineFormTests` holds that to what it must refuse. Another test finds each call to Avalonia's logger in the
+  package's sources, and fails on one that writes none of the three, or on a mention of `Trace`, `Debug` or `Console`,
+  since CodeQuality's `BNCQ1012` reads no call to that logger.
+- **What breaks**, so the commit is marked `!`: a host that looks for the old text in its log, or takes the exception
+  from the line's value, finds neither. Step 9's upgrading note names it (decision 16).
+- **Seen red.** Each of 23 planted breaks turned the tests aimed at it red, one at a time, in copies of the branch's
+  tree, each green before its first and after its last: among them the copy's old line, an exception in the hole of each
+  line, a line no test makes be written, and the form taking each thing it must refuse.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2138
+  tests, 40 of them new, 2122 passed and 16 skipped, the skips those of before by name. `repo-conventions check`
+  conforms, and the rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2915,9 +2937,9 @@ Avalonia 12.1.3, 12.2.1 and 12.2.2, and four things beside them. It merged with 
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
-   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and step 7, the log lines, is next. The pins
-   stay where they are, by the maintainer's word of 2026-12-16, and the tests run on the newest versions too before
-   each release. His choices of 2026-12-04:
+   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so is step 7, the log lines. Step 8, the
+   tables, the sweeps and the walks, is next. The pins stay where they are, by the maintainer's word of 2026-12-16, and
+   the tests run on the newest versions too before each release. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -3443,7 +3465,7 @@ Avalonia 12.1.3, 12.2.1 and 12.2.2, and four things beside them. It merged with 
   cell's value fails, as `Copying a cell's value to the clipboard failed: {Exception}`. Through
   `SerilogAvaloniaSink` it reaches an Avalonia app's log as an `[Avalonia.Log]` line in the form, the
   exception's whole text in its text, so nothing in ScopedEditors changes. Found 2026-11-26, by step 4's
-  search for the packages' old text.
+  search for the packages' old text. Step 7 of `plans/00010` has since put that line in the form itself.
 - **Serilog.Extensions.Hosting's inline overloads close the logger with the host**, beside the
   `dispose: true` step 2 measured. In step 2's web app, `AddSerilog(configuration => …)` and
   `UseSerilog((context, configuration) => …)` each left `Log.Logger` silent by the time `AppMain`'s
