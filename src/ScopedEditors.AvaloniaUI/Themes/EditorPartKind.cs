@@ -167,11 +167,14 @@ internal sealed class EditorPartKind
 
     /// <remarks>
     /// Neither theme names the two, so where each is docked tells them apart. From Avalonia 12.2 on Fluent's command bar
-    /// scrolls the commands in its popup by such a view as well.
+    /// scrolls the commands in its popup by such a view as well. A template of a host's own may scroll a menu or a command
+    /// bar by a view with two bars instead, which have what any view's have.
     /// </remarks>
     private static readonly EditorPartKind ScrolledMenu = new(
         Acts(Ids.ScrollUp, typeof(RepeatButton), null, static () => WrapperStrings.TipScrollMenuUp, static part => DockPanel.GetDock(part) == Dock.Top),
-        Acts(Ids.ScrollDown, typeof(RepeatButton), null, static () => WrapperStrings.TipScrollMenuDown, static part => DockPanel.GetDock(part) == Dock.Bottom));
+        Acts(Ids.ScrollDown, typeof(RepeatButton), null, static () => WrapperStrings.TipScrollMenuDown, static part => DockPanel.GetDock(part) == Dock.Bottom),
+        Shows(Ids.HorizontalScroll, typeof(ScrollBar), "PART_HorizontalScrollBar", static () => WrapperStrings.NameScrollHorizontal),
+        Shows(Ids.VerticalScroll, typeof(ScrollBar), "PART_VerticalScrollBar", static () => WrapperStrings.NameScrollVertical));
 
     /// <remarks>
     /// Both themes' templates call the buttons of the two bars by the same four names, the first being the one at the left and

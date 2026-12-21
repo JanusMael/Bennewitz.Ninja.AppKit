@@ -221,8 +221,53 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
         }, CancellationToken.None);
 
     /// <summary>
-    /// Where a host refuses a link the focus it is given back, the text asks for nothing more to be brought into view on
-    /// that link's account, and still lets what is asked for after that through: another of its links comes into view.
+    /// Where a host's handler moves the focus on to another link of the text as the text gives it back, what is above hears
+    /// that link's focus come, whether the handler acts as the focus is coming back or once it has.
+    /// </summary>
+    [Theory]
+    [InlineData(HostTheme.Semi, true)]
+    [InlineData(HostTheme.Semi, false)]
+    [InlineData(HostTheme.Fluent, true)]
+    [InlineData(HostTheme.Fluent, false)]
+    public Task A_link_a_host_moves_the_focus_on_to_as_it_is_given_back_is_heard_above_the_text(HostTheme theme, bool asItComes) =>
+        Session.Dispatch(() =>
+        {
+            Palette.Use(Application.Current!, theme);
+            LinkifiedTextBlock text = new() { SourceText = $"See {First} or {Second}" };
+
+            ShownContent.WhileShown([text], window =>
+            {
+                HyperlinkButton[] links = DescriptionLinks.In(text);
+                List<int> heard = [];
+                window.AddHandler(InputElement.GotFocusEvent, (_, e) => heard.Add(Array.IndexOf(links, e.Source)));
+                links[1].Focus(NavigationMethod.Tab);
+                Assert.Equal([1], heard);
+
+                if (asItComes)
+                {
+                    window.AddHandler(InputElement.GettingFocusEvent, (_, e) =>
+                    {
+                        if (ReferenceEquals(e.NewFocusedElement, links[1]))
+                        {
+                            Assert.True(e.TrySetNewFocusedElement(links[0]), "The focus could not be sent to the other link.");
+                        }
+                    });
+                }
+                else
+                {
+                    links[1].GotFocus += (_, _) => links[0].Focus();
+                }
+
+                text.Margin = new Thickness(0, 3, 0, 0);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(links[0].IsFocused, "The other link does not have the focus the host gave it.");
+                Assert.Equal([1, 0], heard);
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
+    /// Where a host refuses a link the focus it is given back, the text stops nothing after that: a person who goes to that link
+    /// again finds it brought into view.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -237,10 +282,11 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
                 HyperlinkButton[] links = DescriptionLinks.In(text);
                 DescriptionLinks.PressKey(window, PhysicalKey.Tab);
                 Assert.True(links[0].IsFocused, "Tab did not reach the first link.");
+                bool refuses = true;
                 bool refused = false;
                 window.AddHandler(InputElement.GettingFocusEvent, (_, e) =>
                 {
-                    if (ReferenceEquals(e.NewFocusedElement, links[0]))
+                    if (refuses && ReferenceEquals(e.NewFocusedElement, links[0]))
                     {
                         refused = e.TryCancel();
                     }
@@ -251,10 +297,15 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
                 Assert.True(refused, "The link was not given the focus back, so nothing refused it.");
                 Assert.False(links[0].IsFocused, "The link has the focus it was refused.");
 
-                double before = viewer.Offset.Y;
-                links[1].BringIntoView();
+                // The host refuses no more, and the person comes back to the link from the end of the text.
+                refuses = false;
+                viewer.ScrollToEnd();
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(viewer.Offset.Y > before, $"The text is still at {viewer.Offset.Y}: the second link was not brought into view.");
+                double end = viewer.Offset.Y;
+                links[0].Focus(NavigationMethod.Tab);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(links[0].IsFocused, "The link does not have the focus the person gave it.");
+                Assert.True(viewer.Offset.Y < end, $"The text is still at {viewer.Offset.Y}: the link was not brought into view.");
             }
             finally
             {
