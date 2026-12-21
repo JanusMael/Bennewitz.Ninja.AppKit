@@ -165,7 +165,10 @@ internal sealed class EditorPartKind
         Shows(Ids.HorizontalScroll, typeof(ScrollBar), "PART_HorizontalScrollbar", static () => WrapperStrings.NameScrollHorizontal),
         Shows(Ids.VerticalScroll, typeof(ScrollBar), "PART_VerticalScrollbar", static () => WrapperStrings.NameScrollVertical));
 
-    /// <remarks>Neither theme names the two, so where each is docked tells them apart.</remarks>
+    /// <remarks>
+    /// Neither theme names the two, so where each is docked tells them apart. From Avalonia 12.2 on Fluent's command bar
+    /// scrolls the commands in its popup by such a view as well.
+    /// </remarks>
     private static readonly EditorPartKind ScrolledMenu = new(
         Acts(Ids.ScrollUp, typeof(RepeatButton), null, static () => WrapperStrings.TipScrollMenuUp, static part => DockPanel.GetDock(part) == Dock.Top),
         Acts(Ids.ScrollDown, typeof(RepeatButton), null, static () => WrapperStrings.TipScrollMenuDown, static part => DockPanel.GetDock(part) == Dock.Bottom));
@@ -279,7 +282,7 @@ internal sealed class EditorPartKind
     internal static EditorPartKind? Of(TemplatedControl control) => control switch
     {
         ScrollBar bar => bar.Orientation == Avalonia.Layout.Orientation.Horizontal ? HorizontalBar : VerticalBar,
-        ScrollViewer viewer => viewer.TemplatedParent is MenuBase or MenuItem ? ScrolledMenu : Scrolled,
+        ScrollViewer viewer => viewer.TemplatedParent is MenuBase or MenuItem or CommandBar ? ScrolledMenu : Scrolled,
         TextBox => Box,
         ComboBox => Combo,
         TreeViewItem => Node,

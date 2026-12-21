@@ -100,8 +100,10 @@
     </Style>
 
     <!-- The two buttons Semi's template puts in a text box, hidden until a host shows them; the
-         box of an editable combo box has neither. Fluent puts its own in a box of the class
-         clearButton or revealPasswordButton alone, which no box of the package's carries. -->
+         box of an editable combo box has neither. The one that reveals the text is a plain toggle
+         button in Semi 12.1.0 and a switch in 12.1.0.2, so its selector takes any kind of one.
+         Fluent puts its own in a box of the class clearButton or revealPasswordButton alone,
+         which no box of the package's carries. -->
     <Style Selector="TextBox.StringInput, TextBox.PathInput, TextBox.NewItemInput,
                      NumericUpDown.NumberInput /template/ TextBox#PART_TextBox,
                      AutoCompleteBox.FreeFormEnumInput /template/ TextBox#PART_TextBox">
@@ -113,7 +115,7 @@
                                     Converter={x:Static ctrl:EditorAutomationIds.Part},
                                     ConverterParameter={x:Static ctrl:EditorAutomationIds.Clear}}" />
         </Style>
-        <Style Selector="^ /template/ ToggleButton#PART_RevealButton">
+        <Style Selector="^ /template/ :is(ToggleButton)#PART_RevealButton">
             <Setter Property="AutomationProperties.Name" Value="{x:Static themes:EditorPartWords.RevealText}" />
             <Setter Property="ToolTip.Tip" Value="{x:Static themes:EditorPartWords.RevealText}" />
             <Setter Property="AutomationProperties.AutomationId"

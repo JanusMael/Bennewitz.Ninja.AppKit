@@ -93,7 +93,6 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         // Set, where a default value would lose to a host's style for every text block: a description is a paragraph, and
         // one kept from wrapping ends at the edge of its row.
         TextWrapping = TextWrapping.Wrap;
-        AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= _givingTheFocusBack);
     }
 
     /// <summary>The source text to linkify. Set this rather than <see cref="TextBlock.Text"/>,
@@ -156,12 +155,23 @@ public sealed partial class LinkifiedTextBlock : TextBlock
 
     /// <inheritdoc />
     /// <remarks>
+    /// The focus a link is given back as its text is arranged goes no further than the text. What is above it never heard
+    /// the focus go, and a scroll viewer that heard it come would bring the link into view, which pulls back whoever
+    /// scrolls the text away from it. ⚠ It is stopped here, and not as the scroll viewer asks: Avalonia 12.2 makes that
+    /// request once the layout is done, when nothing tells it from one for a link a person went to.
+    /// </remarks>
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        e.Handled |= _givingTheFocusBack;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
     /// ⚠ Each time a text block is arranged it takes the controls in its text out of the visual tree and puts them back
-    /// (Avalonia 12.1.3), which takes the keyboard's focus from one that has it. A text is arranged again whenever it
-    /// moves in its parent, so Tab to a link that a scroll viewer had to bring into view lost the focus at once, and the
-    /// next Tab began again at the window's first control. So the link that had the focus is given it back, and the
-    /// request that makes of a scroll viewer, to bring the link into view, goes no further than the text: it would pull
-    /// back whoever scrolls the text away from the link.
+    /// (Avalonia 12.1.3 and 12.2.1), which takes the keyboard's focus from one that has it. A text is arranged again
+    /// whenever it moves in its parent, so Tab to a link that a scroll viewer had to bring into view lost the focus at
+    /// once, and the next Tab began again at the window's first control. So the link that had the focus is given it back.
     /// <para>
     /// It is given back as the link comes back into the tree, before the text arranges it: a link is measured again
     /// there, and one that a host's style sizes while it has the focus would be measured without it, then change its

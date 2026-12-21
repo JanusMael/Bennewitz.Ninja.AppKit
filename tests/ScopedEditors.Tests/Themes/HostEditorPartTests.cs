@@ -146,6 +146,45 @@ public sealed class HostEditorPartTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
+    /// The two buttons by which a command bar scrolls the commands in its popup have what a menu's have, where a theme scrolls
+    /// them by a menu's view, as Fluent does from Avalonia 12.2 on.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task The_buttons_that_scroll_a_command_bar_s_popup_have_what_a_menu_s_have(HostTheme theme) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        CommandBar bar = new()
+        {
+            Template = new FuncControlTemplate<CommandBar>((_, _) => new Panel
+            {
+                Children = { new Popup { Child = new ScrollViewer { Template = new FuncControlTemplate<ScrollViewer>((_, scope) => AsAMenu(scope)) } } },
+            }),
+        };
+        Control row = HostEditors.Row(Path, bar);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            StandardControls.ShowEach(row);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(
+            [
+                new ThemeParts.Part(Path + "#scroll-down", "[TipScrollMenuDown]", "[TipScrollMenuDown]"),
+                new ThemeParts.Part(Path + "#scroll-up", "[TipScrollMenuUp]", "[TipScrollMenuUp]"),
+            ], ThemeParts.InOrder(ThemeParts.In(row)));
+        });
+
+        static Control AsAMenu(INameScope scope) => new DockPanel
+        {
+            Children =
+            {
+                new RepeatButton { [DockPanel.DockProperty] = Dock.Top }, new RepeatButton { [DockPanel.DockProperty] = Dock.Bottom },
+                new ScrollContentPresenter { Name = "PART_ContentPresenter" }.RegisterInNameScope(scope),
+            },
+        };
+    }, CancellationToken.None);
+
+    /// <summary>
     /// The table of controls holds each interactive part that either theme writes in a control of Avalonia's two packages, by
     /// its control, its type and its name, but for a grid's group's, which <see cref="HostEditorIdTests"/> reads in a grid with
     /// groups. So a raise of Avalonia or of Semi that brings another fails here until the table, and the package, has it.

@@ -4,7 +4,9 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -113,6 +115,48 @@ public sealed class ThemePartTests : IDisposable
                 ThemeParts.ControlsIn(row).Where(part => !AutomationProperties.GetAutomationId(part)!.StartsWith($"{Path}.inside", StringComparison.Ordinal)),
                 part => Assert.NotEqual(true, GivenPart.Find(part)?.IsInRow));
         });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// The button that reveals a box's text has all of it from the package's styles whichever kind of toggle a theme makes it:
+    /// Semi 12.1.0 writes a plain toggle button there, and 12.1.0.2 a switch of the same name.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(ToggleButton))]
+    [InlineData(typeof(ToggleSwitch))]
+    public Task The_button_that_reveals_a_text_has_it_all_whichever_toggle_a_theme_makes_it(Type kind) => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        Palette.Use(application, HostTheme.Semi);
+        application.Styles.Add(new Style(selector => selector.OfType<TextBox>())
+        {
+            Setters = { new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<TextBox>((_, scope) => WithAToggle(scope))) },
+        });
+        WrapperStrings.Resolver = ThemeParts.InBrackets;
+        PropertyEditorWrapper row = Row("String", Path);
+        PropertyEditorWrapper.SetIsRow(row, false);
+
+        ShownContent.WhileShown([row], _ =>
+        {
+            ToggleButton reveals = Assert.Single(row.GetVisualDescendants().OfType<ToggleButton>(), toggle => toggle.Name == "PART_RevealButton");
+            Assert.IsType(kind, reveals);
+            Assert.Equal(new ThemeParts.Part(Path + "#reveal", "[TipRevealText]", "[TipRevealText]"), ThemeParts.Read(reveals));
+            Assert.Null(GivenPart.Find(reveals));
+        });
+
+        Panel WithAToggle(INameScope scope)
+        {
+            ToggleButton toggle = Assert.IsAssignableFrom<ToggleButton>(Activator.CreateInstance(kind));
+            toggle.Name = "PART_RevealButton";
+            return new Panel
+            {
+                Children =
+                {
+                    new TextPresenter { Name = "PART_TextPresenter" }.RegisterInNameScope(scope),
+                    toggle.RegisterInNameScope(scope),
+                },
+            };
+        }
     }, CancellationToken.None);
 
     /// <summary>
