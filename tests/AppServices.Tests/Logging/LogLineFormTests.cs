@@ -52,6 +52,7 @@ public sealed class LogLineFormTests
     [InlineData("[App.Start] app={App} ")]
     [InlineData("[App.Start]  app={App}")]
     [InlineData("[App.Start] app={App:l}")]
+    [InlineData("[App.Start] app=\"{App:l}\"")]
     [InlineData("[App.Start] app={0}")]
     [InlineData("[App.Start] app={@App}")]
     [InlineData("[App.Start] app={$App}")]
@@ -61,6 +62,8 @@ public sealed class LogLineFormTests
     [InlineData("[Failure.Repeat] message=\"{Message}")]
     [InlineData("[Failure.Repeat] message='{Message}'")]
     [InlineData("[Failure.Repeat] reason=repeated: more")]
+    [InlineData("[Failure.Repeat] type={Type}\n")]
+    [InlineData("[App.Exit]\n")]
     public void A_template_out_of_the_form_is_refused(string template)
     {
         Assert.ThrowsAny<XunitException>(() => LogLineForm.Holds(template));

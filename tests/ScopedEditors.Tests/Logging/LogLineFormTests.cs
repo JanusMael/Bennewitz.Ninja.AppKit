@@ -26,6 +26,7 @@ public sealed class LogLineFormTests
         { "[Editor.CopyFailed] reason={Reason} ", ["a"] },
         { "[Editor.CopyFailed]  reason={Reason}", ["a"] },
         { "[Editor.CopyFailed] reason={Reason:l}", ["a"] },
+        { "[Editor.CopyFailed] reason=\"{Reason:l}\"", ["a"] },
         { "[Editor.CopyFailed] reason={0}", ["a"] },
         { "[Editor.CopyFailed] reason={@Reason}", ["a"] },
         { "[Editor.CopyFailed] reason={$Reason}", ["a"] },
@@ -35,11 +36,16 @@ public sealed class LogLineFormTests
         { "[Editor.CopyFailed] reason=\"{Reason}", ["a"] },
         { "[Editor.CopyFailed] reason='{Reason}'", ["a"] },
         { "[Editor.CopyFailed] reason=clipboard: closed", [] },
+        { "[Editor.CopyFailed] reason={Reason}\n", ["a"] },
+        { "[Editor.CopyFailed]\n", [] },
     };
 
     /// <summary>Values the form does not write, each where its reason is bare: an object, and a text that would run into the next pair.</summary>
     public static TheoryData<object?> NotWritten =>
-        [(object?)null, new InvalidOperationException("no text"), LogEventLevel.Warning, TimeSpan.FromSeconds(1), new[] { 1, 2 }, "", "no text", "\"no\""];
+    [
+        (object?)null, new InvalidOperationException("no text"), LogEventLevel.Warning, TimeSpan.FromSeconds(1), DateTime.UnixEpoch, DateTimeOffset.UnixEpoch,
+        Guid.Empty, 'a', new[] { 1, 2 }, "", "no text", "\"no\"", "text\n",
+    ];
 
     [Theory]
     [MemberData(nameof(InTheForm))]
