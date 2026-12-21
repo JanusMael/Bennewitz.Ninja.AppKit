@@ -79,8 +79,8 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     /// <summary>The links of the line as it is now.</summary>
     private readonly List<LinkInLine> _links = [];
 
-    /// <summary>True while a link that had the focus before the text was arranged is given it back.</summary>
-    private bool _givingTheFocusBack;
+    /// <summary>The link that had the focus before the text was arranged, while the text is arranged and gives it back.</summary>
+    private HyperlinkButton? _givenTheFocusBack;
 
     static LinkifiedTextBlock() =>
         AutomationProperties.AutomationIdProperty.OverrideDefaultValue<LinkifiedTextBlock>(EditorAutomationIds.LinkifiedText);
@@ -155,15 +155,16 @@ public sealed partial class LinkifiedTextBlock : TextBlock
 
     /// <inheritdoc />
     /// <remarks>
-    /// The focus a link is given back as its text is arranged goes no further than the text. What is above it never heard
-    /// the focus go, and a scroll viewer that heard it come would bring the link into view, which pulls back whoever
-    /// scrolls the text away from it. ⚠ It is stopped here, and not as the scroll viewer asks: Avalonia 12.2 makes that
-    /// request once the layout is done, when nothing tells it from one for a link a person went to.
+    /// The focus a link is given back as its text is arranged goes no further than the text. What is above it did not hear
+    /// it go, the link being out of the tree then, and a scroll viewer that heard it come would bring the link into view,
+    /// which pulls back whoever scrolls the text away from it. ⚠ It is stopped here, and not as the scroll viewer asks:
+    /// Avalonia 12.2 makes that request once the layout is done, when nothing tells it from one for a link a person went
+    /// to. The focus of any other link is let through, since a host's handler may move it on during the arrange.
     /// </remarks>
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         base.OnGotFocus(e);
-        e.Handled |= _givingTheFocusBack;
+        e.Handled |= _givenTheFocusBack is { } link && ReferenceEquals(e.Source, link);
     }
 
     /// <inheritdoc />
@@ -187,14 +188,14 @@ public sealed partial class LinkifiedTextBlock : TextBlock
 
         NavigationMethod asItWasShown = focused.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
         focused.AttachedToVisualTree += GiveTheFocusBack;
-        _givingTheFocusBack = true;
+        _givenTheFocusBack = focused;
         try
         {
             return base.ArrangeOverride(finalSize);
         }
         finally
         {
-            _givingTheFocusBack = false;
+            _givenTheFocusBack = null;
             focused.AttachedToVisualTree -= GiveTheFocusBack;
         }
 

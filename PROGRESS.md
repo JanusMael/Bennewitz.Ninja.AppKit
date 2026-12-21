@@ -2810,9 +2810,9 @@ of `plans/00010`, which names neither version. Nothing is released.
 - **In a host's editor the two buttons by which Fluent's command bar scrolls its popup had nothing.** Avalonia 12.2's
   Fluent puts the commands in a view it made for menus, with two buttons no theme names; they have what a menu's have.
 - **Left for whoever raises the pins**, 4 tests, each true of the pinned versions: a button whose content is a control
-  is named by the content's type, where 12.2.1 leaves it with no name; a tree item's chevron is the only way to expand
-  it, where 12.2.1's item expands through its own peer; and the parts of a command bar, and the ids of a view of every
-  control, which hold the two buttons more there.
+  is named by the content's type, where 12.2.1 names it by the first text in that content; a tree item's chevron is
+  the only way to expand it, where 12.2.1's item expands through its own peer; and the parts of a command bar, and the
+  ids of a view of every control, which hold the two buttons more there.
 - **One build serves them all.** The package's assemblies and tests, built on the pins and run with Avalonia 12.2.2 and
   Semi 12.2.0: the same 4 are red, and nothing else. AppServices' 1043 tests give no failure on Avalonia 12.2.2, the
   usual 16 of them skipped.
@@ -2825,6 +2825,29 @@ of `plans/00010`, which names neither version. Nothing is released.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2090
   tests, 2074 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
   rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
+**What the review of that change found**, put right 2026-12-21 in a change of its own. It found the three fixes sound on
+Avalonia 12.1.3, 12.2.1 and 12.2.2, and four things beside them. It merged with them, its pull request naming each
+(JanusMael/Bennewitz.Ninja.AppKit#92). Nothing is released.
+- **A move of the focus to another link of the text went unheard.** The text stopped the focus of any link while it was
+  arranged, so where a host's own handler moved the focus on as it was given back, nothing above the text heard the link
+  it went to. The text stops the one link it gives the focus back now.
+- **A command bar that scrolls by a plain view lost that view's two bars.** Only a host's own template has one, and a
+  menu's lost them before. Both have what any view's bars have now.
+- **A test could no longer fail for what it is there for.** Where a host refuses a link the focus, the text is to stop
+  nothing after that; the test asked for a link to be brought into view, which the text stops no more. It goes to the
+  link again now, and sees it come into view.
+- **A record was wrong**: Avalonia 12.2.1 does name a button whose content is a control, by the first text in it. It is
+  corrected above, and what a host hears where the focus goes elsewhere in between, under "Drift from `plans/00010`".
+- **The tests**, 8 more: a link the focus is moved on to, by a handler as it comes back and once it has, and a command
+  bar and a menu that scroll by a plain view, each under both themes.
+- **Seen red:** 3 planted breaks, each alone in a copy of the tree green before and after: every link's focus stopped
+  during the arrange, the one link's stopped for good, and a menu's view without the two bars. Each turned red the tests
+  aimed at it.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2098
+  tests, 2082 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new. On Avalonia 12.2.2 and
+  Semi 12.2.0, the pins raised in a copy, the same 4 of the family's 1055 are red as before it.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3484,8 +3507,10 @@ of `plans/00010`, which names neither version. Nothing is released.
   view, and pull back whoever scrolled the text away from it. Three things stay so, measured 2026-12-15 and 2026-12-16:
   a host that listens above the text for `GettingFocus`, or for handled events too, hears the link again at each such
   arrange, with no `LostFocus` between; in a popup, each such arrange gives the focus to the control of the window that
-  had it before and takes it back, so that control hears both; and a line built again, by a new text or another
-  contract, holds new links, to which the focus of an old one does not pass. Held by `LinkifiedTextBlockFocusTests`.
+  had it before and takes it back, so that control hears both, and what is above the two hears that control lose the
+  focus last and not the link have it again, as it does where a host's handler of the link's `LostFocus` sends the
+  focus elsewhere; and a line built again, by a new text or another contract, holds new links, to which the focus of
+  an old one does not pass. Held by `LinkifiedTextBlockFocusTests`.
 - **The package writes a third line, `[Editor.LinkFailed] reason={Reason}`**, where decision 11 names two: an opener that
   throws is caught in the click's handler, since an exception that escaped it would end the process over a link, and is
   said in one Warning. `main` left it in a task nobody observed. Step 7's test of the package's lines holds it too.

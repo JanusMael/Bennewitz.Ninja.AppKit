@@ -185,6 +185,42 @@ public sealed class HostEditorPartTests : IDisposable
     }, CancellationToken.None);
 
     /// <summary>
+    /// A command bar or a menu whose template, a host's own, scrolls by a plain view has the view's two bars told as any
+    /// view's are, though the two scroll by a menu's view in the themes.
+    /// </summary>
+    [Theory]
+    [InlineData(HostTheme.Semi, false)]
+    [InlineData(HostTheme.Semi, true)]
+    [InlineData(HostTheme.Fluent, false)]
+    [InlineData(HostTheme.Fluent, true)]
+    public Task A_plain_view_a_host_scrolls_its_commands_by_has_what_any_view_has(HostTheme theme, bool isMenu) => Session.Dispatch(() =>
+    {
+        HostEditors.Start(theme);
+        ThemeParts.Part[] ofAnyView = PartsOf(APlainView());
+        Assert.Contains(ofAnyView, part => part.Id == Path + "#hscroll" && !string.IsNullOrEmpty(part.Name));
+        Assert.Contains(ofAnyView, part => part.Id == Path + "#vscroll" && !string.IsNullOrEmpty(part.Name));
+
+        TemplatedControl commands = isMenu ? new Menu() : new CommandBar();
+        commands.Template = new FuncControlTemplate<TemplatedControl>((_, _) => new Panel { Children = { APlainView() } });
+        Assert.Equal(ofAnyView, PartsOf(commands));
+
+        static ScrollViewer APlainView() => new() { Content = new Border { Width = 5000, Height = 5000 } };
+
+        ThemeParts.Part[] PartsOf(Control editor)
+        {
+            Control row = HostEditors.Row(Path, editor);
+            ThemeParts.Part[] parts = [];
+            ShownContent.WhileShown([row], _ =>
+            {
+                StandardControls.ShowEach(row);
+                Dispatcher.UIThread.RunJobs();
+                parts = [.. ThemeParts.InOrder(ThemeParts.In(row))];
+            });
+            return parts;
+        }
+    }, CancellationToken.None);
+
+    /// <summary>
     /// The table of controls holds each interactive part that either theme writes in a control of Avalonia's two packages, by
     /// its control, its type and its name, but for a grid's group's, which <see cref="HostEditorIdTests"/> reads in a grid with
     /// groups. So a raise of Avalonia or of Semi that brings another fails here until the table, and the package, has it.
