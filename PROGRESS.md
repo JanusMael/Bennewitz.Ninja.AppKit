@@ -2996,6 +2996,33 @@ had passed every one. Nothing is released.
   conforms, and the rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new. On
   Avalonia 12.2.2 and Semi 12.2.0, the pins raised in a copy, 11 of the family's 1413 are red, the same 11 as before.
 
+**`plans/00010` step 9: ScopedEditors' README**, written 2026-12-16 as decision 16 gives it, and held to `main` as steps
+6f to 8 leave it on 2026-12-23. Nothing is released, and no code changes.
+- **`docs/scopededitors.md`, which nuget.org shows for each of the three packages, tells a host what it gets and how to
+  change it**: which theme file to include, with Semi, beside another theme or in one window alone; the palette, and a
+  value of the host's own for each theme; the style classes, and which of the host's styles win; the four templates; the
+  links in a description, and the contract by which a variable is one; each control's name, tooltip and id, with the
+  table of roles; an editor and a row of the host's own, and what the package leaves alone there; every word, with its
+  key and its default, and how Semi's own words are translated; and the log lines.
+- **Its note on upgrading from `2026.4.1116`** has in a table what no longer compiles, or no longer does what it did,
+  with what takes its place, and under it what a person, a screen reader, a UI test or a host's style finds otherwise:
+  each change decision 16 lists, those the records of steps 2 to 8 add under "What breaks", and those their judges
+  found.
+- **It was held to the code in four ways.**
+  - Its tables of colours, style classes and words were filled from the sources, each name described once and none
+    besides. No test holds them there: `docs/AGENTS.md` names the files each row is kept in step with.
+  - Its examples are an app, built against the three packages as `release.yml` packs them, and run headless under Semi,
+    under Fluent and in one window that includes `Editors.axaml` alone: each of 51 readings is what the text says. They
+    read what the text's examples show and not every sentence of it.
+  - Package validation against `2026.4.1116` reports no break in `.Abstractions`, one in `.ViewModels` and ten in
+    `.Avalonia`, each in the note.
+  - A copy of ClaudeForge's sources, its `main` at `ceb2fb12` of 2026-12-14, was brought to these packages by the note
+    alone on 2026-12-16, and built again on 2026-12-23 with the packages as they are now. The app compiles; what is left
+    are five of its test files, each of which names a type the table lists as gone. None of its tests was run.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2460
+  tests, 2444 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3062,10 +3089,11 @@ had passed every one. Nothing is released.
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
-   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so are step 7, the log lines, and step 8,
-   the tables, the sweeps and the walks. Step 9, the README, is next. The pins stay where they are, by the
-   maintainer's word of 2026-12-16, and the tests run on the newest versions too before each release. His choices of
-   2026-12-04:
+   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so are step 7, the log lines, step 8, the
+   tables, the sweeps and the walks, and step 9, the README. Step 10, the release (item 4), waits for the maintainer's
+   word, and step 11 tells ClaudeForge, OpenForge2k, Templates and the XamlQuality session, each in a text they approve.
+   The pins stay where they are, by the maintainer's word of 2026-12-16, and the tests run on the newest versions too
+   before each release. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -3164,6 +3192,17 @@ had passed every one. Nothing is released.
 8. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
+9. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
+   the maintainer approved on 2026-12-16, gives every project one target, `net11.0`, and never two; whatever uses a
+   library moves before it. AppKit stays on `net10.0` until ClaudeForge and DiffView, its users outside Templates,
+   have moved, and then moves on the maintainer's word; ScopedEditors' next release (item 4) goes out on `net10.0`
+   first. Tried on 2026-12-23 in a throwaway copy, on Windows with SDK 11.0.101: with `Directory.Build.props`' target,
+   `global.json`'s SDK and `Microsoft.AspNetCore.Mvc.Testing` at 11.0.1, and nothing else changed, 0 warnings, the
+   tests, the trim baseline, the native AOT probe and the pack are as on .NET 10, and Templates' `repo-conventions.cs`
+   of 2026-12-16 conforms, where this repository's still asks for `net10.0`. Linux and macOS were not tried. One thing
+   behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
+   on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
+   Templates session was told this the same day, in a text the maintainer approved.
 
 ## Drift from `plans/00002`
 
