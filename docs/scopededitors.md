@@ -74,7 +74,8 @@ The examples below name the package's namespaces so:
 <Window xmlns:behaviors="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors"
         xmlns:controls="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls"
         xmlns:templates="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Templates"
-        xmlns:themes="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes" ...>
+        xmlns:themes="using:Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes"
+        xmlns:vm="using:Bennewitz.Ninja.ScopedEditors.ViewModels" ...>
 ```
 
 **Fonts.** Two families are bundled, so monospaced text draws the same face on every platform:
@@ -88,6 +89,87 @@ Prefer NL, the no-ligature cut, wherever the text is literal — a path, a comma
 ligature draws `!=` or `->` as one glyph, so what the user reads stops matching the file. Ask only for
 the weights listed: any other resolves silently to the nearest one. Both families are OFL 1.1, and the
 licence travels in the assembly beside them.
+
+## Showing a property
+
+A property's row is a `PropertyEditorWrapper` whose data is a `PropertyEditorViewModel`. A factory makes one
+for each of your schemas, and your code loads what it edits and saves it:
+
+```csharp
+CompositePropertyEditorFactory factory = new();
+factory.Register(
+    schema => schema.Name == "hooks",
+    (schema, workspace, scope, context) => new HooksEditorViewModel(schema, scope));
+
+IReadOnlyList<PropertyEditorViewModel> editors = factory.CreateForGroup(schemas, workspace, scope);
+foreach (PropertyEditorViewModel editor in editors)
+{
+    editor.LoadFromValue(workspace.GetValue(editor.Path), scope);
+    editor.PropertyChanged += (_, change) =>
+    {
+        if (change.PropertyName != nameof(PropertyEditorViewModel.IsModified))
+        {
+            return;
+        }
+
+        if (editor.IsModified)
+        {
+            workspace.SetValue(editor.Path, editor.ToValue(), scope);
+        }
+        else
+        {
+            workspace.RemoveValue(editor.Path, scope);
+        }
+    };
+}
+```
+
+```xml
+<ItemsControl ItemsSource="{Binding Editors}">
+  <ItemsControl.ItemTemplate>
+    <DataTemplate x:DataType="vm:PropertyEditorViewModel">
+      <controls:PropertyEditorWrapper />
+    </DataTemplate>
+  </ItemsControl.ItemTemplate>
+</ItemsControl>
+```
+
+`schemas`, `workspace` and `scope` are yours, through `IEditorSchema`, `IEditorWorkspace` and `IEditorScope`.
+`IsModified` is raised at every change of the value, and not only at the first.
+
+**An editor of your own** is a view model that you register, as `HooksEditorViewModel` is above, and a view
+that a template in the application's `DataTemplates` gives it:
+
+```xml
+<Application.DataTemplates>
+  <DataTemplate DataType="local:HooksEditorViewModel">
+    <local:HooksEditorView />
+  </DataTemplate>
+</Application.DataTemplates>
+```
+
+A schema that nothing you register matches takes the package's editor for its `ValueType`.
+
+⚠ **`Dictionary`, `Complex` and `Unknown` have no editor of the package's,** so such a value gets a text box.
+The box is empty where the value is a map or a list, and what is typed into it is saved in that value's place.
+The view model says that no editor matches in `UnsupportedShapeNotice`, which the package's row does not show,
+as it shows no `HeaderActionText`: register an editor for these values, or show the notice yourself.
+
+**Three more controls** serve a view beside its rows:
+
+```xml
+<DataGrid behaviors:CopyValue.IsEnabled="True" AutomationProperties.AutomationId="variables" ... />
+
+<controls:JsonHighlightBlock Json="{Binding Json}" AutomationProperties.AutomationId="preview" />
+
+<controls:TipCell Tip="{Binding Description}">
+  <TextBlock Text="{Binding Name}" />
+</controls:TipCell>
+```
+
+`CopyValue` adds an item to a grid's context menu that copies the cell under the right button.
+`JsonHighlightBlock` shows a JSON text highlighted, which a person can select and copy. `TipCell`, in the
+template of a grid's cell, shows its tooltip over the whole cell and not over its text alone.
 
 ## Colours
 
@@ -123,8 +205,9 @@ namespace, holds each key as a constant:
 | `LE.DangerBorder` | Nothing of the package's: the border of a warning banner of yours | `#C62828` | `#C62828` |
 
 On the window of Semi's and of Fluent's theme, in Light and in Dark, a colour that paints text reads at
-4.5:1 or more, a glyph or a border at 3:1 or more, and the line below a row at 1.5:1 or more. A theme
-variant that inherits neither Light nor Dark takes the Light values.
+4.5:1 or more, a glyph or a border at 3:1 or more, and the line below a row at 1.5:1 or more. The text of a
+badge is measured on the badge's fill, not on the window, where it may not be readable. A theme variant that
+inherits neither Light nor Dark takes the Light values.
 
 A host overrides a key by declaring it in `Application.Resources`, in its theme dictionaries for a colour
 of each theme:
@@ -188,7 +271,7 @@ A row's parts:
 | `PropertyEditor` | The row itself |  |
 | `RowDivider` | The border that draws the line below the row | Its line |
 | `ResetButton` | The reset button |  |
-| `PropertySeverity` | What shows the setting's severity; its font size is the one the glyph is scaled from |  |
+| `PropertySeverity` | What shows the setting's severity, its glyph scaled from the 14 its markup sets |  |
 | `PropertyHeading` | The fill behind the property's name | Its fill |
 | `PropertyHeadingLabel` | The property's name | Its text |
 | `PropertyScope` | What shows the scope the value comes from |  |
@@ -279,7 +362,8 @@ a severity, which sets its foreground. A style of yours gives another property t
 **A scope's badge** carries the class `Scope-` and then the scope's `Id`, as `Scope-user`, by which a host
 colours each of its scopes; a badge no style names is filled with `LE.ScopeBadgeBrush`. A selector reads
 that class whole where the id holds letters and digits, of any script, `-` and `_`. An id with a space, a
-`.`, a `:`, a `#`, a `/` or other punctuation gives a class no selector can name.
+`.`, a `:`, a `#`, a `/` or other punctuation gives a class that no selector in markup can name, and one
+written in C# can: `new Style(x => x.OfType<Border>().Class("Scope-my team"))`.
 
 ## Templates
 
@@ -300,8 +384,8 @@ Four values each have a data template, so any control that presents content show
 `Editors.axaml` puts the four in the application's `DataTemplates`, after every template the host declares
 there, so a template of yours for one of these values is found first, in a row as well. Content already on
 screen keeps the template that built it until its value is presented again. The package keeps its four last
-as that collection changes, so code of yours that listens to the collection hears of their moves before it
-hears of the change that called for them.
+as that collection changes, so code of yours that began to listen to the collection after the include hears
+of their moves before it hears of the change that called for them.
 
 Each builds new content for each value, and reads its words as it builds it. A button or a list item that
 shows one of the four is named by what it shows, in words, so a screen reader reads a severity's word
@@ -324,17 +408,20 @@ A row's description is a `LinkifiedTextBlock`, which a host can show on its own:
                              AutomationProperties.AutomationId="{Binding DescriptionId}" />
 ```
 
-Each absolute `http` or `https` address in the text is a link. Tab reaches it, Enter and Space press it, and
-UI Automation invokes it. It opens in the user's browser as the press begins, and takes the visited colour
-once it has opened in this process.
+Each absolute `http` or `https` address in the text is a link, and runs to the next white space, so a full
+stop or a bracket right after it is part of it. Tab reaches it, Enter and Space press it, and UI Automation
+invokes it. It opens in the user's browser as the press begins. Once it has opened, it takes the visited
+colour in that text, and in every text built later in the same process; another text already on screen keeps
+its own as it was.
 
-An environment variable's name, capitals with a digit or an underscore among them, is plain text until the
-host says what it knows of them, through `IEnvVarLinks` in `.Abstractions`:
+A word that begins with a capital and holds capitals, digits and underscores alone, with a digit or an
+underscore among them, reads as an environment variable's name: `EDITOR_HOME` does and so does `UTF8`, and
+`PATH` does not. It is plain text until the host sets an `IEnvVarLinks`, of `.Abstractions`:
 
 ```csharp
 public sealed class EnvVarLinks(MainWindowViewModel main) : IEnvVarLinks
 {
-    // Null for a variable the host does not know
+    // Null for a word the host knows nothing of, which is a link all the same
     public string? Describe(string name) => main.DescriptionOf(name);
 
     public void Navigate(string name) => main.ShowEnvironmentVariable(name);
@@ -345,9 +432,10 @@ public sealed class EnvVarLinks(MainWindowViewModel main) : IEnvVarLinks
 <Window controls:LinkifiedTextBlock.EnvVarLinks="{Binding EnvVarLinks}" ...>
 ```
 
-It is inherited, so set once on a window it reaches every description in it. Each name is then a link: its
-tooltip holds what `Describe` gives, and a press calls `Navigate`. Both are called on the UI thread.
-`Describe` is asked as a description is built, so a host whose answers change sets another instance.
+It is inherited, so set once on a window it reaches every description in it. Each such word is then a link: its
+tooltip holds what `Describe` gives, and a press calls `Navigate`. A word that `Describe` gives null for is a
+link too, so `Navigate` may be given a name you do not know. Both are called on the UI thread. `Describe` is
+asked as a description is built, so a host whose answers change sets another instance.
 
 ## Names, tooltips and ids
 
@@ -422,8 +510,9 @@ as `permissions.defaultMode#text#vscroll#up`.
 | A drawer page's toggles, in its compact pane, its top bar and its bottom bar | `#drawer-compact`, `#drawer-top`, `#drawer-bottom` |
 | A navigation page's back button | `#back` |
 
-The package's own rows hold the first ten kinds; the rest are met in an editor of your own, below. A view
-that runs from right to left mirrors its horizontal bar, so `#left` is at the bar's right end there.
+The package's own rows and controls hold the first ten kinds, the tenth in the menu `CopyValue` builds; the
+rest are met in an editor of your own, below. A view that runs from right to left mirrors its horizontal bar,
+so `#left` is at the bar's right end there.
 
 A part that stands for its control, such as the box a person types in inside a number box, has its
 control's name. It is read with its control's help text, or with the error while the value has one, and
@@ -432,7 +521,8 @@ where the window has no room, so that it covers no suggestion.
 
 In these rows and controls the package's styles give a part its name, tooltip and id. A style of yours
 replaces one by the rule under "Style classes"; a control theme of yours reaches only what those styles
-leave unset.
+leave unset. The six names under "Six names, everywhere" are the exception: the package gives each only where
+nothing has set it, here too, so any style or control theme of yours that names one of those parts wins.
 
 ### An editor of your own in a row
 
@@ -464,7 +554,8 @@ What it leaves alone:
 - a name or a tooltip that a control's own code sets, in English: a pager's buttons and pages, and a
   navigation page's back button. To translate one, set it again from your code after the control has;
 - the context menu a theme sets on a text box, on text that can be selected or on a scroll bar, which keeps
-  the theme's words and ids, in the package's own rows too.
+  the theme's words and ids, in the package's own rows too. One that a style of yours sets there is taken for
+  the theme's; one you set on the control itself is not.
 
 Fluent gives the clear and the reveal button of a text box no name, so the package tells each by the control
 theme it holds, `FluentTextBoxButton` or `FluentTextBoxToggleButton`. A button of your own in a box's
@@ -542,7 +633,7 @@ The words of a row, and of the other controls:
 | `TipRemoveItem` | Its tooltip | Remove this item from the list |
 | `LabelObjectSettings` | An object's header, and its name, `{0}` how many settings it has | {0} settings |
 | `TipObjectSettings` | The tooltip of an object's header, and the help text of its expander | Show or hide this object's settings |
-| `LabelNoStructuredEditor` | The notice on a value no editor matches, which is shown as a text box | No structured editor matches this value's shape — it is shown as a plain text box. Register a specialized editor factory to edit it properly. |
+| `LabelNoStructuredEditor` | `UnsupportedShapeNotice` of a value no editor matches, which the package's row does not show | No structured editor matches this value's shape — it is shown as a plain text box. Register a specialized editor factory to edit it properly. |
 | `TipOpenLink` | A link's tooltip and its name, `{0}` the address | Open {0} |
 | `NameGoToEnvVar` | The name of an environment variable's link, `{0}` the variable | Go to {0} |
 | `TipEnvVar` | Its tooltip, where the host does not describe the variable | {0} — click to go to it |
@@ -619,9 +710,11 @@ Every key is public and permanent: a word the package stops showing keeps its ke
 so a resolver written for one version keeps working with every later one. A key a later version adds shows
 its default until the resolver maps it.
 
-**Semi's own words** are Semi's: a date picker's months, a text box's context menu. `SemiBundle.axaml` sets
-them to `en-US`, whatever the system's culture, so that they match the package's. A host that translates the
-package's words replaces Semi's as well, with one of the cultures Semi has, after its styles are loaded:
+**Semi's own words** are Semi's: the "day", "month" and "year" of an empty date picker, a text box's context
+menu. The names of the months are not among them, and follow the current culture. `SemiBundle.axaml` sets
+Semi's words to `en-US`, whatever the system's culture, so that they match the package's. A host that
+translates the package's words replaces Semi's as well, with one of the cultures Semi has, after its styles are
+loaded:
 
 ```csharp
 public override void Initialize()
@@ -639,7 +732,7 @@ reaches a host's log through the host's sink for that logger:
 | Line | When |
 |---|---|
 | `[Editor.Strings] key=… reason=…` | A word of the host's failed, and shows its default: `reason` is `threw`, `gaveNull`, `gaveBlank` or `badPlaceholder`. Once for each key |
-| `[Editor.LinkFailed] reason=…` | A link's address could not be handed to the browser, `reason` the type of what was thrown |
+| `[Editor.LinkFailed] reason=…` | The window's `ILauncher` threw as it was given a link's address, `reason` the type of what was thrown. Avalonia's own for a desktop does not throw: it writes an Error in its area `BclLauncher` and answers false, on which the package writes nothing, and the link does not take the visited colour |
 | `[Editor.CopyFailed] reason=…` | A cell's value could not be copied, `reason` the type of what was thrown |
 
 ## Upgrading from 2026.4.1116
@@ -665,8 +758,9 @@ What no longer compiles, or no longer does what it did, and what takes its place
   on any button, so Enter then opens the address again rather than pressing the window's default button. A
   link takes the visited colour once its address has opened, where a press alone gave it. An address that is
   not absolute is plain text, where it was a link that did nothing. A style of yours for a `HyperlinkButton`
-  reaches them, and wins over the package's where it has a condition, such as `:pointerover`. A row whose
-  description holds a link is 3 pixels higher.
+  reaches them, and wins over the package's where it has a condition, such as `:pointerover`. An address has a
+  tooltip, `Open` and the address, where it had none, and a variable's says "click to go to it", where it said
+  "click to navigate to the Environment section". A row whose description holds a link is 3 pixels higher.
 - **The severities, a danger, a status and a scope show through data templates,** under "Templates", in
   every application, window or control that takes `Editors.axaml` or the bundle. A control of yours there
   that presents one of those values shows it as a row does, where it showed the value's own text, and a
@@ -704,12 +798,13 @@ What no longer compiles, or no longer does what it did, and what takes its place
   with its placeholder. In an editor of your own a calendar's days are read by their dates, where each was
   read by its number, and the first button of a split button that has a name by that name, where it was read
   by what it shows. In the package's rows and controls, a scroll bar's buttons and thumb are named in your
-  words, where the theme named them in English, and a name, a tooltip or an id that your control theme, or a
-  style of yours whose selector names no class or state, gave a part loses to the package's.
-- **A name you give one of the six parts of `AccessibilityNames.axaml` stays yours** outside those, where the
-  package's replaced one from a control theme or from a style before the include. A host that includes the file
-  in one window alone has the six names in every window. A control whose template was applied before the file
-  was loaded keeps its parts unnamed until a template is applied again.
+  words, where the theme named them in English, and a tooltip, an id, or any name but the six of the next
+  point, that your control theme, or a style of yours whose selector names no class or state, gave a part
+  loses to the package's.
+- **A name you give one of the six parts of `AccessibilityNames.axaml` stays yours,** in the package's rows
+  too, where the package's replaced one from a control theme or from a style before the include. A host that
+  includes the file in one window alone has the six names in every window. A control whose template was applied
+  before the file was loaded keeps its parts unnamed until a template is applied again.
 - **The item `CopyValue` adds to a grid's menu has a tooltip and an id,** and takes its words from your resolver.
 - **The second of two equal items in a list has an id of its own,** and its remove button removes that item,
   through `StringArrayPropertyEditorViewModel.RemoveItemAtCommand`, where it removed the first.
