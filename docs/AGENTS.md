@@ -29,6 +29,7 @@ nuget.org shows; nothing else here is packed.
 | Document | What it is | Kept in step with |
 |---|---|---|
 | `publishing.md` | The release runbook: one-time trusted-publishing setup, the version rule, releasing, and verifying against the feed | `.github/workflows/release.yml`. A step renamed or reordered there is renamed or reordered here in the same change |
+| `scopededitors.md` | The family's README: what a host includes, what it may change and by which name, each control's name, tooltip and id, and what an upgrade changes | `Themes/EditorColors.axaml`, `Themes/EditorClasses.cs` and `Themes/EditorPartKind.cs` of `src/ScopedEditors.AvaloniaUI`, and `Localization/WrapperStrings.cs` of `src/ScopedEditors.ViewModels`. No test holds the tables to them, so a colour, a style class, a role or a word added, removed or given another value or default has its row changed here in the same change |
 
 ### Rules
 
