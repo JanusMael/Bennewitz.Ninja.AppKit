@@ -83,10 +83,27 @@ public sealed class AssemblyQualityTests
             ConfinedUse.Member("Avalonia.Media.Color", "FromArgb"),
             ConfinedUse.Member("Avalonia.Media.Color", "FromUInt32"),
             ConfinedUse.Member("Avalonia.Media.Brush", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.SolidColorBrush", "Parse"),
             ConfinedUse.Member("Avalonia.Media.HsvColor", "ToRgb"),
-            ConfinedUse.Member("Avalonia.Media.HslColor", "ToRgb")),
+            ConfinedUse.Member("Avalonia.Media.HsvColor", "op_Explicit"),
+            ConfinedUse.Member("Avalonia.Media.HslColor", "ToRgb"),
+            ConfinedUse.Member("Avalonia.Media.HslColor", "op_Explicit"),
+
+            // What holds a colour, and is made from a text or a number that names one.
+            ConfinedUse.Constructing("Avalonia.Media.IPen") with { IncludingSubtypes = true },
+            ConfinedUse.Constructing("Avalonia.Media.IEffect") with { IncludingSubtypes = true },
+            ConfinedUse.Member("Avalonia.Media.Effect", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.BoxShadow", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.BoxShadows", "Parse"),
+            ConfinedUse.Constructing("Avalonia.Media.BrushConverter"),
+            ConfinedUse.Constructing("Avalonia.Media.EffectConverter"),
+            ConfinedUse.Constructing("Avalonia.Markup.Xaml.Converters.ColorToBrushConverter"),
+            ConfinedUse.Member("Avalonia.Markup.Xaml.Converters.ColorToBrushConverter", "Convert")),
         [nameof(ConfinedUseCanary.Lookups)] = AllowedInThePalette(
             ConfinedUse.Constructing("Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension"),
+
+            // The row's markup takes its converter by one, whose key ThemeResourceIntegrityTests holds to its own file.
+            ConfinedUse.Constructing("Avalonia.Markup.Xaml.MarkupExtensions.StaticResourceExtension") with { AllowedInMarkup = [RowMarkup] },
             ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "FindResource"),
             ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "TryFindResource") with { KeyParameter = 1 },
             ConfinedUse.Member("Avalonia.Controls.ResourceNodeExtensions", "TryGetResource"),
@@ -226,9 +243,11 @@ public sealed class AssemblyQualityTests
     /// <summary>
     /// No colour and no brush of any type is made, parsed or taken from Avalonia's named ones outside the palette's markup,
     /// <c>EditorColors.axaml</c>, but for <c>EditorColors.NoFill</c>, which paints nothing, and the brush the palette's
-    /// converter hands out, made with no colour of its own.
+    /// converter hands out, made with no colour of its own. A pen, a shadow and an effect hold a colour, so none is made either.
     /// </summary>
     /// <remarks>
+    /// The members are those by which Avalonia 12.1.3 gives a colour, or what holds one, from no other, read from its public API on
+    /// 2026-12-22. One a converter gives through <c>TypeDescriptor</c> passes unseen.
     /// ⚠ The reading does not say which constructor made that brush, and a <c>SolidColorBrush</c> has three that take a colour,
     /// so the converter's IL is read at the use.
     /// </remarks>
@@ -252,7 +271,8 @@ public sealed class AssemblyQualityTests
 
     /// <summary>
     /// No resource is looked up outside the palette's markup, but by a key traced to a parameter marked
-    /// <c>[ResourceKey]</c>, as the row's helper looks up the control themes Fluent gives two buttons.
+    /// <c>[ResourceKey]</c>, as the row's helper looks up the control themes Fluent gives two buttons, and but for the converter
+    /// the row's markup takes from its own resources.
     /// </summary>
     /// <remarks>⚠ A dictionary read by its indexer or <c>TryGetValue</c> is no lookup this sees, as in AppServices' sweep.</remarks>
     [Fact]
@@ -261,9 +281,12 @@ public sealed class AssemblyQualityTests
         ConfinedUseReading reading = Sweep(nameof(ConfinedUseCanary.Lookups));
 
         Assert.Contains(reading.Uses, use => IsIn(use, PaletteMarkup) && use.Member.StartsWith("Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension", StringComparison.Ordinal));
+        Assert.Contains(reading.Uses, use => IsIn(use, RowMarkup));
+        Assert.All(reading.Uses.Where(use => IsIn(use, RowMarkup)),
+            use => Assert.StartsWith("Avalonia.Markup.Xaml.MarkupExtensions.StaticResourceExtension", use.Member, StringComparison.Ordinal));
         Assert.Equal(
             [("Avalonia.Controls.ResourceNodeExtensions::TryFindResource", $"{typeof(EditorRowPass).FullName}::ThemeOf")],
-            reading.Uses.Where(use => !IsIn(use, PaletteMarkup)).Select(use => (use.Member, use.Method)));
+            reading.Uses.Where(use => !IsIn(use, PaletteMarkup) && !IsIn(use, RowMarkup)).Select(use => (use.Member, use.Method)));
     }
 
     /// <summary>
@@ -389,7 +412,9 @@ public sealed class AssemblyQualityTests
         return rule.Read(scan);
     }
 
-    private static ConfinedUse[] AllowedInThePalette(params ConfinedUse[] confined) => [.. confined.Select(use => use with { AllowedInMarkup = [PaletteMarkup] })];
+    /// <summary>Each of <paramref name="confined"/>, allowed in the palette's markup beside where it is allowed already.</summary>
+    private static ConfinedUse[] AllowedInThePalette(params ConfinedUse[] confined) =>
+        [.. confined.Select(use => use with { AllowedInMarkup = [PaletteMarkup, .. use.AllowedInMarkup] })];
 
     /// <summary>Whether <paramref name="use"/> is in the code compiled from the markup file called <paramref name="markup"/>.</summary>
     private static bool IsIn(ConfinedUseMatch use, string markup) => Path.GetFileName(use.Source?.File) == markup;

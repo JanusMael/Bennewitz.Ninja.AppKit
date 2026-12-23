@@ -15,27 +15,25 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
 internal static class CommonTemplates
 {
     /// <summary>Why a value is a danger, where the host says.</summary>
-    internal const string Why = "Runs shell commands unattended.";
-
-    /// <summary>Every word the values hold.</summary>
-    internal static readonly string[] Given = [Why, "USER", "Team 2"];
+    internal const string Why = "«Runs shell commands unattended.»";
 
     /// <summary>The templates, each with every value of an enum, or one of each kind where there is no end to them.</summary>
     internal static IReadOnlyList<Entry> All { get; } =
     [
-        new(typeof(AppSeverityTemplate), () => new AppSeverityTemplate(), [.. Enum.GetValues<AppSeverity>()]),
+        new(typeof(AppSeverityTemplate), () => new AppSeverityTemplate(), [.. Enum.GetValues<AppSeverity>()], []),
         new(typeof(DangerAssessmentTemplate), () => new DangerAssessmentTemplate(),
         [
             .. Enum.GetValues<AppSeverity>().Select(severity => new DangerAssessment(severity, IsDangerNow: true, Why)),
             new DangerAssessment(AppSeverity.Caution, IsDangerNow: true, Explanation: null),
-        ]),
-        new(typeof(BooleanStatusTemplate), () => new BooleanStatusTemplate(), [.. Enum.GetValues<BooleanStatus>()]),
-        new(typeof(EditorScopeTemplate), () => new EditorScopeTemplate(), [FakeEditorScope.User, new FakeEditorScope(4, "team-2", "Team 2")]),
+        ], [Why]),
+        new(typeof(BooleanStatusTemplate), () => new BooleanStatusTemplate(), [.. Enum.GetValues<BooleanStatus>()], []),
+        new(typeof(EditorScopeTemplate), () => new EditorScopeTemplate(),
+            [new FakeEditorScope(2, "user", "«USER»"), new FakeEditorScope(4, "team-2", "«Team 2»")], ["«USER»", "«Team 2»"]),
     ];
 
     /// <summary>The entry for the template class called <paramref name="name"/>.</summary>
     internal static Entry Named(string name) => All.Single(entry => entry.Type.Name == name);
 
-    /// <summary>A data template class the package declares, what builds it, and values it matches.</summary>
-    internal sealed record Entry(Type Type, Func<IDataTemplate> Build, object[] Samples);
+    /// <summary>A data template class the package declares, what builds it, values it matches, and the words they hold, each of which it shows.</summary>
+    internal sealed record Entry(Type Type, Func<IDataTemplate> Build, object[] Samples, string[] Given);
 }

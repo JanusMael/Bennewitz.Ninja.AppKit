@@ -11,7 +11,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Localization;
 /// <remarks>
 /// The views are walked under a resolver that gives each key its own name in marks, so a word that came from anywhere else has
 /// none. What is left of a view's words once the marks, what the view was given, the glyphs and the white space are taken out
-/// is the package's English, or a theme's.
+/// is the package's English, or a theme's. Each word a view was given has to be met too: one that is not says that the view no
+/// longer shows what it was built to.
 /// </remarks>
 public sealed partial class WalkedWordsTests
 {
@@ -56,6 +57,7 @@ public sealed partial class WalkedWordsTests
         string[] passedOver = view is Scenes.HostsInARow or Scenes.HostsOwnRow ? PassedOver : [];
         Assert.Empty(english.Where(said => !passedOver.Contains(said.Text)).Select(said => $"{said.Where} says '{said.Text}'"));
         Assert.Empty(passedOver.Except(english.Select(said => said.Text)));
+        Assert.DoesNotContain(walk.Given, given => !walk.Says.Any(said => said.Text.Contains(given, StringComparison.Ordinal)));
     }
 
     [Fact]

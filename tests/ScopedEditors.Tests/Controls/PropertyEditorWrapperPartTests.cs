@@ -117,14 +117,14 @@ public sealed class PropertyEditorWrapperPartTests
                 ComboBox combo = Assert.Single(strict.GetVisualDescendants().OfType<ComboBox>());
                 combo.IsDropDownOpen = true;
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(["TextBlock.StrictEnumOption fast", "TextBlock.StrictEnumOption safe"], MarkedIn(combo));
+                Assert.Equal([$"TextBlock.StrictEnumOption {EditorKinds.First}", $"TextBlock.StrictEnumOption {EditorKinds.Second}"], MarkedIn(combo));
                 combo.IsDropDownOpen = false;
 
                 Button open = Assert.Single(freeForm.GetVisualDescendants().OfType<Button>(), button => button.Classes.Contains("SuggestionsButton"));
                 open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
                 AutoCompleteBox box = Assert.Single(freeForm.GetVisualDescendants().OfType<AutoCompleteBox>());
-                Assert.Equal(["TextBlock.FreeFormEnumOption fast", "TextBlock.FreeFormEnumOption safe"], MarkedIn(box));
+                Assert.Equal([$"TextBlock.FreeFormEnumOption {EditorKinds.First}", $"TextBlock.FreeFormEnumOption {EditorKinds.Second}"], MarkedIn(box));
                 box.IsDropDownOpen = false;
             });
 

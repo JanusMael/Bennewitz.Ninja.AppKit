@@ -22,15 +22,16 @@ internal sealed record Scene(Control[] Shown, string[] Ids, int Parts)
     /// <summary>The control that has the focus as it is read.</summary>
     internal Control? Focused { get; init; }
 
-    /// <summary>The words it is given, which are not the package's.</summary>
+    /// <summary>The words it is given, which are not the package's, and each of which it shows.</summary>
     internal string[] Given { get; init; } = [];
 }
 
 /// <summary>
 /// The views the walks read (<c>plans/00010</c>, decision 14): each row of the table of controls and of the table of templates,
-/// a row of each editor with everything it may show, all of those at once, and a host's editor that holds each standard
-/// control, in a row of the package's and in one the host marks itself.
+/// a row of each editor with everything it may show, two of each at once, one locked and one not, and a host's editor that holds
+/// each standard control, in a row of the package's and in one the host marks itself.
 /// </summary>
+/// <remarks>⚠ Two rows of a kind tell an id a row's markup writes out from one built of its property's path: one row alone has no twin.</remarks>
 internal static class Scenes
 {
     internal const string EveryRow = "a row of every editor";
@@ -61,16 +62,16 @@ internal static class Scenes
 
         if (CommonTemplates.All.Any(entry => entry.Type.Name == name))
         {
-            object[] samples = CommonTemplates.Named(name).Samples;
-            return new Scene([.. samples.Select(sample => new ContentControl { Content = sample })], [], Parts: 0) { Given = CommonTemplates.Given };
+            CommonTemplates.Entry entry = CommonTemplates.Named(name);
+            return new Scene([.. entry.Samples.Select(sample => new ContentControl { Content = sample })], [], Parts: 0) { Given = entry.Given };
         }
 
         return name switch
         {
-            EveryRow => OfRows(EditorKinds.All, theme),
+            EveryRow => OfRows([.. EditorKinds.All.Select(kind => new Row(kind)), .. EditorKinds.All.Select(kind => new Row(kind, IsLocked: false))], theme),
             HostsInARow => OfAHostsEditor(theme, HostEditors.Path, editor => HostEditors.Row(HostEditors.Path, editor)),
             HostsOwnRow => OfAHostsEditor(theme, "settings.copy", editor => HostEditors.Marked(HostEditors.Property("settings.copy"), editor)),
-            var _ => OfRows([EditorKinds.All.Single(kind => RowOf(kind) == name)], theme),
+            var _ => OfRows([new Row(EditorKinds.All.Single(kind => RowOf(kind) == name))], theme),
         };
     }
 
@@ -83,7 +84,7 @@ internal static class Scenes
             Hosts = entry.Type != typeof(CopyValue) ? []
                 : built.ContextMenu is { } menu ? [built, menu, .. menu.Items.OfType<Control>()]
                 : [built],
-            Given = CommonControls.Given,
+            Given = entry.Given,
         };
     }
 
@@ -100,20 +101,21 @@ internal static class Scenes
         var _ => 0,
     };
 
-    private static Scene OfRows(string[] kinds, HostTheme theme) =>
+    private static Scene OfRows(Row[] rows, HostTheme theme) =>
         new(
-            [.. kinds.Select(kind => CommonControls.WithLinks(new PropertyEditorWrapper { DataContext = EditorKinds.WithEverything(kind, PathOf(kind)) }, describes: true))],
-            [.. kinds.SelectMany(kind => IdsOf(kind, PathOf(kind)))],
-            kinds.Sum(kind => ThemeParts.OfAnEditor(kind, PathOf(kind), "", theme).Length))
+            [.. rows.Select(row => CommonControls.WithLinks(new PropertyEditorWrapper { DataContext = EditorKinds.WithEverything(row.Kind, row.Path, row.IsLocked) }, describes: true))],
+            [.. rows.SelectMany(row => IdsOf(row.Kind, row.Path))],
+            rows.Sum(row => ThemeParts.OfAnEditor(row.Kind, row.Path, "", theme).Length))
         {
-            Given =
-            [
-                .. CommonControls.Given, .. CommonTemplates.Given, .. EditorKinds.Given,
-                .. kinds.Append("Object.inside").SelectMany(kind => (string[])[kind, PathOf(kind)]),
-            ],
+            Given = [.. rows.SelectMany(row => EditorKinds.GivenTo(row.Kind, row.Path)).Distinct()],
         };
 
-    private static string PathOf(string kind) => $"settings.{kind}";
+    /// <summary>A row with everything it may show, whose editor is of <paramref name="Kind"/>.</summary>
+    private sealed record Row(string Kind, bool IsLocked = true)
+    {
+        /// <summary>The path of its property, which no other row of a view has.</summary>
+        internal string Path => $"{(IsLocked ? "settings" : "unlocked")}.{Kind}";
+    }
 
     /// <summary>The ids of the package's own interactive controls in a row of <paramref name="kind"/> that shows everything.</summary>
     private static string[] IdsOf(string kind, string path) =>
@@ -125,7 +127,7 @@ internal static class Scenes
         {
             "Path" => (string[])[path, path + "#browse"],
             "FreeFormEnum" => [path, path + "#suggestions"],
-            "List" => [path + "#remove:one", path + "#remove2:one", path + "#new-item", path + "#add"],
+            "List" => [$"{path}#remove:{EditorKinds.Item}", $"{path}#remove2:{EditorKinds.Item}", path + "#new-item", path + "#add"],
 
             // The expander is none: what a person presses is its header, a theme's part.
             "Object" => IdsOf("String", path + ".inside"),

@@ -20,7 +20,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Accessibility;
 public sealed class WalkTests
 {
     /// <summary>The glyphs of a row that shows everything: its severity, beside its name and in its banner, and its three badges.</summary>
-    private static readonly string[] OfARow = ["⊗", "⊗", "🔒", "🕵", "✨ ‹LabelNew›"];
+    private static readonly string[] OfARow = ["⊗", "⊗", Lock, "🕵", "✨ ‹LabelNew›"];
+
+    /// <summary>The one of them a row that is not locked has not.</summary>
+    private const string Lock = "🔒";
 
     public static MatrixTheoryData<HostTheme, string> Views => new([HostTheme.Semi, HostTheme.Fluent], Scenes.All);
 
@@ -117,7 +120,7 @@ public sealed class WalkTests
     {
         "AppSeverityTemplate" => ["○", "●", "⚠", "⊗"],
         "DangerAssessmentTemplate" => ["○", "●", "⚠", "⊗", "⚠"],
-        Scenes.EveryRow => [.. EditorKinds.All.SelectMany(kind => GlyphsIn(Scenes.RowOf(kind)))],
+        Scenes.EveryRow => [.. EditorKinds.All.SelectMany(kind => GlyphsIn(Scenes.RowOf(kind))).SelectMany(glyph => glyph == Lock ? (string[])[glyph] : [glyph, glyph])],
         "a row of FreeFormEnum" => [.. OfARow, "▾"],
         "a row of List" => [.. OfARow, "×", "×"],
         "a row of Object" => [.. OfARow, .. OfARow],

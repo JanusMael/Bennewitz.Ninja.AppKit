@@ -40,7 +40,7 @@ internal enum Whose
 /// <param name="Where">What a failure calls it.</param>
 /// <param name="Id">The automation id set on it. Its peer would give its name where it has none.</param>
 /// <param name="Name">The name its peer reports, or null where that is only its content's type, given for want of one.</param>
-/// <param name="Tip">The tooltip shown over it: its own or, where it stands for its control and has none, its control's.</param>
+/// <param name="Tip">The text of the tooltip shown over it: its own or, where it stands for its control and has none, its control's.</param>
 /// <param name="IsOfAScrollBar">Whether it is a scroll bar or a part of one, which shows no tooltip.</param>
 internal sealed record Found(Whose Whose, string Type, string Where, string? Id, string? Name, string? Tip, bool IsOfAScrollBar)
 {
@@ -264,19 +264,19 @@ internal static class Walker
 
         /// <summary>
         /// Whether a person acts on <paramref name="control"/>: one of the types AppServices' walker counts, a scroll bar or a
-        /// thumb, or a text with a hand for its cursor, which is pressed as a button is.
+        /// thumb, or what is given a hand for its cursor, a text, a panel, a border or an icon, which is pressed as a button is.
         /// </summary>
         /// <remarks>
-        /// A cursor is inherited, into a popup too, so the text a button shows has the button's hand and, under Semi, that of a
-        /// menu's item or of one a combo box lists has the item's or the box's. What is pressed there is the control that has the
-        /// hand, so a text counts where the hand is its own or a panel's or a border's around it.
+        /// ⚠ A cursor is inherited, into a popup too, so what a control with a hand shows has that hand: what is pressed is the one it
+        /// is set on. A theme gives a hand to controls of other types than those counted here, as the items a combo box lists, whose
+        /// control is met itself, so a control with a template counts by its type alone; and what is in a button is the button's.
         /// </remarks>
         private static bool IsInteractive(Control control) =>
             ThemeParts.IsInteractive(control) ||
-            (control is TextBlock &&
+            (control is not TemplatedControl or PathIcon &&
+             control.IsSet(InputElement.CursorProperty) &&
              control.Cursor?.ToString() == nameof(StandardCursorType.Hand) &&
-             control.FindAncestorOfType<Button>() is null &&
-             control.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(above => above.IsSet(InputElement.CursorProperty)) is not (null or TemplatedControl));
+             control.FindAncestorOfType<Button>() is null);
 
         // -----------------------------------------------------------------------
         // Reading one
@@ -344,11 +344,20 @@ internal static class Walker
                 : null;
         }
 
-        private static string? TipOf(Control control) => ToolTip.GetTip(control)?.ToString();
+        /// <summary>
+        /// The text of <paramref name="control"/>'s own tooltip: a text, or those in a control. A value of any other type is null, though
+        /// a person sees the name of its type: the package sets none, and one that a template presents would need that shown first.
+        /// </summary>
+        private static string? TipOf(Control control) => ToolTip.GetTip(control) switch
+        {
+            string text => text,
+            Control shown => string.Join(' ', shown.GetSelfAndLogicalDescendants().OfType<TextBlock>().Select(TextOf)),
+            var _ => null,
+        };
 
         /// <summary>
         /// <paramref name="glyph"/>, and what is wrong with it: a glyph is drawn and read by nothing, and the name of what it is in,
-        /// or of what is in that, is read in its place.
+        /// or of what is in that, is read in its place: a word, since a symbol there is read by its own name too.
         /// </summary>
         private static Glyph ReadGlyph(TextBlock glyph)
         {
@@ -365,6 +374,11 @@ internal static class Walker
             }
 
             string word = AutomationProperties.GetName(named)!;
+            if (HoldsASymbol(word))
+            {
+                return new Glyph(text, $"its word, {word}, holds a symbol itself");
+            }
+
             bool isRead = ShownContent.Peers(named)
                                       .Where(peer => peer.IsContentElement() && peer.IsControlElement())
                                       .Any(peer => peer.GetName() == word || peer.GetHelpText()?.Contains(word, StringComparison.Ordinal) == true);
@@ -395,6 +409,8 @@ internal static class Walker
             {
                 yield return new Said($"the name of {where}", peer.GetName());
                 yield return new Said($"the help text of {where}", peer.GetHelpText() ?? "");
+                yield return new Said($"the item type of {where}", peer.GetItemType() ?? "");
+                yield return new Said($"the item status of {where}", peer.GetItemStatus() ?? "");
             }
 
             yield return new Said($"the tooltip of {where}", ToolTip.GetTip(control) as string ?? "");
@@ -405,7 +421,6 @@ internal static class Walker
 
             yield return new Said($"the text of {where}", control is TextBlock text ? TextOf(text) : "");
             yield return new Said($"the content of {where}", (control as ContentControl)?.Content as string ?? "");
-            yield return new Said($"the placeholder of {where}", (control as TextBox)?.PlaceholderText ?? "");
         }
 
         private static string TextOf(TextBlock block) => block.Inlines?.Text ?? block.Text ?? "";
