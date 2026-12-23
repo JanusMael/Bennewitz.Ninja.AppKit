@@ -34,11 +34,11 @@
         <Setter Property="Margin" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{x:Static themes:EditorColors.NoFill}" />
         <Setter Property="RenderTransform" Value="none" />
     </Style>
     <Style Selector="TextBlock.LinkifiedText HyperlinkButton /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{x:Static themes:EditorColors.NoFill}" />
     </Style>
 
     <!-- An address is underlined. A variable's name leads about the application and is no address,

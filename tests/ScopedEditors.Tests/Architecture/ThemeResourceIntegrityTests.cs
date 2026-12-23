@@ -1,12 +1,14 @@
 using System.Text.RegularExpressions;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Themes;
+using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
 
 namespace ScopedEditors.Tests.Architecture;
 
 /// <summary>
-/// Every <c>LE.*</c> theme resource this package's markup or code asks for is declared, and every
-/// one it declares is resolved by its own markup or code, or listed as kept for hosts. Carried across
-/// from ClaudeForge's <c>ThemeResourceIntegrityTests</c>.
+/// Every key this package's markup asks for, its code names or its palette declares is one of <see cref="EditorColors"/>'
+/// constants, and each the palette declares is resolved by the package's own markup, or listed as kept for hosts. Carried
+/// across from ClaudeForge's <c>ThemeResourceIntegrityTests</c>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,57 +20,44 @@ namespace ScopedEditors.Tests.Architecture;
 /// every danger signal in one editor rendered as ordinary text inside an invisible border.
 /// </para>
 /// <para>
-/// ⚠ <b>Scoped to <c>LE.*</c>, the namespace this package declares.</b> Avalonia's and Semi's keys
-/// come from packages this test cannot enumerate. The original's third test, that every
-/// <c>App*</c> token a shared library asks for is declared by every app that renders it, compares
-/// the hosts with each other, so it stays with the apps.
+/// ⚠ <b>Whatever the key is called.</b> Until <c>plans/00010</c>'s step 8 this read the keys that begin
+/// with <c>LE.</c> alone, and six of the palette's do not: the four severities' and the two of a heading.
+/// A key of Avalonia's or a theme's in this markup fails too, since a colour that is not the palette's is
+/// none a host can replace.
 /// </para>
 /// <para>
-/// ⭐ <b>C# is read as well as markup</b>, because a key can be resolved from code. None is: since
-/// <c>plans/00010</c>'s step 5 the palette's own markup alone looks a colour up. A lookup that came back
-/// with a mistyped key would miss without a sound, so both directions go on reading code: the typo is a
-/// key resolved but never declared, and the key it was meant to be is declared but never used.
-/// </para>
-/// <para>
-/// ⚠ <b><c>EditorColors</c>' constants are no use of a key</b>, <c>Themes/EditorColors.cs</c>: each names
-/// its own, so counted they would make every key one that code resolves, and the reverse check would
-/// pass whatever the package used. They are what shows that the scan reads C# at all. It finds no key
-/// anywhere else there, which by itself reads the same as a pattern that has stopped matching, so the
-/// scan asserts that the same pattern finds the constants' keys; and a constants file moved elsewhere
-/// fails there too, rather than vouching for every key. The constants sit in one folder and a lookup
-/// would come back in another, so the scan asserts that it read one of those too.
+/// That each colour is declared for each theme is <c>EditorColorsTests</c>' to hold, from the palette as it is
+/// loaded. That no code looks a key up, but for the two of Fluent's own that the row's helper asks for, is
+/// <see cref="AssemblyQualityTests"/>', from the IL. The literals are read here all the same, since a key spelt in
+/// code is one a later rename of its constant would miss.
 /// </para>
 /// </remarks>
 public sealed class ThemeResourceIntegrityTests
 {
-    /// <summary>
-    /// <c>{DynamicResource LE.Foo}</c> or <c>{StaticResource LE.Foo}</c>. Captures the whole key, so a
-    /// failure names exactly what to add to <c>EditorColors.axaml</c>.
-    /// </summary>
-    private static readonly Regex ReferencePattern = new(
-        @"\{\s*(?:Dynamic|Static)Resource\s+(LE\.[A-Za-z0-9_]+)\s*\}",
-        RegexOptions.Compiled);
+    private const string Palette = PackageSources.Project + "/Themes/EditorColors.axaml";
 
-    /// <summary>A resource declaration: <c>x:Key="LE.Foo"</c>.</summary>
-    private static readonly Regex DefinitionPattern = new(
-        @"x:Key\s*=\s*""(LE\.[A-Za-z0-9_]+)""",
-        RegexOptions.Compiled);
-
-    /// <summary>
-    /// A <c>"LE.Foo"</c> string literal in C#, which is how a control or converter resolves a brush
-    /// at runtime.
-    /// </summary>
-    /// <remarks>
-    /// ⚠ Reading the literals is what keeps this honest. The original's first draft kept a hardcoded
-    /// allow-list of keys "used from code", a list that silently goes stale the moment a control stops
-    /// using one: the token is then dead and the list keeps vouching for it.
-    /// </remarks>
-    private static readonly Regex CodeReferencePattern = new(
-        @"""(LE\.[A-Za-z0-9_]+)""",
-        RegexOptions.Compiled);
-
-    /// <summary>The file that declares <c>EditorColors</c>' constants, whose keys are read and count as no use.</summary>
+    /// <summary>The file that declares <see cref="EditorColors"/>' constants, each of which names its key and resolves none.</summary>
     private const string Constants = PackageSources.Project + "/Themes/EditorColors.cs";
+
+    /// <summary>
+    /// <c>{DynamicResource Foo}</c> or <c>{StaticResource Foo}</c>. Captures the whole key, so a failure names exactly what to
+    /// add to the palette.
+    /// </summary>
+    private static readonly Regex ReferencePattern = new(@"\{\s*(?:Dynamic|Static)Resource\s+([^\s{}]+)\s*\}", RegexOptions.Compiled);
+
+    /// <summary>Either extension however it is written, as an element or with another extension for its key among the ways.</summary>
+    private static readonly Regex AnyReferencePattern = new(@"\b(?:Dynamic|Static)Resource(?:Extension)?\b", RegexOptions.Compiled);
+
+    /// <summary>A resource declaration, <c>&lt;Foo x:Key="Bar"</c>, but for the dictionary of a theme's own values, whose key is the theme.</summary>
+    private static readonly Regex DefinitionPattern = new(@"<(?!ResourceDictionary\s)[^<>]*?\sx:Key\s*=\s*""([^""{}]+)""", RegexOptions.Compiled);
+
+    private static readonly Regex ThemeDictionaryPattern = new(@"<ResourceDictionary\s+x:Key\s*=\s*""(?:Light|Dark|Default)""", RegexOptions.Compiled);
+
+    /// <summary>A key however it is declared, one that is a type among the ways.</summary>
+    private static readonly Regex AnyDefinitionPattern = new(@"\bx:Key\b", RegexOptions.Compiled);
+
+    /// <summary>A string literal in C# in the form of one of the palette's keys, a doc comment's attribute aside.</summary>
+    private static readonly Regex LiteralPattern = new(@"""(LE\.[A-Za-z0-9_]+|App[A-Za-z0-9_]+Brush)""", RegexOptions.Compiled);
 
     /// <summary>A key this package declares for hosts, and never resolves itself.</summary>
     /// <param name="Key">The resource key.</param>
@@ -111,72 +100,57 @@ public sealed class ThemeResourceIntegrityTests
             + "(decision 17)."),
     ];
 
+    /// <summary>The markup asks for a key of the palette's, or for a resource its own file declares, a converter of the row's among them.</summary>
     [Fact]
-    public void Every_referenced_LE_key_is_declared()
+    public void Every_key_the_markup_asks_for_is_one_of_EditorColors_constants_or_its_own_file_s()
     {
-        TokenScan scan = Scan();
+        KeyScan scan = Scan();
 
-        string[] undeclared =
+        string[] unknown =
         [
-            .. scan.ReferencedFromMarkup.Keys
-                .Where(k => !scan.Declared.Contains(k))
-                .Order(StringComparer.Ordinal),
+            .. from asked in scan.AskedForInMarkup
+               from file in asked.Value
+               where !scan.Constants.Contains(asked.Key) && (file == Palette || !scan.IsDeclaredIn(asked.Key, file))
+               select $"  {asked.Key}  (in {file})",
         ];
 
-        IEnumerable<string> lines = undeclared.Select(k =>
-            $"  {k}  ({scan.ReferencedFromMarkup[k].Count} reference(s) in "
-            + $"{string.Join(", ", scan.ReferencedFromMarkup[k])})");
-
         Assert.True(
-            undeclared.Length == 0,
-            $"{undeclared.Length} LE.* theme resource(s) are referenced but never declared:\n"
-            + string.Join('\n', lines)
+            unknown.Length == 0,
+            $"{unknown.Length} key(s) the markup asks for are neither one of EditorColors' constants nor declared in the file that asks:\n"
+            + string.Join('\n', unknown)
             + "\n\nAn unresolvable DynamicResource does not fail the build, does not throw, and logs "
             + "nothing: Avalonia leaves the property at its default, so the control just renders "
-            + "unstyled. Declare each key in src/ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml, or "
-            + "correct the reference. Declared keys are: "
-            + $"{string.Join(", ", scan.Declared.Order(StringComparer.Ordinal))}.");
+            + "unstyled. Give each a constant and a declaration in src/ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml, or "
+            + $"correct the reference. The constants are: {string.Join(", ", scan.Constants.Order(StringComparer.Ordinal))}.");
     }
 
     /// <summary>
-    /// The same question for keys resolved from C#: every <c>"LE.Foo"</c> literal names a declared key.
+    /// The same for a key named in C# anywhere but in <see cref="EditorColors"/> itself.
     /// </summary>
     /// <remarks>
-    /// <para>
     /// ⚠ <b>Quieter than the markup case, not louder.</b> A lookup in code that finds nothing takes
     /// whatever it was written to fall back to, so the control still gets a colour, just never the
-    /// declared default or a host's override of the key that was meant. A key that exists only in code is
-    /// also missing from <c>EditorColors.axaml</c>, the token list a host reads to learn what it can
-    /// override.
-    /// </para>
-    /// <para>
-    /// Not in the original, which checked markup alone. There a typo in code surfaced only when it
-    /// left a declared key unused, and a key new to code did not surface at all.
-    /// </para>
+    /// declared default or a host's override of the key that was meant.
     /// </remarks>
     [Fact]
-    public void Every_LE_key_resolved_from_code_is_declared()
+    public void Every_key_named_in_code_is_one_of_EditorColors_constants()
     {
-        TokenScan scan = Scan();
+        KeyScan scan = Scan();
 
-        string[] undeclared =
-        [
-            .. scan.ReferencedFromCode.Keys
-                .Where(k => !scan.Declared.Contains(k))
-                .Order(StringComparer.Ordinal),
-        ];
+        Assert.Empty(scan.NamedInCode.Where(named => !scan.Constants.Contains(named.Key))
+                                     .Select(named => $"{named.Key} in {string.Join(", ", named.Value)}"));
+    }
 
-        IEnumerable<string> lines = undeclared.Select(k =>
-            $"  {k}  (in {string.Join(", ", scan.ReferencedFromCode[k])})");
+    /// <summary>The palette declares each constant and no other key, and no other file declares one of them.</summary>
+    [Fact]
+    public void The_palette_declares_each_of_EditorColors_constants_and_no_other_key()
+    {
+        KeyScan scan = Scan();
 
-        Assert.True(
-            undeclared.Length == 0,
-            $"{undeclared.Length} LE.* key(s) are resolved from C# but never declared:\n"
-            + string.Join('\n', lines)
-            + "\n\nA lookup in code that finds nothing falls back without a sound. If the literal is "
-            + "a typo, the declared default and any host override of the intended key are ignored; if it "
-            + "is a new key, EditorColors.axaml, the list hosts read, does not mention it. Declare it in "
-            + "src/ScopedEditors.AvaloniaUI/Themes/EditorColors.axaml, or correct the literal.");
+        Assert.Equal(
+            scan.Constants.Order(StringComparer.Ordinal),
+            scan.Declared.Where(key => key.Value.Contains(Palette)).Select(key => key.Key).Order(StringComparer.Ordinal));
+        Assert.Empty(scan.Declared.Where(key => scan.Constants.Contains(key.Key) && key.Value.Any(file => file != Palette)).Select(key => key.Key));
     }
 
     /// <summary>
@@ -184,39 +158,32 @@ public sealed class ThemeResourceIntegrityTests
     /// spelling of a key something asks for under a typo.
     /// </summary>
     [Fact]
-    public void Every_declared_LE_key_is_used_here_or_kept_for_hosts()
+    public void Every_key_the_palette_declares_is_used_here_or_kept_for_hosts()
     {
-        TokenScan scan = Scan();
+        KeyScan scan = Scan();
         HashSet<string> kept = new(KeysKeptForHosts.Select(k => k.Key), StringComparer.Ordinal);
 
-        string[] unused =
-        [
-            .. scan.Declared
-                .Where(k => !scan.IsUsed(k) && !kept.Contains(k))
-                .Order(StringComparer.Ordinal),
-        ];
+        string[] unused = [.. scan.Declared.Keys.Where(key => !scan.IsUsed(key) && !kept.Contains(key)).Order(StringComparer.Ordinal)];
 
         MessageAssert.Equal(
             0,
             unused.Length,
-            $"{unused.Length} LE.* theme resource(s) are declared but resolved by neither the markup nor "
+            $"{unused.Length} key(s) are declared but resolved by neither the markup nor "
             + $"the C# of {PackageSources.Project}: {string.Join(", ", unused)}.\n\n"
             + "Wire each one up or delete it, and check first whether one is the correct spelling of a key "
-            + "that markup or code asks for under a typo, which "
-            + $"{nameof(Every_referenced_LE_key_is_declared)} or "
-            + $"{nameof(Every_LE_key_resolved_from_code_is_declared)} would then be naming. A key that "
+            + "that markup or code asks for under a typo. A key that "
             + "exists for hosts to resolve goes in KeysKeptForHosts, with its reason.");
     }
 
     [Fact]
     public void Every_key_kept_for_hosts_is_still_declared_and_still_unused_here()
     {
-        TokenScan scan = Scan();
+        KeyScan scan = Scan();
         List<string> problems = [];
 
         foreach (KeptForHosts entry in KeysKeptForHosts)
         {
-            if (!scan.Declared.Contains(entry.Key))
+            if (!scan.Declared.ContainsKey(entry.Key))
             {
                 problems.Add(
                     $"{entry.Key} is listed but no longer declared. Remove the entry: the list vouches "
@@ -236,92 +203,71 @@ public sealed class ThemeResourceIntegrityTests
     }
 
     /// <summary>
-    /// What the package declares, and what its markup and its code ask for: each key with the files
-    /// that ask for it, so a failure says where to look.
+    /// <see cref="EditorColors"/>' constants, and the keys the package declares, its markup asks for and its code names: each with
+    /// the files it is in, so a failure says where to look.
     /// </summary>
-    private sealed record TokenScan(
-        IReadOnlySet<string> Declared,
-        IReadOnlyDictionary<string, SortedSet<string>> ReferencedFromMarkup,
-        IReadOnlyDictionary<string, SortedSet<string>> ReferencedFromCode)
+    private sealed record KeyScan(
+        IReadOnlySet<string> Constants,
+        IReadOnlyDictionary<string, SortedSet<string>> Declared,
+        IReadOnlyDictionary<string, SortedSet<string>> AskedForInMarkup,
+        IReadOnlyDictionary<string, SortedSet<string>> NamedInCode)
     {
-        public bool IsUsed(string key) => ReferencedFromMarkup.ContainsKey(key) || ReferencedFromCode.ContainsKey(key);
+        public bool IsUsed(string key) => AskedForInMarkup.ContainsKey(key) || NamedInCode.ContainsKey(key);
+
+        public bool IsDeclaredIn(string key, string file) => Declared.TryGetValue(key, out SortedSet<string>? files) && files.Contains(file);
     }
 
-    private static TokenScan Scan()
+    /// <summary>
+    /// Reads them all. A scan that finds nothing proves nothing, so each pattern is held to what it must find: every reference
+    /// and every declaration in the markup, however it is written, and every constant, in the file that declares them.
+    /// </summary>
+    private static KeyScan Scan()
     {
-        HashSet<string> declared = new(StringComparer.Ordinal);
+        Dictionary<string, SortedSet<string>> declared = new(StringComparer.Ordinal);
         Dictionary<string, SortedSet<string>> fromMarkup = new(StringComparer.Ordinal);
         Dictionary<string, SortedSet<string>> fromCode = new(StringComparer.Ordinal);
 
         foreach (PackageSources.SourceText file in PackageSources.MarkupText())
         {
-            foreach (Match m in DefinitionPattern.Matches(file.Text))
-            {
-                declared.Add(m.Groups[1].Value);
-            }
-
-            foreach (Match m in ReferencePattern.Matches(file.Text))
-            {
-                AddReference(fromMarkup, m.Groups[1].Value, file.Path);
-            }
+            AddEach(declared, DefinitionPattern, file);
+            AddEach(fromMarkup, ReferencePattern, file);
+            Assert.True(
+                AnyReferencePattern.Count(file.Text) == ReferencePattern.Count(file.Text),
+                $"{file.Path} looks a resource up in a form ReferencePattern does not read, so its key would go unseen.");
+            Assert.True(
+                AnyDefinitionPattern.Count(file.Text) == DefinitionPattern.Count(file.Text) + ThemeDictionaryPattern.Count(file.Text),
+                $"{file.Path} declares a resource in a form DefinitionPattern does not read, so its key would go unseen.");
         }
 
-        HashSet<string> constants = new(StringComparer.Ordinal);
         IReadOnlyList<PackageSources.SourceText> code = PackageSources.CSharp();
-        foreach (PackageSources.SourceText file in code)
+        foreach (PackageSources.SourceText file in code.Where(file => file.Path != Constants))
         {
-            foreach (Match m in CodeReferencePattern.Matches(file.Text))
-            {
-                // EditorColors' constants name every key and resolve none; see the remarks above.
-                if (file.Path == Constants)
-                {
-                    constants.Add(m.Groups[1].Value);
-                }
-                else
-                {
-                    AddReference(fromCode, m.Groups[1].Value, file.Path);
-                }
-            }
+            AddEach(fromCode, LiteralPattern, file);
         }
 
-        // A scan that finds nothing proves nothing. Today the package declares 19 keys, its markup
-        // asks for 16, its constants name all 19 and the rest of its C# names none. Each floor sits
-        // below its count so ordinary churn does not trip it, while a broken pattern or a collapsed
-        // scan root does. There is none for the keys code resolves, whose right number is zero: the
-        // constants, found by the same pattern in the same scan, show that it sees a key in C#, and
-        // the converters, which asked for the package's keys while code did, that it reads past the
-        // constants' own folder.
-        Assert.True(
-            constants.Count >= 6,
-            $"Expected at least 6 LE.* keys among EditorColors' constants in {Constants}, found "
-            + $"{constants.Count}. Either the C# scan or its pattern is broken, so a key resolved from code "
-            + "would go unseen, or the constants have moved, and would be read as code that resolves every "
-            + "key: then point Constants at the file that declares them.");
-        Assert.True(
-            code.Any(file => file.Path.StartsWith(PackageSources.Project + "/Converters/", StringComparison.Ordinal)),
-            $"The C# scan read {code.Count} file(s) and none under {PackageSources.Project}/Converters, so a key resolved from "
-            + "code there would go unseen. Either the scan is broken, or the converters have moved: then name the folder "
-            + "they are in.");
-        Assert.True(
-            declared.Count >= 6,
-            $"Expected at least 6 LE.* declarations under {PackageSources.Project}, found "
-            + $"{declared.Count}. The scan or the declaration pattern is broken, not the package.");
-        Assert.True(
-            fromMarkup.Count >= 2,
-            $"Expected at least 2 distinct LE.* references in the markup under {PackageSources.Project}, "
-            + $"found {fromMarkup.Count}. The scan or the reference pattern is broken.");
+        // No code outside the constants names a key today, which by itself reads the same as a pattern that has stopped matching
+        // and as a scan that has lost the folders a lookup would come back in.
+        HashSet<string> constants = [.. EditorColorsTests.Constants(typeof(EditorColors))];
+        Assert.Equal(
+            constants.Order(StringComparer.Ordinal),
+            LiteralPattern.Matches(code.Single(file => file.Path == Constants).Text).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
+        Assert.Contains(code, file => file.Path.StartsWith(PackageSources.Project + "/Converters/", StringComparison.Ordinal));
+        Assert.Contains(code, file => file.Path.StartsWith(PackageSources.Project + "/Controls/", StringComparison.Ordinal));
 
-        return new TokenScan(declared, fromMarkup, fromCode);
+        return new KeyScan(constants, declared, fromMarkup, fromCode);
     }
 
-    private static void AddReference(Dictionary<string, SortedSet<string>> references, string key, string path)
+    private static void AddEach(Dictionary<string, SortedSet<string>> keys, Regex pattern, PackageSources.SourceText file)
     {
-        if (!references.TryGetValue(key, out SortedSet<string>? files))
+        foreach (Match match in pattern.Matches(file.Text))
         {
-            files = new SortedSet<string>(StringComparer.Ordinal);
-            references[key] = files;
-        }
+            string key = match.Groups[1].Value;
+            if (!keys.TryGetValue(key, out SortedSet<string>? files))
+            {
+                keys[key] = files = new SortedSet<string>(StringComparer.Ordinal);
+            }
 
-        files.Add(path);
+            files.Add(file.Path);
+        }
     }
 }

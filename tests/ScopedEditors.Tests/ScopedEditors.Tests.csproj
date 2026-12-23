@@ -7,8 +7,8 @@
   </ItemGroup>
 
   <!-- The ported Avalonia tests run against a real, headless Avalonia application. Each fixture
-       reaches it through HeadlessUnitTestSession.GetOrStartForAssembly, and with no isolation
-       attribute every dispatch builds a fresh one; see Headless/HeadlessSessionTests.cs. -->
+       reaches it through HeadlessUnitTestSession.GetOrStartForAssembly, and every dispatch builds a
+       fresh one, the isolation being per test; see Headless/HeadlessSessionTests.cs. -->
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless" />
     <!-- Fluent's theme, under which the palette's tests run as under Semi (plans/00010, step 4). -->

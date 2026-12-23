@@ -110,8 +110,11 @@ internal static class StandardControls
 
     private static readonly string[] Values = ["fast", "safe"];
 
-    /// <summary>The month each calendar shows.</summary>
+    /// <summary>In the month each calendar shows.</summary>
     private static readonly DateTime Shown = new(2026, 12, 15);
+
+    /// <summary>The month each calendar shows, as the machine's culture writes it.</summary>
+    internal static string ShownMonth => Shown.ToString(CultureInfo.CurrentCulture.DateTimeFormat.YearMonthPattern, CultureInfo.CurrentCulture);
 
     private static readonly Dictionary<string, Func<Control>> Built = new(StringComparer.Ordinal)
     {
@@ -265,11 +268,11 @@ internal static class StandardControls
         ThemeParts.Part[] Spinner() =>
             [new(Id("#increase"), "[LabelSpinnerIncrease]", "[TipIncrease]"), new(Id("#decrease"), "[LabelSpinnerDecrease]", "[TipDecrease]")];
 
-        // The header shows the month, as the machine's culture writes it, and is named by it.
+        // The header shows the month and is named by it.
         ThemeParts.Part[] Month() =>
         [
             Acts("#previous", "TipPrevious"),
-            new(Id("#header"), Shown.ToString(CultureInfo.CurrentCulture.DateTimeFormat.YearMonthPattern, CultureInfo.CurrentCulture), "[TipCalendarHeader]"),
+            new(Id("#header"), ShownMonth, "[TipCalendarHeader]"),
             Acts("#next", "TipNext"),
         ];
 
