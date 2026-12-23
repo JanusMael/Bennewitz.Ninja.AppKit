@@ -3022,6 +3022,25 @@ had passed every one. Nothing is released.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2460
   tests, 2444 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
   rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **What its judge found, put right in a change of its own right after.** No code was wrong, and the text was in four
+  places, each shown by a run or by the sources:
+  - In the package's own rows a host's plain style wins for the six names of `AccessibilityNames.axaml`, which are
+    given only where nothing has set one. The text said it loses, as it does for a tooltip and for an id.
+  - A date picker's months follow the current culture. Semi's words are the "day", "month" and "year" of an empty one.
+  - `[Editor.LinkFailed]` is written where the window's launcher throws. Avalonia's own for a desktop answers false
+    instead, and writes an Error of its own.
+  - A link that has opened takes the visited colour in its own text and in each text built later, and not in another
+    already on screen.
+
+  Ten more points were imprecise or missing. The text now has a section, "Showing a property", with the loop that loads
+  and saves an editor, the row's markup, where the template of a host's own editor goes, and `CopyValue`,
+  `JsonHighlightBlock` and `TipCell`. It says where an address ends, which words are links whatever `Describe` gives,
+  that a context menu a host's style sets is taken for the theme's, and which two tooltips an upgrade changes.
+- **The examples app reads the four, the new section, and what is said of links, menus, tooltips, selectors and
+  templates,** under Semi and under Fluent: 123 readings with the 51 above, each as the text says. Writing the section
+  showed that Avalonia takes an `xmlns` on a file's root element alone, so the README declares `vm` with its other
+  namespaces.
+- **Found on the way**: the package's row shows neither of two things its view model's comments say it does (item 10).
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3203,6 +3222,13 @@ had passed every one. Nothing is released.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
+10. **The package's row does not say that no editor matches a value,** in `2026.4.1116` as now. For a `Dictionary`, a
+   `Complex` or an `Unknown` the factory gives a text box and sets `UnsupportedShapeNotice`, and that property's comment
+   says `PropertyEditorWrapper` shows it as a warning badge; no markup of the package's does. The box is empty where the
+   value is a map or a list, and what is typed there is saved in its place, so a person can lose a value and see no
+   warning. `HeaderActionText`, a link beside the name by its comment, is not shown either. ClaudeForge shows both, in a
+   wrapper of its own. The README says how it is (step 9, above). To decide: the row shows both, which is a change of
+   look and brings each its class, its id and its place in the walks, or the two comments say that a host shows them.
 
 ## Drift from `plans/00002`
 
