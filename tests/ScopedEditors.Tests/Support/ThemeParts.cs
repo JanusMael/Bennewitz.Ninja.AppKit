@@ -204,6 +204,16 @@ internal static class ThemeParts
         control is Button or TextBox or ComboBox or ListBox or MenuItem or Slider or NumericUpDown or AutoCompleteBox
             or DatePicker or TimePicker or CalendarDatePicker or SelectableTextBlock or ScrollBar or Thumb;
 
+    /// <summary>
+    /// The text box Fluent put <paramref name="part"/> in, where it is the clear or the reveal button a style of Fluent's makes: it
+    /// has no templated parent, and its control theme tells it from a host's. Null for anything else.
+    /// </summary>
+    internal static TextBox? BoxFluentPutIn(Control part) =>
+        part.TemplatedParent is null && part.FindAncestorOfType<TextBox>() is { } box && box.InnerRightContent == part
+        && (IsFluents(part, "FluentTextBoxButton") || IsFluents(part, "FluentTextBoxToggleButton"))
+            ? box
+            : null;
+
     /// <summary>Whether <paramref name="part"/> is what a scroll bar of <paramref name="orientation"/> calls <paramref name="name"/>.</summary>
     private static bool IsIn(Control part, Orientation orientation, string name) =>
         part.Name == name && part.TemplatedParent is ScrollBar bar && bar.Orientation == orientation;

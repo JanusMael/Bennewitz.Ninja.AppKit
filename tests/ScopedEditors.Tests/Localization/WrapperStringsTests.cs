@@ -14,8 +14,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Localization;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The words the markup reads are walked over rendered rows in step 8 of the plan. These tests hold the class itself,
-/// the words the view models and the converters show, and what a host's broken resolver or broken report costs.
+/// <see cref="WalkedWordsTests"/> reads the words every view shows. These tests hold the class itself, the words the view
+/// models and the converters show, and what a host's broken resolver or broken report costs.
 /// </para>
 /// <para>
 /// The resolver, the report, the keys already reported and the current culture are all static, so each test starts
@@ -29,7 +29,7 @@ public sealed class WrapperStringsTests : IDisposable
     /// <c>plans/00010</c>'s table of words: the seventeen released keys with the defaults they shipped with, then the
     /// sixty-five the plan adds, with its defaults.
     /// </summary>
-    private static readonly (string Key, string Default)[] Declared =
+    internal static readonly (string Key, string Default)[] Declared =
     [
         ("TipResetToInherited", "Remove this setting at the current scope (inherit from lower scope)"),
         ("TipReadOnly", "Read only"),
@@ -138,7 +138,7 @@ public sealed class WrapperStringsTests : IDisposable
     /// The converters are handed the invariant culture, as a binding may hand them, and show their number in the
     /// current culture all the same, as they did before their words moved here.
     /// </remarks>
-    private static readonly (string What, Func<string?> Read, string English, string Marked)[] Shown =
+    internal static readonly (string What, Func<string?> Read, string English, string Marked)[] Shown =
     [
         ("DangerAccessibleText of a Critical danger", () => Danger(AppSeverity.Critical),
             "Critical: Runs shell commands unattended.",
@@ -620,7 +620,7 @@ public sealed class WrapperStringsTests : IDisposable
     /// The text a host's resolver gives for <paramref name="key"/> in the marked test: the key in marks, then each
     /// placeholder of its default, its format included, so the values are put in as the default puts them.
     /// </summary>
-    private static string Marker(string key)
+    internal static string Marker(string key)
     {
         string[] holes = [.. Holes(DefaultOf(key))];
         return holes.Length == 0 ? $"‹{key}›" : $"‹{key}› {string.Join(' ', holes)}";

@@ -6,6 +6,9 @@ using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Headless;
 
 [assembly: AvaloniaTestApplication(typeof(HeadlessTestApp))]
 
+// What the platform does with no attribute, stated since the tests rest on it: HeadlessSessionTests says what another level would share.
+[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]
+
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Headless;
 
 /// <summary>

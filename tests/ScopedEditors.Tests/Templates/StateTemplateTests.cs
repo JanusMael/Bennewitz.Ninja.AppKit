@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using System.Text;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -111,6 +110,13 @@ public sealed class StateTemplateTests : IDisposable
     public void Dispose()
     {
         WrapperStrings.ResetForTesting();
+    }
+
+    /// <summary>A template the package gains has its rows here too: the table of templates, which reflection holds whole, names them all.</summary>
+    [Fact]
+    public void Each_template_in_the_table_of_templates_has_its_rows()
+    {
+        Assert.Equal(CommonTemplates.All.Select(entry => entry.Type), Entries.Select(entry => entry.Template.GetType()));
     }
 
     // -----------------------------------------------------------------------
@@ -257,7 +263,7 @@ public sealed class StateTemplateTests : IDisposable
                 {
                     string? wanted = expected(row, control.Presenter!.Child!);
                     string? name = ShownContent.PeerName(control);
-                    if (name is null || name != wanted || HoldsASymbol(name))
+                    if (name is null || name != wanted || Walker.HoldsASymbol(name))
                     {
                         wrong.Add($"A {what} that shows {row.Value} is named '{name}' {words}, not '{wanted}'");
                     }
@@ -616,8 +622,4 @@ public sealed class StateTemplateTests : IDisposable
     /// <summary>Where <paramref name="part"/> sits in <paramref name="whole"/>, which holds it at whatever depth.</summary>
     private static Rect PlaceIn(Control whole, Control part) =>
         new(part.TranslatePoint(default, whole) ?? throw new InvalidOperationException("The two share no window."), part.Bounds.Size);
-
-    /// <summary>Whether a name holds a character of category <see cref="UnicodeCategory.OtherSymbol"/>, or an arrow.</summary>
-    private static bool HoldsASymbol(string name) =>
-        name.EnumerateRunes().Any(rune => Rune.GetUnicodeCategory(rune) == UnicodeCategory.OtherSymbol || rune.Value is >= 0x2190 and <= 0x21FF);
 }

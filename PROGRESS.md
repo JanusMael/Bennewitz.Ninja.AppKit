@@ -2894,6 +2894,68 @@ it named in its text. The package's change was right, and all of it is in the te
   Avalonia 12.2.2 and Semi 12.2.0, the pins raised in a copy, 4 of the family's 1105 are red, the same 4 as before step
   7.
 
+**`plans/00010` step 8: the tables, the sweeps and the walks**, written 2026-12-16 as decision 14 gives them and built
+over the merged steps on 2026-12-22. Nothing is released.
+- **What the package makes was read first**, from its IL, its compiled markup's included, every method body of it. All
+  colours and brushes are the palette's markup's, `EditorColors.axaml`, but for the two decision 14 allows and for two
+  `Transparent` fills step 6a wrote in a link's style, which take `EditorColors.NoFill` now and look as they did. All
+  lookups are its markup's too, but for the helper's one, of Fluent's two button themes. Nothing builds a window or a
+  flyout, requests a theme or reads the application. Eleven data templates are in the row's markup, the other four are
+  the package's own. In C#, controls are built in `CopyValue`, `LinkifiedTextBlock`, `JsonHighlightBlock` and the four
+  templates.
+- **The sweeps hold it there**, in `AssemblyQualityTests`, `BNAQ1010` for each of these and `BNAQ1011` for the helper's
+  keys. Each asserts through the rule's reading the uses it must go on seeing. For what the package never uses,
+  `ConfinedUseCanary` in the tests uses each member a confinement names, but Avalonia's internal `KnownColors`, and a
+  test reads that every one is reported.
+- **The tables**, `CommonControls` and `CommonTemplates`, hold every control, every flyout and every data template class
+  the package declares, by reflection, and `CopyValue`, which is no control and builds one. Each control is built,
+  carries its style class, takes its standard control's theme and sets no template of its own; what each template builds
+  has a root that is named, with no symbol.
+- **The walks** read 21 views, `Scenes`, under both themes: each row of the two tables, a row of each of the eight
+  editors with everything it may show, all eight at once, and a host's editor of every standard control, in the
+  package's row and in one the host marks. `Walker` shows each part a theme hides, opens each menu, flyout, popup and
+  tooltip, and says whose each control is. In each view the package's own controls are those the view names by their
+  ids, and a theme's parts as many as the tables say; then each has a name with no symbol, a tooltip but for a scroll
+  bar's, and an id no other there has; each glyph is in neither automation view and its word is read in its place; and
+  each word is the host's. Each key of `WrapperStrings` is shown in a view, or is one of seven that a view model or a
+  converter gives, which `WrapperStringsTests` reads.
+- **They found nothing to put right in the package.**
+- **What they pass over is counted**: the host's own controls, the days and months a calendar builds in its own code, a
+  theme's context flyouts, the parts and the items of the host's grid and menu that `CopyValue` works on, and thirteen
+  English texts in a host's editor, each of which has to be met: three that Avalonia's code sets and ten that both
+  themes' templates write, a scroll bar's and a drawer page's.
+- **What the plan leaves open, or has otherwise**:
+  - a symbol is one Unicode calls `OtherSymbol`, or a mathematical one outside ASCII. AppServices' walker, by whose
+    rules the plan has these read, takes `OtherSymbol` and the arrows, which misses two of this package's own glyphs, a
+    danger's `⊗` and a remove button's `×`;
+  - a text with a hand for its cursor is a control only where the hand is its own, or a panel's or a border's around it.
+    A control inherits its cursor, into a popup too, so under Semi a menu's item's text and what an open combo box lists
+    have the item's hand and the box's;
+  - a part is met though its theme, or its control's own code, hides it once it is shown: a scroll bar's track hides its
+    thumb while nothing scrolls, even in a bar set `Visible`;
+  - that each colour is in each of the three dictionaries stays `EditorColorsTests`' to hold, from the palette as it is
+    loaded. `ThemeResourceIntegrityTests` holds the keys: every one the markup asks for, C# names or the palette
+    declares, whatever it is called, where it read those that begin with `LE.` alone and passed over the palette's other
+    six.
+- **`ScopedEditors.Tests` states its isolation**, `AvaloniaTestIsolationLevel.PerTest`, the level the headless platform
+  gave it with none stated. That settles its `BNCQ3004` before the sync that brings the rule (Next, item 2).
+- **The guides**: ScopedEditors' column of the root `AGENTS.md`'s "Common controls" has no "not yet" left, and its
+  invariants, `src/AGENTS.md`'s and `tests/AGENTS.md`'s rules name these guards.
+- **Nothing breaks**: no public member, no key, no id and no look changes.
+- **The tests**: 298 more, 17 of them the sweeps'. A view is walked once under each theme, and every rule reads that
+  walk.
+- **Seen red.** Each of 110 planted breaks turned the tests aimed at it red, one at a time, in copies of the branch's
+  tree, each green before its first and after its last: every one row 8 of the plan's steps names, and others in the
+  walker, the tables and the canary themselves, since a walk that stops reaching a place would leave the rest green. Of
+  the first 109, 99 came out as listed. Five did not compile as they were planted and the helper hid two more, the
+  list's mistakes; three showed two gaps in the walks, a content's type taken for a name and a theme of a walk that
+  nothing held, and both are closed.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2449
+  tests, 2433 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, the rooted
+  trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new, and CodeQuality `2026.4.1212`,
+  its pin raised in a scratch copy, reports nothing in ScopedEditors' projects, where no suppression of a rule of its is
+  left.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -2960,9 +3022,10 @@ it named in its text. The package's change was right, and all of it is in the te
    the words, 3, `Themes/Editors.axaml` with the bundle including it, 4, the palette, and 5, the templates, are
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
-   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so is step 7, the log lines. Step 8, the
-   tables, the sweeps and the walks, is next. The pins stay where they are, by the maintainer's word of 2026-12-16, and
-   the tests run on the newest versions too before each release. His choices of 2026-12-04:
+   What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so are step 7, the log lines, and step 8,
+   the tables, the sweeps and the walks. Step 9, the README, is next. The pins stay where they are, by the
+   maintainer's word of 2026-12-16, and the tests run on the newest versions too before each release. His choices of
+   2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
      a change of theme. A binding runs its converter again only when the value it reads changes, never when a
      property of the converter's changes (Avalonia 12.1.3, `BindingExpression.cs`), and a brush changed in place
@@ -2991,7 +3054,8 @@ it named in its text. The package's change was right, and all of it is in the te
      clear and reveal buttons. A value a theme's template sets itself, as the English names inside Semi's scroll
      bar, is replaced by a style whose selector has an activator (measured on 2026-12-03 under Semi 12.1.0), so in
      the package's own controls it is no limit: the scroll bar's parts take a name and an id and no tooltip, as
-     `plans/00010` gives ScopedEditors' own;
+     `plans/00010` gives ScopedEditors' own. ScopedEditors' `Walker`, of step 8, reaches all of these, and counts a
+     mathematical symbol as one, which AppServices' walker does not;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
@@ -2999,11 +3063,11 @@ it named in its text. The package's change was right, and all of it is in the te
    just before ScopedEditors' next release, after items 5 to 7, by their word of 2026-12-16. Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
    the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
-   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package, and 6a to 6e add none (measured
-   2026-12-16):
-   - two `BNCQ3004`, in `AppServices.Tests` and `ScopedEditors.Tests`, which state no isolation. The XamlQuality
-     session gives the fix as `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary
-     tests share the assembly, as they do in both;
+   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package; steps 6 and 7 add none, and
+   step 8 settles one of the ten (measured 2026-12-22). The nine:
+   - one `BNCQ3004`, in `AppServices.Tests`, which states no isolation. The XamlQuality session gives the fix as
+     `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary tests share the assembly, as
+     they do there, and as `ScopedEditors.Tests` states since step 8;
    - eight `BNCQ1013`, which keeps a console app's run off the process's console and static state, in
      `tests/EntryPointProbe`. Its writes to the console are on purpose, so each is suppressed with that reason, as
      `plans/00011` expects (its Scope).

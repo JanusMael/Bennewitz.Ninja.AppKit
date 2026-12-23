@@ -18,8 +18,9 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Headless;
 /// <para>
 /// ⛔ <b>There is deliberately no warm-up.</b> An assembly fixture used to dispatch once before the
 /// first test, on the belief that it built the Avalonia application for every test after it. It
-/// did not. With no <c>[AvaloniaTestIsolation]</c> on the assembly the isolation is
-/// <c>PerTest</c>, and <c>DispatchCore</c> calls <c>EnsureIsolatedApplication()</c>, which resets
+/// did not. The isolation is <c>PerTest</c>, which the assembly states beside its application
+/// (<see cref="HeadlessTestApp"/>) and which is the platform's own with nothing stated, and
+/// <c>DispatchCore</c> then calls <c>EnsureIsolatedApplication()</c>, which resets
 /// the dispatcher and runs <c>SetupUnsafe()</c>, on every dispatch (Avalonia 12.1.3,
 /// <c>HeadlessUnitTestSession.cs</c>). The warm-up's application was discarded at once, and the
 /// tests that guarded it passed by construction. Sharing one application across tests would take

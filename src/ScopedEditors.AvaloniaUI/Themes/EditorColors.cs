@@ -100,8 +100,9 @@ public static class EditorColors
     public const string EnvVarNameToBrush = "LE.EnvVarNameToBrush";
 
     /// <summary>
-    /// The fill of a cell that paints nothing and still takes the pointer: transparent, since a null fill takes no
-    /// pointer. <see cref="Controls.TipCell"/>'s default, which any style of a host's replaces.
+    /// The fill of what paints nothing and still takes the pointer: transparent, since a null fill takes no pointer.
+    /// <see cref="Controls.TipCell"/>'s default, which any style of a host's replaces, and the fill of a description's
+    /// links and of the text in a <see cref="Controls.JsonHighlightBlock"/>.
     /// </summary>
     public static IBrush NoFill => Brushes.Transparent;
 }
