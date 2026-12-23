@@ -2955,6 +2955,12 @@ over the merged steps on 2026-12-22. Nothing is released.
   trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new, and CodeQuality `2026.4.1212`,
   its pin raised in a scratch copy, reports nothing in ScopedEditors' projects, where no suppression of a rule of its is
   left.
+- **On Avalonia 12.2.2 and Semi 12.2.0**, the pins raised in a copy, 11 of the family's 1403 are red: the 4 that were
+  before, and 7 of these, each true of the pinned versions alone and for two of the 4's reasons. Six are the walks of a
+  host's editor under Fluent, which count the parts of a theme's and meet two more there, the buttons that scroll the
+  menu of a command bar: the package gives both a name, a tooltip and an id, and with the two in the tests' table every
+  walk and every test of a host's parts passes. The seventh reads that a button with an icon alone is named by the
+  icon's type, which the walker takes for no name; 12.2 gives such a button no name itself.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
