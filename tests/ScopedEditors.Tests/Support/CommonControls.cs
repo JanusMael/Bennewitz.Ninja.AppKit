@@ -20,6 +20,10 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
 /// The style classes and the ids are written out, as a host's styles and its tests write them, so a constant whose value
 /// changes fails here.
 /// </para>
+/// <para>
+/// ⚠ A word a host gives is in the marks «», but for a variable, an address and a property's path, whose form is their own: the
+/// package would write none so, and a view's word that is the package's own English is told from it (<c>WalkedWordsTests</c>).
+/// </para>
 /// </remarks>
 internal static class CommonControls
 {
@@ -27,35 +31,36 @@ internal static class CommonControls
     internal const string Variable = "EDITOR_HOME";
 
     /// <summary>What a host that describes the variable says of it.</summary>
-    internal const string VariableIs = "Where the settings are kept.";
+    internal const string VariableIs = "«Where the settings are kept.»";
 
     /// <summary>The address the sample description names.</summary>
     internal const string Address = "https://example.com/docs";
 
     /// <summary>A description that holds both.</summary>
-    internal const string Description = $"Set {Variable} first; see {Address}";
+    internal const string Description = $"«Set» {Variable} «first; see» {Address}";
+
+    /// <summary>The words of <see cref="Description"/>, in the pieces its line shows.</summary>
+    internal static readonly string[] OfTheDescription = ["«Set»", Variable, "«first; see»", Address];
 
     /// <summary>A text whose value holds a symbol, as any text a host gives may.</summary>
     private const string Json = """{ "flow": "in → out" }""";
 
-    /// <summary>Every word a row of the table is given, as a host gives them, a description's in the pieces its line shows.</summary>
-    internal static readonly string[] Given =
-        [Json, Variable, VariableIs, Address, "Set", "first; see", "name", "settings.name", "12", "Twelve points", "font", "Consolas", "Reveal"];
-
     /// <summary>The rows.</summary>
     internal static IReadOnlyList<Entry> All { get; } =
     [
-        new("JsonHighlightBlock", typeof(JsonHighlightBlock), () => new JsonHighlightBlock { Json = Json }, "JsonHighlight", ["JsonHighlight#text"]),
+        new("JsonHighlightBlock", typeof(JsonHighlightBlock), () => new JsonHighlightBlock { Json = Json }, "JsonHighlight", ["JsonHighlight#text"], [Json]),
         new("LinkifiedTextBlock", typeof(LinkifiedTextBlock), DescriptionWithLinks, "LinkifiedText",
-            [$"LinkifiedText#env:{Variable}", $"LinkifiedText#link:{Address}"]),
+            [$"LinkifiedText#env:{Variable}", $"LinkifiedText#link:{Address}"], OfTheDescription),
         new("PropertyEditorWrapper", typeof(PropertyEditorWrapper),
-            () => new PropertyEditorWrapper { DataContext = EditorKinds.Editor("String", "settings.name") }, "PropertyEditor", ["settings.name"]),
-        new("TipCell", typeof(TipCell), () => new TipCell { Content = "12", Tip = "Twelve points" }, "TipCell", []),
+            () => new PropertyEditorWrapper { DataContext = EditorKinds.Editor("String", "settings.hostsName") }, "PropertyEditor", ["settings.hostsName"],
+            ["hostsName", "settings.hostsName"]),
+        new("TipCell", typeof(TipCell), () => new TipCell { Content = "«12»", Tip = "«Twelve points»" }, "TipCell", [], ["«12»", "«Twelve points»"]),
 
-        // No control, so it has no style class of its own: the menu it builds for a grid that has none carries one.
-        new("CopyValue", typeof(CopyValue), () => GridThatCopies(menu: null), StyleClass: null, ["CopyValue#copy-value"]),
-        new("CopyValue in a host's menu", typeof(CopyValue), () => GridThatCopies(new ContextMenu { Items = { new MenuItem { Header = "Reveal" } } }),
-            StyleClass: null, ["CopyValue#copy-value"]),
+        // No control, so it has no style class of its own: the menu it builds for a grid that has none carries one. What the grid
+        // shows is the host's, and passed over.
+        new("CopyValue", typeof(CopyValue), () => GridThatCopies(menu: null), StyleClass: null, ["CopyValue#copy-value"], []),
+        new("CopyValue in a host's menu", typeof(CopyValue), () => GridThatCopies(new ContextMenu { Items = { new MenuItem { Header = "«Reveal»" } } }),
+            StyleClass: null, ["CopyValue#copy-value"], []),
     ];
 
     /// <summary>The row called <paramref name="name"/>.</summary>
@@ -88,8 +93,8 @@ internal static class CommonControls
             Height = 100,
             AutoGenerateColumns = false,
             IsReadOnly = true,
-            ItemsSource = (string[])["Consolas"],
-            Columns = { new DataGridTextColumn { Header = "font", Binding = new Binding(".") } },
+            ItemsSource = (string[])["«Consolas»"],
+            Columns = { new DataGridTextColumn { Header = "«font»", Binding = new Binding(".") } },
             ContextMenu = menu,
         };
         CopyValue.SetIsEnabled(grid, true);
@@ -105,5 +110,6 @@ internal static class CommonControls
     /// The automation id of each interactive control of the package's own in it, its own included and a theme's parts aside, in
     /// no particular order.
     /// </param>
-    internal sealed record Entry(string Name, Type Type, Func<Control> Build, string? StyleClass, string[] Ids);
+    /// <param name="Given">The words it is given, as a host gives them, each of which it shows.</param>
+    internal sealed record Entry(string Name, Type Type, Func<Control> Build, string? StyleClass, string[] Ids, string[] Given);
 }

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Markup.Xaml.Converters;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Markup.Xaml.Templates;
 using Avalonia.Media;
@@ -61,11 +62,37 @@ internal static class ConfinedUseCanary
         internal static IBrush ReadsANamedBrush() => Brushes.Red;
 
         internal static IBrush ParsesABrush(string text) => Brush.Parse(text);
+
+        internal static IBrush ParsesABrushOfItsOwnType(string text) => SolidColorBrush.Parse(text);
+
+        internal static Color CastsAColourFromItsHueAndValue(HsvColor colour) => (Color)colour;
+
+        internal static Color CastsAColourFromItsHueAndLightness(HslColor colour) => (Color)colour;
+
+        internal static object MakesAPen() => new Pen(0xFF000000);
+
+        internal static object MakesAnEffect() => new DropShadowEffect();
+
+        internal static object ParsesAnEffect(string text) => Effect.Parse(text);
+
+        internal static BoxShadow ParsesAShadow(string text) => BoxShadow.Parse(text);
+
+        internal static BoxShadows ParsesShadows(string text) => BoxShadows.Parse(text);
+
+        internal static object MakesABrushsConverter() => new BrushConverter();
+
+        internal static object MakesAnEffectsConverter() => new EffectConverter();
+
+        internal static object MakesAConverterOfColours() => new ColorToBrushConverter();
+
+        internal static object? ConvertsAColour(object colour) => ColorToBrushConverter.Convert(colour, typeof(IBrush));
     }
 
     internal static class Lookups
     {
         internal static object MakesADynamicResource() => new DynamicResourceExtension(Key);
+
+        internal static object MakesAStaticResource() => new StaticResourceExtension(Key);
 
         internal static object? FindsAResource(Control control) => control.FindResource(Key);
 

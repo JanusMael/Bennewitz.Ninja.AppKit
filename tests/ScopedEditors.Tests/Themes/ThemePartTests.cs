@@ -469,7 +469,7 @@ public sealed class ThemePartTests : IDisposable
             window.MouseDown(next, MouseButton.Left);
             window.MouseUp(next, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(("safe", false), (box.Text, box.IsDropDownOpen));
+            Assert.Equal((EditorKinds.Second, false), (box.Text, box.IsDropDownOpen));
 
             ListBox Opened()
             {

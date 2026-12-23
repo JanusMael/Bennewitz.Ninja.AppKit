@@ -210,8 +210,9 @@ public sealed class AssemblyQualityTests
     /// Nothing in the Avalonia package outside <c>DialogColors</c> makes a colour or a brush, read from its
     /// IL: no <c>Color</c> constructed, and no brush of any type, anything that implements <c>IBrush</c>; no
     /// <c>Color.Parse</c>, <c>TryParse</c>, <c>FromRgb</c>, <c>FromArgb</c> or <c>FromUInt32</c>, no
-    /// <c>Brush.Parse</c>, and no <c>ToRgb</c> of <c>HsvColor</c> or <c>HslColor</c> called; and no member of
-    /// <c>Colors</c>, <c>Brushes</c> or <c>KnownColors</c> read, however the source spells the use
+    /// <c>Parse</c> of a brush, and no <c>ToRgb</c> or cast of <c>HsvColor</c> or <c>HslColor</c> called; no member of
+    /// <c>Colors</c>, <c>Brushes</c> or <c>KnownColors</c> read; and no pen, shadow or effect made, each of which
+    /// holds a colour, nor a converter that makes one, however the source spells the use
     /// (<c>plans/00007</c>, decision 8).
     /// </summary>
     /// <remarks>
@@ -226,33 +227,15 @@ public sealed class AssemblyQualityTests
     /// Decision 8 lists <c>SolidColorBrush</c> and <c>ImmutableSolidColorBrush</c> and no conversion. Every
     /// brush type and the two <c>ToRgb</c> conversions are held by the maintainer's choice of 2026-12-01,
     /// after the step's judge planted a <c>LinearGradientBrush</c> and an <c>HsvColor.ToRgb</c> that the list
-    /// let through.
+    /// let through. The pens, the shadows, the effects, the converters, the casts and <c>SolidColorBrush.Parse</c>
+    /// came on 2026-12-22, from Avalonia 12.1.3's public API, after a review of ScopedEditors' sweep planted some of
+    /// them. <see cref="ColourCanary"/> uses each member, since the package uses three of them.
     /// </para>
     /// </remarks>
     [Fact]
     public void BNAQ1010_no_colour_or_brush_is_made_outside_DialogColors()
     {
-        string[] palette = [Palette];
-        ConfinedUseRule rule = new(
-        [
-            ConfinedUse.Constructing("Avalonia.Media.Color") with { AllowedInTypes = palette },
-            ConfinedUse.Constructing("Avalonia.Media.IBrush") with
-            {
-                IncludingSubtypes = true,
-                AllowedInTypes = palette,
-            },
-            ConfinedUse.AnyMemberOf("Avalonia.Media.Colors") with { AllowedInTypes = palette },
-            ConfinedUse.AnyMemberOf("Avalonia.Media.Brushes") with { AllowedInTypes = palette },
-            ConfinedUse.AnyMemberOf("Avalonia.Media.KnownColors") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.Color", "Parse") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.Color", "TryParse") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.Color", "FromRgb") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.Color", "FromArgb") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.Color", "FromUInt32") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.Brush", "Parse") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.HsvColor", "ToRgb") with { AllowedInTypes = palette },
-            ConfinedUse.Member("Avalonia.Media.HslColor", "ToRgb") with { AllowedInTypes = palette },
-        ]);
+        ConfinedUseRule rule = new(Colours);
         AssemblyScanContext scan = AssemblyScanContext.Of(AvaloniaPackage);
 
         AssemblyRuleResult result = rule.Analyze(scan);
@@ -265,6 +248,35 @@ public sealed class AssemblyQualityTests
             (UseKind.Call, "Avalonia.Media.Color::Parse", Palette),
             (UseKind.Construction, "Avalonia.Media.Immutable.ImmutableSolidColorBrush::.ctor", Palette),
             (UseKind.Read, "Avalonia.Media.Brushes::Transparent", Palette));
+    }
+
+    /// <summary>
+    /// The colour sweep's rule, run over this assembly, reports each method of <see cref="ColourCanary"/> at its line, and
+    /// each member it confines is used by one of them: a member that had stopped matching would read the package clean.
+    /// </summary>
+    [Fact]
+    public void BNAQ1010_the_colour_sweep_s_rule_reports_each_member_it_confines_where_ColourCanary_uses_it()
+    {
+        ConfinedUseRule rule = new(Colours);
+        AssemblyScanContext scan = AssemblyScanContext.Of(typeof(ColourCanary).Assembly);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseMatch[] uses = [.. rule.Read(scan).Uses.Where(use => DeclaringType(use.Method) == typeof(ColourCanary).FullName)];
+
+        AssertNothingSkipped("BNAQ1010 over the canary", result);
+        Assert.Equal(
+            typeof(ColourCanary).GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Select(method => method.Name).Order(StringComparer.Ordinal),
+            uses.Select(use => use.Method[(use.Method.LastIndexOf("::", StringComparison.Ordinal) + 2)..]).Order(StringComparer.Ordinal));
+        Assert.All(uses, use =>
+        {
+            Assert.False(use.Allowed, $"{use.Member} is allowed in {use.Method}.");
+            Assert.Contains(result.Findings, finding => finding.Source == use.Source && finding.Subject.Contains(use.Member, StringComparison.Ordinal));
+        });
+
+        // Avalonia's KnownColors is internal, so no test can name it.
+        Assert.Equal(
+            Colours.Where(confined => confined.TypeName != "Avalonia.Media.KnownColors").Select(confined => confined.ToString()).Order(StringComparer.Ordinal),
+            uses.Select(use => use.Confinement.ToString()).Distinct().Order(StringComparer.Ordinal));
     }
 
     /// <summary>
@@ -455,6 +467,41 @@ public sealed class AssemblyQualityTests
     /// <c>TopLevel</c> and every type that derives from it, each allowed in <c>AvaloniaThemeService</c> alone. One
     /// definition, which the sweep runs over the package and the canary's test over the tests.
     /// </summary>
+    /// <summary>What the colour sweep confines, all of it to <c>DialogColors</c>.</summary>
+    private static ConfinedUse[] Colours { get; } =
+    [
+        .. ((ConfinedUse[])
+        [
+            ConfinedUse.Constructing("Avalonia.Media.Color"),
+            ConfinedUse.Constructing("Avalonia.Media.IBrush") with { IncludingSubtypes = true },
+            ConfinedUse.AnyMemberOf("Avalonia.Media.Colors"),
+            ConfinedUse.AnyMemberOf("Avalonia.Media.Brushes"),
+            ConfinedUse.AnyMemberOf("Avalonia.Media.KnownColors"),
+            ConfinedUse.Member("Avalonia.Media.Color", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.Color", "TryParse"),
+            ConfinedUse.Member("Avalonia.Media.Color", "FromRgb"),
+            ConfinedUse.Member("Avalonia.Media.Color", "FromArgb"),
+            ConfinedUse.Member("Avalonia.Media.Color", "FromUInt32"),
+            ConfinedUse.Member("Avalonia.Media.Brush", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.SolidColorBrush", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.HsvColor", "ToRgb"),
+            ConfinedUse.Member("Avalonia.Media.HsvColor", "op_Explicit"),
+            ConfinedUse.Member("Avalonia.Media.HslColor", "ToRgb"),
+            ConfinedUse.Member("Avalonia.Media.HslColor", "op_Explicit"),
+
+            // What holds a colour, and is made from a text or a number that names one.
+            ConfinedUse.Constructing("Avalonia.Media.IPen") with { IncludingSubtypes = true },
+            ConfinedUse.Constructing("Avalonia.Media.IEffect") with { IncludingSubtypes = true },
+            ConfinedUse.Member("Avalonia.Media.Effect", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.BoxShadow", "Parse"),
+            ConfinedUse.Member("Avalonia.Media.BoxShadows", "Parse"),
+            ConfinedUse.Constructing("Avalonia.Media.BrushConverter"),
+            ConfinedUse.Constructing("Avalonia.Media.EffectConverter"),
+            ConfinedUse.Constructing("Avalonia.Markup.Xaml.Converters.ColorToBrushConverter"),
+            ConfinedUse.Member("Avalonia.Markup.Xaml.Converters.ColorToBrushConverter", "Convert"),
+        ]).Select(confined => confined with { AllowedInTypes = [Palette] }),
+    ];
+
     private static ConfinedUseRule ThemeRequestRule()
     {
         string[] service = [ThemeService];

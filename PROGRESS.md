@@ -2962,6 +2962,40 @@ over the merged steps on 2026-12-22. Nothing is released.
   walk and every test of a host's parts passes. The seventh reads that a button with an icon alone is named by the
   icon's type, which the walker takes for no name; 12.2 gives such a button no name itself.
 
+**What the review of step 8 found**, put right on 2026-12-22, after JanusMael/Bennewitz.Ninja.AppKit#96 had merged with
+it named in its text. The package was right and is unchanged: all of it is in the tests, of which five planted defects
+had passed every one. Nothing is released.
+- **The sweep of colours named no pen, no shadow, no effect and no converter that makes a brush**, nor
+  `SolidColorBrush.Parse` or the casts of `HsvColor` and `HslColor`, so a `BoxShadow` with a colour of its own in the
+  row's markup passed. Its members are now those by which Avalonia 12.1.3's public API gives a colour, or what holds
+  one, from no other. AppServices' sweep had the same list and has the same members, each used in a canary of its own,
+  `ColourCanary`. ScopedEditors' sweep of lookups names `StaticResourceExtension` too, allowed in the row's markup,
+  which takes its converter by one.
+- **A tooltip counted whatever it was**, a view model by its type's name. It counts for the text it shows, its own or
+  that of the control it is.
+- **A screen reader's item type and item status were not read for English**, and nothing held the walker to the help
+  text. `WalkerTests` puts a word in each of nine places and asks for it back.
+- **A hand for a cursor counted on a text alone**, so a border around an icon that a person presses was met by nothing.
+  It counts on whatever it is set on, but for a control with a template, which counts by its type, since a theme gives a
+  hand to the items a combo box lists.
+- **A name that is only a symbol passed for a glyph's word.** It is told now.
+- **Nothing held a view to show what it was given**, and two of the words given, "Set" and "inherited", were ones the
+  package could write itself. Each word a host gives is in the marks «» now, and each view has its own list, every word
+  of which it shows.
+- **Each kind of row was read alone or beside other kinds, and locked.** The view of every editor holds two of each kind
+  now, one locked and one not, so an id that two rows would share, and a word in an unlocked row alone, are seen.
+- **What the walks still do not see**: a control pressed through a handler with no hand for its cursor and of no type
+  they count; and, in a row, a boolean with a value, a severity but a critical one, a danger with no explanation, an
+  empty list, an object with other than one setting, and a list's example, most of which the templates' and the view
+  models' tests read.
+- **Seen red.** Each of 32 planted breaks, those of the review among them, and 44 of step 8's that touch what changed,
+  turned the tests aimed at it red, one at a time, in copies of the branch's tree, each green before its first and after
+  its last. In AppServices, four more did.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2460
+  tests, 11 of them new, 2444 passed and 16 skipped, the skips those of before by name. `repo-conventions check`
+  conforms, and the rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new. On
+  Avalonia 12.2.2 and Semi 12.2.0, the pins raised in a copy, 11 of the family's 1413 are red, the same 11 as before.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
