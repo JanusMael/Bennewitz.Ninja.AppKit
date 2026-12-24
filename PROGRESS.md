@@ -3083,6 +3083,9 @@ maintainer's choices of 2026-12-16 and 2026-12-24. Nothing is released.
 - **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2529
   tests, 2513 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
   rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **On Avalonia 12.2.2 and Semi 12.2.0**, the pins raised in a copy, 11 of the family's 1482 are red, the same 11 as
+  before. That run showed what no test on the pins does: a link's words are styled before the link says its baseline, and
+  without that, on 12.2.2 alone, a link stood 16 pixels below its line once a host's style gave its words room while shown.
 - **Found on the way, and left as it is**: 🔒 has no fill either, and the pointer finds it at half the points of its box
   (measured by Skia the same day), so its tooltip opens over its strokes alone; 🕵 is built the same way.
 
