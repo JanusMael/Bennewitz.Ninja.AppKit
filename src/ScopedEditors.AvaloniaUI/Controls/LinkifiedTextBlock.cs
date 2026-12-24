@@ -408,16 +408,21 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     /// with its own.
     /// </summary>
     /// <remarks>
-    /// The button's styles and its template come first, since one not measured since its styles changed has the old ones; they
-    /// take back what a theme puts around the words. What is left around them is counted: a host's style, or a theme's where
-    /// the application leaves the package's out. The button's own padding and border are read from what presents its words,
-    /// since a template need not hand them on, and Semi's does not.
+    /// The styles and the template come first, since a link not measured since its styles changed has the old ones; they take
+    /// back what a theme puts around the words. What is left around them is counted: a host's style, or a theme's where the
+    /// application leaves the package's out. The button's own padding and border are read from what presents its words, since
+    /// a template need not hand them on, and Semi's does not.
+    /// <para>
+    /// ⚠ The words' styles too, though Avalonia 12.1.3 shows no difference without them: on 12.2.2 a style that gives the words
+    /// room while they are shown then left them that much below their line (measured 2026-12-24).
+    /// </para>
     /// </remarks>
     private static void StandOnTheBaseline(LinkInLine link)
     {
         (HyperlinkButton button, TextBlock words) = (link.Button, link.Words);
         button.ApplyStyling();
         button.ApplyTemplate();
+        words.ApplyStyling();
         double above = button.Margin.Top + words.Margin.Top + words.Padding.Top;
         if (button.Presenter is { } around)
         {
