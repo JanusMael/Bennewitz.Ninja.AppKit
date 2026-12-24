@@ -20,7 +20,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// <summary>
 /// A description's links look like the text of their line (<c>plans/00010</c>, decisions 4 and 7), under Semi and under
 /// Fluent, each of which gives a button of the kind they are a size, a weight, a fill and a press of its own: each is set
-/// in its line's font and no taller than one of its lines; an address is underlined and a variable not; in each state each
+/// in its line's font, on its baseline and no taller than one of its lines; an address is underlined and a variable not; in each state each
 /// is drawn in its key, unfilled, unbordered and unscaled; and the words are drawn whole, an underscore among them.
 /// </summary>
 /// <remarks>
@@ -67,17 +67,17 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
 
     /// <summary>
     /// Each link's words are in their line's family, size, style, weight and stretch, through each change of them while
-    /// shown; the link is as big as its words, and no taller than a line of the text that holds no link; and its words
-    /// stand level with those beside them, within a quarter of their size.
+    /// shown; the link is as big as its words, and no taller than a line of the text that holds no link; its words stand
+    /// level with those beside them, within the pixel a control is laid out to; and it makes its line no taller by more than
+    /// that and the gap its font asks for between two lines. The text asks for the height its lines have.
     /// </summary>
     /// <remarks>
-    /// Within, since Avalonia 12.1.3 sets a control in a line by its box and not by the words in it: at these sizes the
-    /// link's words stand two to four pixels above the line's, where <see cref="BaselineAlignment.Baseline"/>, a
-    /// container's default, leaves them four to eight above (measured 2026-12-15).
+    /// Avalonia 12.1.3 adds that gap to a line's height once more where the line holds a control whose own words have it
+    /// already. Most faces ask for none, as the package's two do; the headless platform's own asks for one.
     /// </remarks>
     [Theory]
     [MemberData(nameof(Themes))]
-    public Task Each_link_is_in_its_line_s_font_through_each_change_of_it_no_taller_than_a_line_and_near_level_with_its_words(HostTheme theme) =>
+    public Task Each_link_is_in_its_line_s_font_through_each_change_of_it_no_taller_than_a_line_and_level_with_its_words(HostTheme theme) =>
         Session.Dispatch(() =>
         {
             Palette.Use(Application.Current!, theme);
@@ -99,6 +99,7 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
             {
                 Dispatcher.UIThread.RunJobs();
                 double line = text.TextLayout.TextLines[0].Height;
+                AssertAsHighAsItsLines(text, what);
                 HyperlinkButton[] links = DescriptionLinks.In(text);
                 Assert.Equal([Variable, Address], links.Select(link => DescriptionLinks.WordsOf(link).Text));
 
@@ -115,31 +116,117 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
                         Math.Abs(link.Bounds.Width - words.Bounds.Width) < 1 && Math.Abs(link.Bounds.Height - words.Bounds.Height) < 1,
                         $"{words.Text}, {what}, is {link.Bounds.Size} around words of {words.Bounds.Size}.");
 
-                    double beside = BaselineBeside(link);
-                    double own = words.TranslatePoint(new Point(0, words.TextLayout.Baseline), text)!.Value.Y;
+                    (double beside, double own, double height) = Baselines(text, link);
+                    Assert.True(Math.Abs(own - beside) <= 1, $"{words.Text}, {what}, stands at {own}, where the words beside it stand at {beside}.");
                     Assert.True(
-                        Math.Abs(own - beside) < text.FontSize / 4,
-                        $"{words.Text}, {what}, stands at {own}, where the words beside it stand at {beside}.");
+                        height <= line + GapOf(text) + 1,
+                        $"The line of {words.Text}, {what}, is {height} high, where one with no link is {line} and the gap {GapOf(text)}.");
                 }
             }
 
-            // Where the words of the line that holds the link's middle stand.
-            double BaselineBeside(HyperlinkButton link)
+            static double GapOf(TextBlock text)
             {
-                double top = 0;
-                foreach (TextLine line in text.TextLayout.TextLines)
-                {
-                    if (link.Bounds.Center.Y < top + line.Height)
-                    {
-                        return top + line.Baseline;
-                    }
-
-                    top += line.Height;
-                }
-
-                throw new InvalidOperationException($"No line of the text holds {link.Bounds}.");
+                FontMetrics metrics = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch).GlyphTypeface.Metrics;
+                return metrics.LineGap * text.FontSize / metrics.DesignEmHeight;
             }
         }, CancellationToken.None);
+
+    /// <summary>
+    /// A link a host's own style gives room around its words, in the button and around it, stands level with its line all the
+    /// same, and so does one on the same line whose room is below its words alone.
+    /// </summary>
+    /// <remarks>
+    /// Two links with their room on different sides, on one line: on a line of its own a link makes the line as high as it is
+    /// itself, and stands level with it however it is placed there.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_link_given_room_around_its_words_by_a_host_s_style_stands_level_with_its_line(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        Palette.Use(application, theme);
+        application.Styles.Add(new Style(selector => selector.OfType<TextBlock>().Class("LinkifiedText").Descendant().OfType<HyperlinkButton>())
+        {
+            Setters =
+            {
+                new Setter(Layoutable.MarginProperty, new Thickness(3, 7, 3, 1)),
+                new Setter(TemplatedControl.PaddingProperty, new Thickness(4, 5, 4, 2)),
+                new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(1, 2, 1, 1)),
+            },
+        });
+        application.Styles.Add(new Style(selector => selector.OfType<HyperlinkButton>().Descendant().OfType<TextBlock>())
+        {
+            Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 6, 0, 0)), new Setter(TextBlock.PaddingProperty, new Thickness(0, 4, 0, 0)) },
+        });
+        application.Styles.Add(new Style(selector => selector.OfType<HyperlinkButton>().Template().OfType<ContentPresenter>())
+        {
+            Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 9, 0, 0)) },
+        });
+        application.Styles.Add(new Style(selector => selector.OfType<TextBlock>().Class("LinkifiedText").Descendant().OfType<HyperlinkButton>().Class("EnvVar"))
+        {
+            Setters =
+            {
+                new Setter(Layoutable.MarginProperty, new Thickness(0, 0, 0, 30)),
+                new Setter(TemplatedControl.PaddingProperty, default(Thickness)),
+                new Setter(TemplatedControl.BorderThicknessProperty, default(Thickness)),
+            },
+        });
+        LinkifiedTextBlock text = new() { SourceText = $"No link stands here. Set {Variable} or see {Address}", FontSize = 20, Width = 1200 };
+        LinkifiedTextBlock.SetEnvVarLinks(text, new FakeEnvVarLinks());
+
+        ShownContent.WhileShown([text], _ =>
+        {
+            HyperlinkButton[] links = DescriptionLinks.In(text);
+            Assert.Equal([new Thickness(0, 0, 0, 30), new Thickness(3, 7, 3, 1)], links.Select(link => link.Margin));
+            Assert.All(links, link => Assert.Equal(new Thickness(0, 9, 0, 0), link.Presenter!.Margin));
+            AssertLevelOnOneLine(text, "as it is first shown");
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// The links stay level with their line, and the text as high as its lines, as a host's style gives them room and takes it
+    /// away again, and as Fluent takes Semi's place, all while they are shown.
+    /// </summary>
+    [Fact]
+    public Task A_link_stays_level_with_its_line_as_styles_and_the_theme_change_while_it_is_shown() => Session.Dispatch(() =>
+    {
+        Application application = Application.Current!;
+        Style aroundTheWords = new(selector => selector.OfType<HyperlinkButton>().Descendant().OfType<TextBlock>())
+        {
+            Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 11, 0, 0)), new Setter(TextBlock.PaddingProperty, new Thickness(0, 5, 0, 0)) },
+        };
+        Style aroundTheVariable = new(selector => selector.OfType<HyperlinkButton>().Class("EnvVar"))
+        {
+            Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 13, 0, 0)) },
+        };
+        LinkifiedTextBlock text = new() { SourceText = $"No link stands here. Set {Variable} or see {Address}", Width = 1200 };
+        LinkifiedTextBlock.SetEnvVarLinks(text, new FakeEnvVarLinks());
+
+        ShownContent.WhileShown([text], _ =>
+        {
+            Check("as it is first shown");
+            foreach (Style style in (Style[])[aroundTheWords, aroundTheVariable])
+            {
+                double height = text.Bounds.Height;
+                application.Styles.Add(style);
+                Check("given room");
+                Assert.True(text.Bounds.Height > height, "The style gave no link any room.");
+                application.Styles.Remove(style);
+                Check("with the room taken away");
+            }
+
+            Palette.Use(application, HostTheme.Fluent);
+            Check("under Fluent");
+            application.Styles.Add(aroundTheWords);
+            Check("given room under Fluent");
+        });
+
+        void Check(string what)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AssertLevelOnOneLine(text, what);
+        }
+    }, CancellationToken.None);
 
     /// <summary>
     /// A host's style for every text block reaches a link through its line alone: the link is in the font the style gives
@@ -535,6 +622,54 @@ public sealed class LinkifiedTextBlockLookTests : IDisposable
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
+
+    /// <summary>
+    /// Where the words of the line of <paramref name="text"/> that holds the middle of <paramref name="link"/> stand, where
+    /// the link's own stand, both from the text's top, and how high that line is.
+    /// </summary>
+    private static (double Beside, double Own, double Height) Baselines(LinkifiedTextBlock text, HyperlinkButton link)
+    {
+        TextBlock words = DescriptionLinks.WordsOf(link);
+        double own = words.TranslatePoint(new Point(0, words.Padding.Top + words.TextLayout.Baseline), text)!.Value.Y;
+        double top = 0;
+        foreach (TextLine line in text.TextLayout.TextLines)
+        {
+            if (link.Bounds.Center.Y < top + line.Height)
+            {
+                return (top + line.Baseline, own, line.Height);
+            }
+
+            top += line.Height;
+        }
+
+        throw new InvalidOperationException($"No line of the text holds {link.Bounds}.");
+    }
+
+    /// <summary>The two links of <paramref name="text"/> are on one line, each level with it, and the text is as high as its lines.</summary>
+    private static void AssertLevelOnOneLine(LinkifiedTextBlock text, string what)
+    {
+        AssertAsHighAsItsLines(text, what);
+        HyperlinkButton[] links = DescriptionLinks.In(text);
+        Assert.Equal(2, links.Length);
+        (double Beside, double Own, double Height)[] baselines = [.. links.Select(link => Baselines(text, link))];
+        Assert.True(baselines[0].Beside.Equals(baselines[1].Beside), $"The two links, {what}, are on two lines, so neither makes the other's line higher.");
+        Assert.All(
+            links.Zip(baselines),
+            pair => Assert.True(
+                Math.Abs(pair.Second.Own - pair.Second.Beside) <= 1,
+                $"{DescriptionLinks.WordsOf(pair.First).Text}, {what}, stands at {pair.Second.Own}, where the words beside it stand at {pair.Second.Beside}."));
+    }
+
+    /// <summary><paramref name="text"/> asks for the height its lines have, within the pixel it is laid out to.</summary>
+    /// <remarks>
+    /// ⚠ A line's own height tells nothing of what the text was measured at: read after the text is arranged, its lines are
+    /// built again, with what each link says by then.
+    /// </remarks>
+    private static void AssertAsHighAsItsLines(TextBlock text, string what)
+    {
+        double lines = text.TextLayout.TextLines.Sum(line => line.Height);
+        Assert.True(Math.Abs(text.DesiredSize.Height - lines) <= 1, $"The text, {what}, asks for {text.DesiredSize.Height}, where its lines are {lines} high.");
+    }
 
     /// <summary>The text <paramref name="link"/> draws, which a theme's template makes of a string it holds too.</summary>
     private static string DrawnIn(HyperlinkButton link)

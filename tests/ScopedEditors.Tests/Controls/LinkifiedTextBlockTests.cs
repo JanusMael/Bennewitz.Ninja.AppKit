@@ -591,7 +591,53 @@ public sealed class LinkifiedTextBlockTests : IDisposable
 
         text.SourceText = "See http://[not-an-address";
         AssertPlainText("See http://[not-an-address", text);
+        text.SourceText = "It begins with https://...";
+        AssertPlainText("It begins with https://...", text);
     }, CancellationToken.None);
+
+    /// <summary>
+    /// A link's address ends where the sentence it stands in goes on: before the punctuation, the quote or the bracket that
+    /// follows it, however many there are, which stay in the line as text, and before a tag's bracket and the punctuation of a
+    /// script that puts no space after it. What stands inside an address is its own, and so is a bracket that closes one opened
+    /// in it, where one that closes none ends it wherever it stands.
+    /// </summary>
+    [Theory]
+    [InlineData("See @.", "")]
+    [InlineData("Is it @, @; or @: all?", "")]
+    [InlineData("Read @!, or @?!", "")]
+    [InlineData("More at @… or @...", "")]
+    [InlineData("'@' \"@\" ‘@’ “@” «@»", "")]
+    [InlineData("`@` *@* **@**", "")]
+    [InlineData("(@) [@] {@} <@>", "")]
+    [InlineData("(see @).", "")]
+    [InlineData("[docs](@), \"(@)\"?!", "")]
+    [InlineData("[@](@)", "")]
+    [InlineData("(see @)and @", "")]
+    [InlineData("<p>See @.<br>or <a href=\"@\">@</a></p>", "")]
+    [InlineData("@。@，@、@；@：@！@？", "")]
+    [InlineData("（@）「@」『@』【@】《@》", "")]
+    [InlineData("[@](@)", "a_(b)")]
+    [InlineData("See @.", "a_(b)")]
+    [InlineData("(see @).", "a_(b)")]
+    [InlineData("(@)", "a_(b)/[c]")]
+    [InlineData("See @, or not", "?q=1,2;3&r=a.b:c!d'e#f")]
+    [InlineData("See @.", "docs/")]
+    public Task An_address_ends_before_the_punctuation_after_it_and_keeps_a_bracket_of_its_own(string line, string rest) =>
+        Session.Dispatch(() =>
+        {
+            string address = "https://example.com/" + rest;
+            LinkifiedTextBlock text = new() { SourceText = line.Replace("@", address, StringComparison.Ordinal) };
+
+            ShownContent.WhileShown([text], window =>
+            {
+                HyperlinkButton[] links = DescriptionLinks.In(text);
+                Assert.Equal(Enumerable.Repeat(address, line.Count(letter => letter == '@')), links.Select(link => DescriptionLinks.WordsOf(link).Text));
+                Assert.Equal(line.Replace('@', InPlaceOfAControl), text.Inlines?.Text);
+
+                DescriptionLinks.Press(window, links[^1], Pressing.Invoke);
+                Assert.Equal([address], _opened.Select(opened => opened.Address));
+            });
+        }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
     // Names, tooltips and ids

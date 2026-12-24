@@ -432,9 +432,34 @@ public sealed class JsonHighlightBlockTests : IDisposable
             block.Json = null;
             Assert.Equal("", WordsOf(block));
         });
-
-        static string WordsOf(JsonHighlightBlock block) => string.Concat(TextOf(block).Inlines!.OfType<Run>().Select(run => run.Text));
     }, CancellationToken.None);
+
+    /// <summary>
+    /// A text cut off anywhere, as one a host shortens is, is shown whole as far as it goes: inside a string, at its end, and
+    /// between the backslash of an escape and what it escapes.
+    /// </summary>
+    [Fact]
+    public Task A_text_cut_off_anywhere_is_shown_as_far_as_it_goes() => Session.Dispatch(() =>
+    {
+        const string Whole = @"{ ""a\""b"": ""C:\\dir\u00e9\n"", ""on"": true, ""n"": -1.5e3 }";
+        JsonHighlightBlock block = new();
+
+        ShownContent.WhileShown([block], _ =>
+        {
+            foreach (string cut in Enumerable.Range(1, Whole.Length).Select(length => Whole[..length]))
+            {
+                block.Json = cut;
+                Assert.Equal(cut, WordsOf(block));
+            }
+
+            block.Json = @"[""C:\";
+            Assert.Equal(["[", @"""C:\"], TextOf(block).Inlines!.OfType<Run>().Select(run => run.Text));
+            Assert.Contains(EditorClasses.JsonString, TextOf(block).Inlines!.OfType<Run>().Last().Classes);
+        });
+    }, CancellationToken.None);
+
+    /// <summary>The whole of what <paramref name="block"/> shows.</summary>
+    private static string WordsOf(JsonHighlightBlock block) => string.Concat(TextOf(block).Inlines!.OfType<Run>().Select(run => run.Text));
 
     // -----------------------------------------------------------------------
     // Its name, its tooltip and its ids

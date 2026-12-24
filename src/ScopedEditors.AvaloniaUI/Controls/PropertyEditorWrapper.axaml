@@ -105,6 +105,36 @@
                                    AutomationProperties.HelpText="{Binding Description}" />
                     </Border>
 
+                    <!-- An action the editor offers beside its name, as a jump to another view of the same
+                         value. Shown while it has both its words and a command: a link that can do
+                         nothing is none.
+                         ⚠ Its words are a text block and never a string, which both themes draw
+                         without its first underscore, making the letter after it an access key; and
+                         their size is set, and their colour taken from what presents them, where each
+                         theme colours a link pointed at, pressed or disabled, since a value they only
+                         inherited would lose to a host's style for every text block. The tooltip is
+                         the words again: the action has no other, and they show whole in a row too
+                         narrow for them. -->
+                    <HyperlinkButton Classes="HeaderAction"
+                                     Command="{Binding HeaderActionCommand}"
+                                     VerticalAlignment="Center"
+                                     Padding="6,0"
+                                     AutomationProperties.Name="{Binding HeaderActionText}"
+                                     AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#header-action'}"
+                                     ToolTip.Tip="{Binding HeaderActionText}">
+                        <HyperlinkButton.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HeaderActionText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                <Binding Path="HeaderActionCommand" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                            </MultiBinding>
+                        </HyperlinkButton.IsVisible>
+                        <TextBlock Text="{Binding HeaderActionText}"
+                                   Classes="HeaderActionLabel"
+                                   FontSize="12"
+                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter, Tree=Visual}}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    </HyperlinkButton>
+
                     <!-- Scope badge — only shown when a value exists at some scope -->
                     <ContentControl Content="{Binding EffectiveScope}"
                                     Classes="PropertyScope"
@@ -175,6 +205,23 @@
                                    Classes="NewBadgeLabel"
                                    AutomationProperties.AccessibilityView="Raw" />
                     </Border>
+
+                    <!-- No editor matches the value's shape, so what is typed into the plain text box
+                         below takes the value's place: the notice the factory gave the editor says so.
+                         ⚠ Not a severity, though a Caution's glyph is the same: this one stands after
+                         the name, in the text's own colour. -->
+                    <Border IsVisible="{Binding UnsupportedShapeNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Classes="UnsupportedShapeBadge"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Static loc:WrapperStrings.NameNoStructuredEditor}"
+                            AutomationProperties.AccessibilityView="Content"
+                            AutomationProperties.ControlTypeOverride="Text"
+                            ToolTip.Tip="{Binding UnsupportedShapeNotice}">
+                        <TextBlock Text="⚠"
+                                   FontSize="12"
+                                   Classes="UnsupportedShapeGlyph"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    </Border>
                 </StackPanel>
             </DockPanel>
 
@@ -242,7 +289,7 @@
                          to the property's schema Path, because this wrapper renders once per
                          property and a fixed id would repeat on every row. The value input takes
                          Path itself. Every other control on the row takes Path, a '#', and what
-                         it does: #reset, #browse, #suggestions, #new-item, #add, #remove:<item>,
+                         it does: #header-action, #reset, #browse, #suggestions, #new-item, #add, #remove:<item>,
                          and #remove2:<item> for the second item equal to it.
                          The enum's ComboBox and AutoCompleteBox share Path: only one is ever
                          visible, and Avalonia leaves an invisible control out of the automation

@@ -121,6 +121,7 @@ internal static class Scenes
     private static string[] IdsOf(string kind, string path) =>
     [
         path + "#reset",
+        path + "#header-action",
         $"{path}#description#env:{CommonControls.Variable}",
         $"{path}#description#link:{CommonControls.Address}",
         .. kind switch

@@ -50,6 +50,17 @@
         <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
     </Style>
 
+    <!-- What a person points at beside a row's name: the words of its editor's action and the warning
+         of a value no editor matches. Neither Semi's link nor a border fills what is behind its
+         letters, and with no fill the pointer finds the letters alone: between them a press misses
+         the link, and its tooltip shuts. -->
+    <Style Selector="TextBlock.HeaderActionLabel">
+        <Setter Property="Background" Value="{x:Static themes:EditorColors.NoFill}" />
+    </Style>
+    <Style Selector="Border.UnsupportedShapeBadge">
+        <Setter Property="Background" Value="{x:Static themes:EditorColors.NoFill}" />
+    </Style>
+
     <!-- ══ The parts a theme writes in a property's row and in the package's other controls ══
 
          Each interactive part that Semi's or Fluent's templates put there, shown or hidden, and in

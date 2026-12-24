@@ -45,6 +45,12 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     /// <summary>What is written when handing an address over fails: the family's form, filled by the logger.</summary>
     internal const string LinkFailedLine = "[Editor.LinkFailed] reason={Reason}";
 
+    /// <summary>What an address ends before: the punctuation, the quotes and the markdown a sentence puts after one.</summary>
+    private const string EndsASentence = ".,;:!?…'’”»`*";
+
+    /// <summary>The brackets a sentence may put an address in, each closing one at the place of the one that opens it.</summary>
+    private const string OpeningBrackets = "([{", ClosingBrackets = ")]}";
+
     /// <summary>
     /// The host's contract for environment variables, inherited: set once on a window or a view, it reaches every
     /// description below it, whenever it is set.
@@ -169,6 +175,18 @@ public sealed partial class LinkifiedTextBlock : TextBlock
 
     /// <inheritdoc />
     /// <remarks>
+    /// Each link first says where its words' baseline is, which the line reads as it is laid out. A control in a line of
+    /// text that does not say stands on the baseline by its lower edge, or, set to the line's middle as a link was, with its
+    /// words above the others, and either makes the line taller (measured 2026-12-15, Avalonia 12.1.3).
+    /// </remarks>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        _links.ForEach(StandOnTheBaseline);
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
     /// ⚠ Each time a text block is arranged it takes the controls in its text out of the visual tree and puts them back
     /// (Avalonia 12.1.3 and 12.2.1), which takes the keyboard's focus from one that has it. A text is arranged again
     /// whenever it moves in its parent, so Tab to a link that a scroll viewer had to bring into view lost the focus at
@@ -202,8 +220,10 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         void GiveTheFocusBack(object? sender, VisualTreeAttachmentEventArgs e) => focused.Focus(asItWasShown);
     }
 
-    // Matches http:// and https:// URLs, stopping at whitespace.
-    [GeneratedRegex(@"https?://\S+", RegexOptions.IgnoreCase)]
+    // Matches http:// and https:// URLs, stopping at whitespace and at the marks no address holds as they are: those that set
+    // off a tag or an attribute, and the punctuation of a script that puts no space after it. AddressIn leaves out the rest
+    // that a sentence puts after one.
+    [GeneratedRegex(@"https?://[^\s<>""。，、；：！？（）「」『』【】《》]+", RegexOptions.IgnoreCase)]
     private static partial Regex UrlPattern();
 
     // Matches env-var names: ALL_CAPS_WITH_UNDERSCORES or digits after leading letter.
@@ -232,19 +252,46 @@ public sealed partial class LinkifiedTextBlock : TextBlock
         Inlines ??= new InlineCollection();
         EditorAutomationIds.Sequence roles = new();
         int pos = 0;
-        foreach (Match m in UrlPattern().Matches(source))
+        Match m = UrlPattern().Match(source);
+        while (m.Success)
         {
-            if (!Uri.TryCreate(m.Value, UriKind.Absolute, out Uri? address))
+            string url = AddressIn(m.Value);
+            int end = m.Index + url.Length;
+            if (Uri.TryCreate(url, UriKind.Absolute, out Uri? address))
             {
-                continue;
+                AddTextWithEnvVars(source[pos..m.Index], roles);
+                AddAddress(url, address, roles);
+                pos = end;
             }
 
-            AddTextWithEnvVars(source[pos..m.Index], roles);
-            AddAddress(m.Value, address, roles);
-            pos = m.Index + m.Length;
+            // From where the address ends, not the match, which may hold another.
+            m = UrlPattern().Match(source, end);
         }
 
         AddTextWithEnvVars(source[pos..], roles);
+    }
+
+    /// <summary>
+    /// The address <paramref name="run"/>, a text with no white space, begins with: what is before the first bracket that
+    /// closes none opened in it, but for the punctuation that ends with, which is the sentence's, as in
+    /// <c>(see https://example.com/docs.)</c>
+    /// </summary>
+    /// <remarks>
+    /// A bracket that closes one opened in the address is the address's own, as in <c>https://example.com/a_(b)</c>. One that
+    /// closes none ends it wherever it stands, since a markdown link shown as its address has no space inside.
+    /// </remarks>
+    private static string AddressIn(string run)
+    {
+        int end = 0;
+        while (end < run.Length && !ClosesNothing(run.AsSpan(0, end + 1)))
+        {
+            end++;
+        }
+
+        return run.AsSpan(0, end).TrimEnd(EndsASentence).ToString();
+
+        static bool ClosesNothing(ReadOnlySpan<char> text) =>
+            ClosingBrackets.IndexOf(text[^1]) is >= 0 and var kind && text.Count(OpeningBrackets[kind]) < text.Count(ClosingBrackets[kind]);
     }
 
     private void AddTextWithEnvVars(string text, EditorAutomationIds.Sequence roles)
@@ -348,12 +395,36 @@ public sealed partial class LinkifiedTextBlock : TextBlock
             text[!property] = button[!property];
         }
 
-        LinkInLine link = new(button, role, address);
+        LinkInLine link = new(button, text, role, address);
         Identify(link);
         MarkIfVisited(link);
         _links.Add(link);
-        Inlines!.Add(new InlineUIContainer { Child = button, BaselineAlignment = BaselineAlignment.Center });
+        Inlines!.Add(new InlineUIContainer { Child = button });
         return button;
+    }
+
+    /// <summary>
+    /// Says how far below the top of <paramref name="link"/>'s button its words' baseline is, so that the line sets it level
+    /// with its own.
+    /// </summary>
+    /// <remarks>
+    /// The button's styles and its template come first, since one not measured since its styles changed has the old ones; they
+    /// take back what a theme puts around the words. What is left around them is counted: a host's style, or a theme's where
+    /// the application leaves the package's out. The button's own padding and border are read from what presents its words,
+    /// since a template need not hand them on, and Semi's does not.
+    /// </remarks>
+    private static void StandOnTheBaseline(LinkInLine link)
+    {
+        (HyperlinkButton button, TextBlock words) = (link.Button, link.Words);
+        button.ApplyStyling();
+        button.ApplyTemplate();
+        double above = button.Margin.Top + words.Margin.Top + words.Padding.Top;
+        if (button.Presenter is { } around)
+        {
+            above += around.Margin.Top + around.BorderThickness.Top + around.Padding.Top;
+        }
+
+        SetBaselineOffset(button, above + words.TextLayout.Baseline);
     }
 
     /// <summary>Gives <paramref name="link"/> its automation id: the text's own, then the link's role.</summary>
@@ -371,7 +442,8 @@ public sealed partial class LinkifiedTextBlock : TextBlock
 
     /// <summary>A link of the line.</summary>
     /// <param name="Button">What is pressed.</param>
+    /// <param name="Words">What the button shows.</param>
     /// <param name="Role">Its role in the line, with its address or its name.</param>
     /// <param name="Address">The address it opens, or null for a variable's.</param>
-    private sealed record LinkInLine(HyperlinkButton Button, string Role, Uri? Address);
+    private sealed record LinkInLine(HyperlinkButton Button, TextBlock Words, string Role, Uri? Address);
 }

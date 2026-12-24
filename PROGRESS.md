@@ -2209,7 +2209,7 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
     click from a box being edited, Enter opens the address again and does not press the window's default button;
   - a link is marked visited only once its address has opened, where a press alone marked it;
   - an address that is no absolute one is plain text, where it was a link that did nothing: four in Claude Code's
-    schema, each an example (item 6 of Next);
+    schema, each an example (changed on 2026-12-24, below);
   - a row whose description holds a link is 3 pixels higher.
 - **Comments and docs.** The root `AGENTS.md`'s table of packages names the contract. `src/AGENTS.md` has four new rows,
   for the two style keys, for the look, for what a link is and for the focus it is given back; its row for ids says what
@@ -2295,7 +2295,8 @@ neither asks for that nor forbids it. A measurement that does not hold still bri
     round it before its opener answers; a cancelled opener; an address's letters, and one that differs in case alone; a
     contract in another's place; a third link of one value; the ring round a focused link; a link refused the focus; a
     locked row's links; and a name and a tooltip the host sets on the text or the cell. A test holds each now. The
-    thirteenth, a link set at the foot of its line, is no defect: its words stand nearer the others so (item 5 of Next).
+    thirteenth, a link set at the foot of its line, is no defect: its words stand nearer the others so (changed on
+    2026-12-24, below).
 - **Verified on Windows**, after the judge's findings were settled. The solution's Release build, not incremental, with
   warnings as errors: 0 warnings. 1516 tests, 1500 passed and 16 skipped, the skips those of before by name.
   `repo-conventions check` conforms, and the rooted trimmed publish gives the 3 warnings of
@@ -2790,7 +2791,7 @@ and 6e merged with them, its pull request naming both (JanusMael/Bennewitz.Ninja
   tests, 2068 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
   rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
 - **The maintainer's choices of 2026-12-16** stand where each was asked: 6e's two departures under "Drift from
-  `plans/00010`", the pins, the order of the Templates sync, and the three small changes of items 5 to 7 under "Next".
+  `plans/00010`", the pins, the order of the Templates sync, and the three small changes made on 2026-12-24 (below).
 
 **What Avalonia 12.2.1 and Semi 12.1.0.2 broke in ScopedEditors' package**, put right 2026-12-21, between steps 6 and 7
 of `plans/00010`, which names neither version. Nothing is released.
@@ -3040,7 +3041,50 @@ had passed every one. Nothing is released.
   templates,** under Semi and under Fluent: 123 readings with the 51 above, each as the text says. Writing the section
   showed that Avalonia takes an `xmlns` on a file's root element alone, so the README declares `vm` with its other
   namespaces.
-- **Found on the way**: the package's row shows neither of two things its view model's comments say it does (item 10).
+- **Found on the way**: the package's row shows neither of two things its view model's comments say it does (changed on
+  2026-12-24, below).
+
+**What a row says of its editor, and four small fixes, in one change before ScopedEditors' release,** 2026-12-24, by the
+maintainer's choices of 2026-12-16 and 2026-12-24. Nothing is released.
+- **A row warns that no editor matches its value.** For a `Dictionary`, a `Complex` or an `Unknown` the factory gives a
+  text box, empty where the value is a map or a list, and what is typed there is saved in the value's place. The view
+  model said so in `UnsupportedShapeNotice`, whose comment gave the row a badge that no markup had. The row shows a ⚠
+  now, after its name and its other badges, in the text's colour as ClaudeForge draws its own. It is read as "No matching
+  editor", the new word `NameNoStructuredEditor`, and its tooltip is the notice. The package's notice now says that what
+  is typed replaces the value.
+- **A row shows its editor's action beside its name**, `HeaderActionText`, as a link in the theme's look for one, while
+  there is a `HeaderActionCommand` too. Its id is `<path>#header-action`, and a locked row's is not disabled, since the
+  lock is the value's. Its words are drawn whole, an underscore included, in the colour the theme gives a link in each
+  state, whatever a host's style for every text block says.
+- **Both can be pointed at between their letters.** Semi's link paints no fill, so in an application the pointer would
+  find its letters alone, and between them a press would miss the link and its tooltip would shut. A style in
+  `Themes/EditorControls.axaml` gives the link's words and the ⚠ the package's transparent fill, which a host's later
+  style replaces. Drawn by Skia, each is found at every point of its box tried, but for 8 of the link's 3840 under
+  Fluent.
+- **A link in a description stands level with its line**, whose height it leaves alone: it tells its line where its words'
+  baseline is. Drawn by Skia in Inter at 14, its words stand on the line's own baseline to a hundredth of a pixel and the
+  line is 17.00 high, where one with no link is 16.94. In a font that asks for a gap between lines the line is taller by
+  that gap, which Avalonia counts twice where a line holds a control.
+- **An address ends before the punctuation, the quotes and the brackets a sentence puts after it**, and keeps a closing
+  bracket that closes one opened in it. It ends before a tag and the full stop of a script that puts no space after one
+  too, and a markdown link shown as its address is two links. The ids of the links that took more change with them.
+- **`CopyValue`'s item copies from the keyboard the grid's current cell**, where it copied the one last right-clicked, or
+  nothing. While that cell is scrolled out of sight, down or sideways, it copies nothing. The grid leaves such a cell
+  visible and clips it, and keeps the row whose control had the focus marked as the current one, so the item could copy a
+  cell nobody saw in place of the one pressed since.
+- **A JSON text cut off right after a backslash is shown**, where `JsonHighlightBlock.Json`'s setter threw.
+- **What breaks**: nothing in the public surface, which gains four constants of `EditorClasses` and one word. A host that
+  shows the notice or the action beside the package's row shows it twice. The README's upgrading note says each change.
+- **The tests**: 69 new ones, and the tables hold the new parts, so the walks read the ⚠ and the link in every row.
+  38 planted defects, each alone in a copy of the tree, each turned red the tests aimed at it. An independent review
+  found the cell copied out of sight sideways, the addresses that ran on, and five defects no test caught, each held now.
+- **Seen with real fonts** on 2026-12-24, drawn by Skia under Semi and under Fluent, in Light and in Dark. A row with the
+  link and the ⚠ is as high as one without.
+- **Verified on Windows.** The solution's Release build, not incremental, with warnings as errors: 0 warnings. 2529
+  tests, 2513 passed and 16 skipped, the skips those of before by name. `repo-conventions check` conforms, and the
+  rooted trimmed publish gives the 3 warnings of `trimcheck/expected-warnings.txt` and none new.
+- **Found on the way, and left as it is**: 🔒 has no fill either, and the pointer finds it at half the points of its box
+  (measured by Skia the same day), so its tooltip opens over its strokes alone; 🕵 is built the same way.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3147,7 +3191,7 @@ had passed every one. Nothing is released.
      class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
    released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). It comes
-   just before ScopedEditors' next release, after items 5 to 7, by their word of 2026-12-16. Each rule
+   just before ScopedEditors' next release, by their word of 2026-12-16. Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
    the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
    raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package; steps 6 and 7 add none, and
@@ -3183,35 +3227,10 @@ had passed every one. Nothing is released.
 4. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
    when the family next changes. The policy names this repository and covers all eight ids, each pushed:
    AppServices' five last at `2026.4.1210`, ScopedEditors' three at `2026.4.1116`.
-5. **A link stands above the words of its line and makes the line taller**, before step 6a of `plans/00010` as after it,
-   since a control in a line of text stands on the baseline by its lower edge: at a size of 14 its words are 2 pixels
-   above the others and its line is 4 taller, at 24 the line is 7 taller (measured 2026-12-15 under both themes). Two
-   ways out, each tried in a copy the same day. Giving each link's button its words' baseline,
-   `TextBlock.BaselineOffset` set from the words' `TextLayout.Baseline` as the text is measured, and leaving the
-   container's `BaselineAlignment` at its default, puts the words on the line and gives the line its height back.
-   `BaselineAlignment.Bottom` in place of `Center`, one word, puts them within a pixel of the line at 14, and within 1.3
-   at 24, and leaves the line as tall as it is. The plan's scope leaves out any change of look beyond its decision 3, so
-   this is a change of its own: the maintainer chose the first way on 2026-12-16, with items 6 and 7, before the
-   family's next release.
-6. **An address in a description takes the punctuation after it**, before step 6a of `plans/00010` as after it: "See
-   https://example.com/docs." opens `https://example.com/docs.`, and the link's name, tooltip and id end the same way.
-   Of the 425 addresses in the descriptions of two schemas, Claude Code's and OpenCode's, six end in punctuation, each
-   an example and none a page to open: two, both OpenCode's, are links that take it, and four are no absolute address
-   and so plain text, one of which, `http://localhost:4317).`, would be a link without it (counted 2026-12-15). Leaving
-   the punctuation out changes those links' ids, which the family's next release publishes. The
-   maintainer chose on 2026-12-16 to leave it out, before that release; a bracket that belongs to the address stays.
-7. **Two defects found beside step 6b of `plans/00010`, each before it as after it**, and neither named by the plan.
-   The maintainer chose on 2026-12-16 to have both fixed, with items 5 and 6:
-   - opened from the keyboard, the menu `CopyValue` adds its item to copies the cell that was last right-clicked, or
-     nothing where none was: the behaviour learns its cell from a press of the right button alone
-     (`DataGridCopyValueBehavior.cs`, `OnPointerPressed`);
-   - a JSON text that ends inside an escape, as `{"a": "b\` does, throws `ArgumentOutOfRangeException` out of
-     `JsonHighlightBlock.Json`'s setter: `JsonTokenizer.Tokenize` steps two characters past a backslash, and the text
-     has one. Every other cut text shows (both measured 2026-12-15).
-8. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
+5. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
-9. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
+6. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
    the maintainer approved on 2026-12-16, gives every project one target, `net11.0`, and never two; whatever uses a
    library moves before it. AppKit stays on `net10.0` until ClaudeForge and DiffView, its users outside Templates,
    have moved, and then moves on the maintainer's word; ScopedEditors' next release (item 4) goes out on `net10.0`
@@ -3222,13 +3241,6 @@ had passed every one. Nothing is released.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
-10. **The package's row does not say that no editor matches a value,** in `2026.4.1116` as now. For a `Dictionary`, a
-   `Complex` or an `Unknown` the factory gives a text box and sets `UnsupportedShapeNotice`, and that property's comment
-   says `PropertyEditorWrapper` shows it as a warning badge; no markup of the package's does. The box is empty where the
-   value is a map or a list, and what is typed there is saved in its place, so a person can lose a value and see no
-   warning. `HeaderActionText`, a link beside the name by its comment, is not shown either. ClaudeForge shows both, in a
-   wrapper of its own. The README says how it is (step 9, above). To decide: the row shows both, which is a change of
-   look and brings each its class, its id and its place in the walks, or the two comments say that a host shows them.
 
 ## Drift from `plans/00002`
 

@@ -150,10 +150,14 @@ that a template in the application's `DataTemplates` gives it:
 
 A schema that nothing you register matches takes the package's editor for its `ValueType`.
 
+An editor may offer an action beside its property's name, as a jump to another view of the same value: give
+its view model a `HeaderActionText` and a `HeaderActionCommand`, and the row shows a link there while it has
+both. The link is disabled while the command cannot run.
+
 ⚠ **`Dictionary`, `Complex` and `Unknown` have no editor of the package's,** so such a value gets a text box.
 The box is empty where the value is a map or a list, and what is typed into it is saved in that value's place.
-The view model says that no editor matches in `UnsupportedShapeNotice`, which the package's row does not show,
-as it shows no `HeaderActionText`: register an editor for these values, or show the notice yourself.
+The row warns of it with a ⚠ after the property's name, whose tooltip is the view model's
+`UnsupportedShapeNotice`. Register an editor for these values and the box and the warning are gone.
 
 **Three more controls** serve a view beside its rows:
 
@@ -167,7 +171,8 @@ as it shows no `HeaderActionText`: register an editor for these values, or show 
 </controls:TipCell>
 ```
 
-`CopyValue` adds an item to a grid's context menu that copies the cell under the right button.
+`CopyValue` adds an item to a grid's context menu that copies the text of the cell the menu was opened over
+or, from the keyboard, of the grid's current cell, unless that is scrolled out of sight.
 `JsonHighlightBlock` shows a JSON text highlighted, which a person can select and copy. `TipCell`, in the
 template of a grid's cell, shows its tooltip over the whole cell and not over its text alone.
 
@@ -274,6 +279,8 @@ A row's parts:
 | `PropertySeverity` | What shows the setting's severity, its glyph scaled from the 14 its markup sets |  |
 | `PropertyHeading` | The fill behind the property's name | Its fill |
 | `PropertyHeadingLabel` | The property's name | Its text |
+| `HeaderAction` | The link beside it to its editor's action |  |
+| `HeaderActionLabel` | That link's words |  |
 | `PropertyScope` | What shows the scope the value comes from |  |
 | `OverriddenLabel` | The word that says the value is overridden |  |
 | `ReadOnlyBadge` | What holds a locked row's 🔒 |  |
@@ -282,6 +289,8 @@ A row's parts:
 | `UndocumentedGlyph` | The 🕵 |  |
 | `NewBadge` | A new setting's badge | Its fill |
 | `NewBadgeLabel` | Its ✨ and its word | Its text |
+| `UnsupportedShapeBadge` | What holds the ⚠ of a value no editor matches |  |
+| `UnsupportedShapeGlyph` | The ⚠ |  |
 | `PropertyDanger` | What shows the danger's banner |  |
 | `PropertyDescription` | The description |  |
 | `PropertyInput` | What holds the value's input |  |
@@ -408,11 +417,12 @@ A row's description is a `LinkifiedTextBlock`, which a host can show on its own:
                              AutomationProperties.AutomationId="{Binding DescriptionId}" />
 ```
 
-Each absolute `http` or `https` address in the text is a link, and runs to the next white space, so a full
-stop or a bracket right after it is part of it. Tab reaches it, Enter and Space press it, and UI Automation
-invokes it. It opens in the user's browser as the press begins. Once it has opened, it takes the visited
-colour in that text, and in every text built later in the same process; another text already on screen keeps
-its own as it was.
+Each absolute `http` or `https` address in the text is a link, up to the next white space or mark no address
+holds as it is, as `<` or `。`. The full stop, comma, quote or bracket a sentence puts after it is not part of
+it; a closing bracket is, where it closes one opened in the address. Tab reaches it, Enter and Space press it,
+and UI Automation invokes it. It opens in the user's browser as the press begins. Once it has opened, it takes
+the visited colour in that text, and in every text built later in the same process; another text already on
+screen keeps its own as it was.
 
 A word that begins with a capital and holds capitals, digits and underscores alone, with a digit or an
 underscore among them, reads as an environment variable's name: `EDITOR_HOME` does and so does `UTF8`, and
@@ -453,6 +463,7 @@ controls add a `#` and what they do:
 | The value input: a check box, text box, combo box, auto-complete box, number box, or an object's expander | `<path>` |
 | The description | `<path>#description` |
 | An address, and an environment variable that is a link, in the description | `<path>#description#link:<address>`, `<path>#description#env:<name>` |
+| The link to its editor's action, beside the name | `<path>#header-action` |
 | Reset to the inherited value | `<path>#reset` |
 | A path editor's browse button | `<path>#browse` |
 | A free-form enum's suggestions button | `<path>#suggestions` |
@@ -611,6 +622,7 @@ The words of a row, and of the other controls:
 | `NameReadOnly` | The name of a locked row's 🔒 | Read only |
 | `TipReadOnly` | Its tooltip | Read only |
 | `NameUndocumented` | The name of an undocumented setting's 🕵 | Undocumented |
+| `NameNoStructuredEditor` | The name of the ⚠ of a value no editor matches | No matching editor |
 | `TipUndocumented` | Its tooltip | Undocumented setting — not in the official documentation |
 | `LabelNew` | A new setting's badge, after its ✨, and the badge's name | NEW |
 | `TipNewSetting` | Its tooltip | New setting — added since your last session |
@@ -633,7 +645,7 @@ The words of a row, and of the other controls:
 | `TipRemoveItem` | Its tooltip | Remove this item from the list |
 | `LabelObjectSettings` | An object's header, and its name, `{0}` how many settings it has | {0} settings |
 | `TipObjectSettings` | The tooltip of an object's header, and the help text of its expander | Show or hide this object's settings |
-| `LabelNoStructuredEditor` | `UnsupportedShapeNotice` of a value no editor matches, which the package's row does not show | No structured editor matches this value's shape — it is shown as a plain text box. Register a specialized editor factory to edit it properly. |
+| `LabelNoStructuredEditor` | That ⚠'s tooltip, the `UnsupportedShapeNotice` of the package's factory | No structured editor matches this value's shape — it is shown as a plain text box, and what is typed there replaces the value. Register a specialized editor factory to edit it properly. |
 | `TipOpenLink` | A link's tooltip and its name, `{0}` the address | Open {0} |
 | `NameGoToEnvVar` | The name of an environment variable's link, `{0}` the variable | Go to {0} |
 | `TipEnvVar` | Its tooltip, where the host does not describe the variable | {0} — click to go to it |
@@ -760,7 +772,12 @@ What no longer compiles, or no longer does what it did, and what takes its place
   not absolute is plain text, where it was a link that did nothing. A style of yours for a `HyperlinkButton`
   reaches them, and wins over the package's where it has a condition, such as `:pointerover`. An address has a
   tooltip, `Open` and the address, where it had none, and a variable's says "click to go to it", where it said
-  "click to navigate to the Environment section". A row whose description holds a link is 3 pixels higher.
+  "click to navigate to the Environment section". An address ends before the punctuation after it, where it ran
+  to the next white space.
+- **A row shows two things its editor says, where it showed neither:** `UnsupportedShapeNotice`, as the tooltip
+  of a ⚠ after the property's name, and `HeaderActionText`, as a link beside it while there is a
+  `HeaderActionCommand`. A host that shows either beside the package's row now shows it twice. The package's own
+  notice says now that what is typed replaces the value.
 - **The severities, a danger, a status and a scope show through data templates,** under "Templates", in
   every application, window or control that takes `Editors.axaml` or the bundle. A control of yours there
   that presents one of those values shows it as a row does, where it showed the value's own text, and a
@@ -783,7 +800,8 @@ What no longer compiles, or no longer does what it did, and what takes its place
 - **`JsonHighlightBlock` is laid out as a scroll viewer.** Its `Content` is its text. A `Padding` set on it
   replaces its own 12, where it was added to it. A border, a corner radius and a content alignment do
   nothing: put a `Border` around it. UI Automation finds it as a scroll viewer, with the scroll pattern. It
-  has a tooltip, which opens at the pointer over its text, whatever placement you give it.
+  has a tooltip, which opens at the pointer over its text, whatever placement you give it. It shows a text cut
+  off right after a backslash, where it threw.
 - **A name in the markup is an automation id no more** for a `LinkifiedTextBlock` or a `JsonHighlightBlock`:
   each has a constant, under "The other controls", which `AutomationProperties.AutomationId` replaces.
 - **A screen reader, and a UI test, find words where they found symbols** in a row: "Read only" for 🔒,
@@ -805,7 +823,9 @@ What no longer compiles, or no longer does what it did, and what takes its place
   too, where the package's replaced one from a control theme or from a style before the include. A host that
   includes the file in one window alone has the six names in every window. A control whose template was applied
   before the file was loaded keeps its parts unnamed until a template is applied again.
-- **The item `CopyValue` adds to a grid's menu has a tooltip and an id,** and takes its words from your resolver.
+- **The item `CopyValue` adds to a grid's menu has a tooltip and an id,** and takes its words from your
+  resolver. From the keyboard it copies the grid's current cell, where it copied the one last right-clicked, or
+  nothing.
 - **The second of two equal items in a list has an id of its own,** and its remove button removes that item,
   through `StringArrayPropertyEditorViewModel.RemoveItemAtCommand`, where it removed the first.
 - **An object's header has a tooltip,** where one given to the row, or to what it is in, showed. 🔒 and 🕵 are

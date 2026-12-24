@@ -30,8 +30,8 @@ public sealed partial class WalkedWordsTests
 
     /// <summary>
     /// The keys no view shows, each of them a word of a view model or a converter, read from it in
-    /// <see cref="WrapperStringsTests"/>: a size in bytes, which a host shows, a list's count and its example, and the notice a
-    /// host's own editor shows.
+    /// <see cref="WrapperStringsTests"/>: a size in bytes, which a host shows, a list's count and its example, and the notice of
+    /// a value no editor matches, which the views give in a host's words and <c>PropertyEditorWrapperBadgeTests</c> reads.
     /// </summary>
     private static readonly string[] ShownByNoView =
     [

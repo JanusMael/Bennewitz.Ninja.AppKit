@@ -19,8 +19,8 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Accessibility;
 /// </remarks>
 public sealed class WalkTests
 {
-    /// <summary>The glyphs of a row that shows everything: its severity, beside its name and in its banner, and its three badges.</summary>
-    private static readonly string[] OfARow = ["⊗", "⊗", Lock, "🕵", "✨ ‹LabelNew›"];
+    /// <summary>The glyphs of a row that shows everything: its severity, beside its name and in its banner, and its four badges.</summary>
+    private static readonly string[] OfARow = ["⊗", "⊗", Lock, "🕵", "✨ ‹LabelNew›", "⚠"];
 
     /// <summary>The one of them a row that is not locked has not.</summary>
     private const string Lock = "🔒";

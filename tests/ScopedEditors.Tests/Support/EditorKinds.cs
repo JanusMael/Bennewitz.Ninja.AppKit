@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Input;
+
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests;
 
 /// <summary>An editor of each kind a property's row shows, for the tests that take every kind.</summary>
@@ -17,6 +19,9 @@ internal static class EditorKinds
 
     /// <summary>The value a row that shows everything inherits.</summary>
     private const string Inherited = "«inherited»";
+
+    /// <summary>What a row that shows everything says of a value no editor matches, and the words of the action beside its name.</summary>
+    private const string Notice = "«No editor takes this shape.»", Action = "«View the flow»";
 
     /// <summary>The scopes of a row that shows everything: the one in effect, and the one its value is inherited from.</summary>
     private static readonly FakeEditorScope InEffect = new(2, "user", "«USER»"), InheritedFrom = new(3, "managed", "«MANAGED»", isReadOnly: true);
@@ -66,9 +71,9 @@ internal static class EditorKinds
 
     /// <summary>
     /// The same editor whose row shows everything a row may: a description with a link to a variable and one to an address, a
-    /// critical danger, its scope, that it overrides another, the three badges, that of a lock only where it is
-    /// <paramref name="locked"/>, a value inherited from a scope of its own and the button that takes its own value back. A list
-    /// holds its item twice.
+    /// critical danger, an action beside its name, its scope, that it overrides another, the four badges, that of a lock only
+    /// where it is <paramref name="locked"/>, a value inherited from a scope of its own and the button that takes its own value
+    /// back. A list holds its item twice.
     /// </summary>
     internal static PropertyEditorViewModel WithEverything(string kind, string path, bool locked)
     {
@@ -84,6 +89,9 @@ internal static class EditorKinds
             row.EffectiveScope = InEffect;
             row.InheritedDisplay = Inherited;
             row.InheritedFromScope = InheritedFrom;
+            row.UnsupportedShapeNotice = Notice;
+            row.HeaderActionText = Action;
+            row.HeaderActionCommand = new RelayCommand(static () => { });
         }
 
         return editor;
@@ -93,6 +101,7 @@ internal static class EditorKinds
     internal static string[] GivenTo(string kind, string path) =>
     [
         TitleOf(kind), path, .. CommonControls.OfTheDescription, CommonControls.VariableIs, CommonTemplates.Why, InEffect.DisplayName, Inherited, InheritedFrom.DisplayName,
+        Notice, Action,
         .. kind switch
         {
             "StrictEnum" or "FreeFormEnum" => (string[])[First, Second, FirstIs],

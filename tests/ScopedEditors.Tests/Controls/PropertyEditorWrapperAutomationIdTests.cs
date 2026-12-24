@@ -38,7 +38,7 @@ public sealed class PropertyEditorWrapperAutomationIdTests
         HeadlessUnitTestSession.GetOrStartForAssembly(Assembly.GetExecutingAssembly());
 
     [Fact]
-    public Task A_value_input_takes_the_path_and_the_description_and_the_reset_button_add_their_roles()
+    public Task A_value_input_takes_the_path_and_the_description_the_link_and_the_reset_button_add_their_roles()
     {
         return Session.Dispatch(() =>
         {
@@ -47,11 +47,15 @@ public sealed class PropertyEditorWrapperAutomationIdTests
             string[] ids = IdsOnARow(vm);
 
             MessageAssert.Equal(
-                InOrder(["settings.name", .. PartsOf("settings.name"), "settings.name#description", "settings.name#reset"]),
+                InOrder(
+                [
+                    "settings.name", .. PartsOf("settings.name"), "settings.name#description", "settings.name#header-action", "settings.name#reset",
+                ]),
                 ids,
                 $"A string row declared these automation ids: {string.Join(", ", ids)}. Its text box "
                 + "should take the property's path, each part of the box the path and its role, its description "
-                + "the path and #description, and its reset button the path and #reset.");
+                + "the path and #description, the link beside its name the path and #header-action, and its reset "
+                + "button the path and #reset.");
         }, CancellationToken.None);
     }
 
@@ -77,6 +81,7 @@ public sealed class PropertyEditorWrapperAutomationIdTests
                 "settings.name#description",
                 .. ofTheVariables,
                 "settings.name#description#link:https://example.com/docs",
+                "settings.name#header-action",
                 "settings.name#reset",
             ]),
             IdsOnARow(vm, variables ? new FakeEnvVarLinks() : null));
@@ -100,6 +105,7 @@ public sealed class PropertyEditorWrapperAutomationIdTests
                 [
                     "settings.tags#add",
                     "settings.tags#description",
+                    "settings.tags#header-action",
                     "settings.tags#new-item",
                     .. PartsOf("settings.tags#new-item"),
                     "settings.tags#remove2:a",
@@ -136,6 +142,7 @@ public sealed class PropertyEditorWrapperAutomationIdTests
                 .. BarsOf("settings.mode#suggestion-list"),
                 "settings.mode#suggestions",
                 "settings.mode#description",
+                "settings.mode#header-action",
                 "settings.mode#reset",
             ]),
             IdsOnARow(EditorKinds.Editor("StrictEnum", "settings.mode"), bothInputs: true));

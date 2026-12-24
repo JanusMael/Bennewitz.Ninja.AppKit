@@ -223,9 +223,9 @@ public abstract partial class PropertyEditorViewModel : ObservableObject, IDange
     public bool IsUndocumented => Schema.IsUndocumented;
 
     /// <summary>
-    /// Non-null when this editor was produced as the generic raw-JSON fallback
+    /// Non-null when this editor was produced as the generic text-box fallback
     /// because no structured editor matched the schema's shape. The default
-    /// <c>PropertyEditorWrapper</c> renders a warning badge whose tooltip is this
+    /// <c>PropertyEditorWrapper</c> renders a warning badge, ⚠, whose tooltip is this
     /// text; the property stays fully editable. Set once at construction by the
     /// editor factory (or the library's own fallback); <see langword="null"/> for
     /// every structured editor.
@@ -235,11 +235,11 @@ public abstract partial class PropertyEditorViewModel : ObservableObject, IDange
     /// <summary>
     /// Optional section-level action rendered as a hyperlink immediately to the
     /// right of the property-name heading by the default <c>PropertyEditorWrapper</c>.
-    /// Hidden when null/empty. Lets a specialized editor surface a heading-level
-    /// affordance — e.g. the Hooks editor's "View flow diagram" jump to its Flow
-    /// tab — without the generic wrapper knowing anything editor-specific; both this
-    /// and <see cref="HeaderActionCommand"/> are compiled-bound against this base type,
-    /// so every editor resolves them (null ⇒ the link collapses).
+    /// Hidden while this is null or empty, or <see cref="HeaderActionCommand"/> is
+    /// null. Lets a specialized editor surface a heading-level affordance — e.g. the
+    /// Hooks editor's "View flow diagram" jump to its Flow tab — without the generic
+    /// wrapper knowing anything editor-specific. It is shown, and read, as it is
+    /// given: an underscore in it marks no access key.
     /// </summary>
     [ObservableProperty] private string? _headerActionText;
 
