@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Themes;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 
@@ -181,6 +182,8 @@ public sealed class PropertyEditorWrapperPartTests
         "ContentControl.PropertySeverity",
         "Border.PropertyHeading",
         "TextBlock.PropertyHeadingLabel",
+        "HyperlinkButton.HeaderAction",
+        "TextBlock.HeaderActionLabel",
         "ContentControl.PropertyScope",
         "TextBlock.OverriddenLabel",
         "Border.ReadOnlyBadge",
@@ -189,6 +192,8 @@ public sealed class PropertyEditorWrapperPartTests
         "TextBlock.UndocumentedGlyph",
         "Border.NewBadge",
         "TextBlock.NewBadgeLabel",
+        "Border.UnsupportedShapeBadge",
+        "TextBlock.UnsupportedShapeGlyph",
         "ContentControl.PropertyDanger",
         "TextBlock.PropertyDescription",
         "ContentControl.PropertyInput",
@@ -249,5 +254,20 @@ public sealed class PropertyEditorWrapperPartTests
         return type ?? throw new InvalidOperationException($"The row's markup holds a <{name}> of {space}, and these tests know no such type.");
     }
 
-    private static PropertyEditorViewModel Editor(string editor) => EditorKinds.Editor(editor, Path);
+    /// <summary>
+    /// An editor that offers an action beside its name, as each setting inside it does: a link that is hidden has not built its
+    /// words yet, so no style reaches them.
+    /// </summary>
+    private static PropertyEditorViewModel Editor(string editor)
+    {
+        PropertyEditorViewModel made = EditorKinds.Editor(editor, Path);
+        PropertyEditorViewModel[] rows = made is ObjectPropertyEditorViewModel { Children: var children } ? [made, .. children] : [made];
+        foreach (PropertyEditorViewModel row in rows)
+        {
+            row.HeaderActionText = "Do it";
+            row.HeaderActionCommand = new RelayCommand(static () => { });
+        }
+
+        return made;
+    }
 }

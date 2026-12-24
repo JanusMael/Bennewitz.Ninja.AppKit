@@ -51,6 +51,12 @@ public static class EditorClasses
     /// <summary>A row's property name, <see cref="EditorColors.AppPropertyHeadingBrush"/>.</summary>
     public const string PropertyHeadingLabel = "PropertyHeadingLabel";
 
+    /// <summary>The link beside a row's name that does what the row's editor offers there, in the theme's look for one.</summary>
+    public const string HeaderAction = "HeaderAction";
+
+    /// <summary>The words of that link.</summary>
+    public const string HeaderActionLabel = "HeaderActionLabel";
+
     /// <summary>What shows the scope a row's value comes from, in the template for one.</summary>
     public const string PropertyScope = "PropertyScope";
 
@@ -74,6 +80,12 @@ public static class EditorClasses
 
     /// <summary>The glyph, ✨, and the word of the badge that marks a setting new, one text, <see cref="EditorColors.AccentBrush"/>.</summary>
     public const string NewBadgeLabel = "NewBadgeLabel";
+
+    /// <summary>What marks a value no editor matches, shown as a plain text box, read by its word, around its glyph.</summary>
+    public const string UnsupportedShapeBadge = "UnsupportedShapeBadge";
+
+    /// <summary>The glyph, ⚠, that marks a value no editor matches.</summary>
+    public const string UnsupportedShapeGlyph = "UnsupportedShapeGlyph";
 
     /// <summary>What shows the danger of a row's value while it is unsafe, in the template for one.</summary>
     public const string PropertyDanger = "PropertyDanger";

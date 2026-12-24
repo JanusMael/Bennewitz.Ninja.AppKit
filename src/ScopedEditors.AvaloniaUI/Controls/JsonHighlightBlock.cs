@@ -232,7 +232,7 @@ internal static class JsonTokenizer
                 {
                     if (json[i] == '\\')
                     {
-                        i += 2;
+                        i = Math.Min(i + 2, json.Length); // a text cut off after the backslash holds nothing it escapes
                         continue;
                     } // escape sequence
 

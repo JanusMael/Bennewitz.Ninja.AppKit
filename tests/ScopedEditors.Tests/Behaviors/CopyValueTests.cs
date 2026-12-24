@@ -1,6 +1,7 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -20,7 +21,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Behaviors;
 /// <c>CopyValue</c>: the menu item it adds to a host's grid, alone in a menu of its own or after the host's items; the
 /// item's words, its tooltip and its id, which follows the grid's, and those of the buttons by which that menu scrolls
 /// (<c>plans/00010</c>, decision 9); that the grid's own parts stay as they were; and that a press of the item copies the
-/// cell that was right-clicked.
+/// cell that was right-clicked or, from the keyboard, the one the grid's focus is on.
 /// </summary>
 /// <remarks>
 /// The host's words are the process's, so each test starts with none and <see cref="Dispose"/> takes them away again. The
@@ -37,6 +38,12 @@ public sealed class CopyValueTests : IDisposable
     public static TheoryData<HostTheme> Themes => [HostTheme.Semi, HostTheme.Fluent];
 
     public static MatrixTheoryData<HostTheme, bool> ThemesAndWhetherByKeyboard =>
+        new([HostTheme.Semi, HostTheme.Fluent], [false, true]);
+
+    public static MatrixTheoryData<HostTheme, bool> ThemesAndWhetherInGroups =>
+        new([HostTheme.Semi, HostTheme.Fluent], [false, true]);
+
+    public static MatrixTheoryData<HostTheme, bool> ThemesAndWhetherOffTheRight =>
         new([HostTheme.Semi, HostTheme.Fluent], [false, true]);
 
     private static HeadlessUnitTestSession Session =>
@@ -375,7 +382,7 @@ public sealed class CopyValueTests : IDisposable
 
     /// <summary>
     /// Each grid's item copies that grid's cell: in the menu of a grid that was not right-clicked, opened by the keyboard,
-    /// it copies nothing, though a cell of the grid beside it was.
+    /// it copies the cell that grid's focus is on, though a cell of the grid beside it was right-clicked before.
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -383,22 +390,266 @@ public sealed class CopyValueTests : IDisposable
     {
         Palette.UseWithAGrid(Application.Current!, theme);
         DataGrid clicked = GridOf();
-        DataGrid beside = GridOf();
+        DataGrid beside = GridOf(settings: [new Setting("theme", "Dark"), new Setting("zoom", "2")]);
 
         ShownContent.WhileShown([clicked, beside], window =>
         {
-            Empty(window);
-            RightClick(window, CellThatShows(clicked, "font"));
+            RightClick(window, CellThatShows(clicked, "Consolas"));
             DescriptionLinks.PressKey(window, PhysicalKey.Escape);
             Assert.False(clicked.ContextMenu!.IsOpen, "Escape left the first grid's menu open.");
 
             Assert.True(beside.Focus(NavigationMethod.Tab), "The second grid took no focus, so no key would reach it.");
-            DescriptionLinks.PressKey(window, PhysicalKey.ContextMenu);
-            Assert.True(beside.ContextMenu!.IsOpen, "The menu key opened no menu over the second grid.");
+            Assert.Equal("theme", CopiedByTheKeyboard(window, beside));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// From the keyboard the item copies the cell the grid's focus is on as the menu is asked for: the first, where nothing was
+    /// pressed before; the one the arrow keys went to; and, after a right click elsewhere, the one they went to from there.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task From_the_keyboard_the_item_copies_the_cell_the_grid_s_focus_is_on(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        DataGrid grid = GridOf();
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            Assert.True(grid.Focus(NavigationMethod.Tab), "The grid took no focus, so no key would reach it.");
+            Assert.Equal("font", CopiedByTheKeyboard(window, grid));
+
             DescriptionLinks.PressKey(window, PhysicalKey.ArrowDown);
-            DescriptionLinks.PressKey(window, PhysicalKey.Enter);
-            Assert.False(beside.ContextMenu.IsOpen, "The second grid's menu stayed open, so its item was not pressed.");
-            Assert.Null(TextOnTheClipboardOf(window));
+            Assert.Equal("size", CopiedByTheKeyboard(window, grid));
+            DescriptionLinks.PressKey(window, PhysicalKey.ArrowRight);
+            Assert.Equal("12", CopiedByTheKeyboard(window, grid));
+
+            RightClick(window, CellThatShows(grid, "font"));
+            DescriptionLinks.PressKey(window, PhysicalKey.Escape);
+            DescriptionLinks.PressKey(window, PhysicalKey.ArrowRight);
+            Assert.Equal("Consolas", CopiedByTheKeyboard(window, grid));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// Once the cell the focus is on has been scrolled out of sight, the item copies nothing from the keyboard: neither what
+    /// was copied before nor the cell of a row that is shown where that one was. Nor does it with the focus on a group's
+    /// header, which is no cell.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ The grid puts the rows it no longer shows aside and uses them again at once, the last of them first (its 12.1.2,
+    /// <c>DataGridDisplayData.cs</c>, <c>GetUsedRow</c>). So the row the focus was on stays aside, hidden and marked as it was,
+    /// only where fewer rows are shown than before: the last ones here are taller.
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(ThemesAndWhetherInGroups))]
+    public Task From_the_keyboard_the_item_copies_nothing_once_the_cell_the_focus_is_on_is_out_of_sight(HostTheme theme, bool inGroups) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        Setting[] settings = [.. Enumerable.Range(1, 60).Select(number => new Setting($"name {number}", "value"))];
+        DataGrid grid = GridOf(settings: settings);
+        grid.LoadingRow += (_, e) => e.Row.MinHeight = settings.AsSpan()[^10..].Contains((Setting)e.Row.DataContext!) ? 60 : 0;
+        if (inGroups)
+        {
+            grid.ItemsSource = InGroups(settings);
+        }
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            Assert.True(grid.Focus(NavigationMethod.Tab), "The grid took no focus, so no key would reach it.");
+            Assert.Equal("name 1", CopiedByTheKeyboard(window, grid));
+            if (inGroups)
+            {
+                Assert.Single(grid.GetVisualDescendants().OfType<DataGridRowGroupHeader>(), header => header.IsEffectivelyVisible);
+                DescriptionLinks.PressKey(window, PhysicalKey.ArrowUp);
+                Assert.Null(CopiedByTheKeyboard(window, grid));
+                DescriptionLinks.PressKey(window, PhysicalKey.ArrowDown);
+                Assert.Equal("name 1", CopiedByTheKeyboard(window, grid));
+            }
+
+            grid.ScrollIntoView(settings[^1], null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.DoesNotContain("name 1", TextsShownBy(grid));
+            Assert.Contains("name 60", TextsShownBy(grid));
+            Assert.Equal(["name 1"], grid.GetVisualDescendants().OfType<DataGridCell>().Where(cell => cell.Classes.Contains(":current")).Select(TextOf));
+            Assert.Null(CopiedByTheKeyboard(window, grid));
+        });
+
+        static string?[] TextsShownBy(DataGrid grid) =>
+            [.. grid.GetVisualDescendants().OfType<DataGridCell>().Where(cell => cell.IsEffectivelyVisible).Select(TextOf)];
+
+        static string? TextOf(DataGridCell cell) => (cell.Content as TextBlock)?.Text;
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// Nor does the item copy the cell the focus is on, from the keyboard, while that is scrolled out of sight sideways, off
+    /// either edge, in the first row or another; and once it is in sight again the item copies it.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ The grid clips the current cell to nothing there, and hides it no more than it does the first row's cells, which it
+    /// always shows, for their widths (its 12.1.2, <c>DataGridCellsPresenter.cs</c>).
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(ThemesAndWhetherOffTheRight))]
+    public Task From_the_keyboard_the_item_copies_nothing_while_the_cell_the_focus_is_on_is_off_an_edge(HostTheme theme, bool offTheRight) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        Setting[] settings = [new Setting("font", "Consolas"), new Setting("size", "12")];
+        DataGrid grid = GridOf(settings: settings);
+        foreach (DataGridColumn column in grid.Columns)
+        {
+            column.Width = new DataGridLength(420);
+        }
+
+        DataGridColumn focused = grid.Columns[offTheRight ? 1 : 0];
+        DataGridColumn other = grid.Columns[offTheRight ? 0 : 1];
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            foreach (Setting setting in settings)
+            {
+                string value = offTheRight ? setting.Value : setting.Name;
+                Show(setting, focused);
+                Press(window, CellThatShows(grid, value), MouseButton.Left);
+                Assert.Equal(value, CopiedByTheKeyboard(window, grid));
+
+                Show(setting, other);
+                Assert.Null(CopiedByTheKeyboard(window, grid));
+
+                Show(setting, focused);
+                Assert.Equal(value, CopiedByTheKeyboard(window, grid));
+            }
+        });
+
+        void Show(Setting setting, DataGridColumn column)
+        {
+            grid.ScrollIntoView(setting, column);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }, CancellationToken.None);
+
+    /// <summary>From the keyboard the item copies the cell the focus is on though all but its last part is under a frozen column.</summary>
+    /// <remarks>⚠ The grid clips such a cell to what is left of it, in the cell's own coordinates.</remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task From_the_keyboard_the_item_copies_a_cell_partly_under_a_frozen_column(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        Setting[] settings = [new Setting("font", "Consolas"), new Setting("size", "12")];
+        DataGrid grid = GridOf(settings: settings);
+        grid.Columns.Add(new DataGridTextColumn { Header = "Again", Binding = new Binding(nameof(Setting.Name)) });
+        grid.FrozenColumnCount = 1;
+        foreach ((DataGridColumn column, double width) in grid.Columns.Zip([100.0, 320.0, 280.0]))
+        {
+            column.Width = new DataGridLength(width);
+        }
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            DataGridCell cell = CellThatShows(grid, "12");
+            Press(window, cell, MouseButton.Left);
+            grid.ScrollIntoView(settings[1], grid.Columns[2]);
+            Dispatcher.UIThread.RunJobs();
+
+            double left = cell.TranslatePoint(default, grid)!.Value.X;
+            Assert.True(left < -100 && left + cell.Bounds.Width is > 100 and < 200, $"The cell is {cell.Bounds.Width} wide from {left}, so it is not partly under the first 100.");
+            Assert.Equal("12", CopiedByTheKeyboard(window, grid));
+        });
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// With the focus on a control inside a cell, the item copies that cell from the keyboard while it is in sight, and nothing
+    /// once it is not; and with a cell pressed in its stead, the item copies that one.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ The grid keeps the row whose control has the focus, clipped to nothing and marked as it was, and in groups does so once
+    /// the focus has gone to the menu too; in a plain grid it takes the row out then, and the menu opened from it closes (its
+    /// 12.1.2, <c>DataGridRows.cs</c>, <c>RemoveDisplayedElement</c> and <c>UnloadRow</c>).
+    /// </remarks>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task From_the_keyboard_the_item_copies_no_cell_out_of_sight_whose_control_had_the_focus(HostTheme theme) => Session.Dispatch(() =>
+    {
+        Palette.UseWithAGrid(Application.Current!, theme);
+        Setting[] settings = [.. Enumerable.Range(1, 60).Select(number => new Setting($"name {number}", "value"))];
+        DataGrid grid = GridOf(settings: settings);
+        grid.ItemsSource = InGroups(settings);
+        grid.Width = 600;
+        grid.Columns.Insert(0, new DataGridTemplateColumn
+        {
+            Header = "Open",
+            CellTemplate = new FuncDataTemplate<Setting>((setting, _) => new Button { Content = new TextBlock { Text = $"open {setting?.Name}" } }),
+        });
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            FocusTheFirstRowSButton();
+            Assert.Equal("open name 1", CopiedByTheKeyboard(window, grid));
+
+            FocusTheFirstRowSButton();
+            ScrollTo(settings[^1]);
+            Press(window, CellThatShows(grid, "name 60"), MouseButton.Left);
+            Assert.Equal("name 60", CopiedByTheKeyboard(window, grid));
+
+            ScrollTo(settings[0]);
+            Button button = FocusTheFirstRowSButton();
+            ScrollTo(settings[^1]);
+            Assert.True(button.IsFocused, "The button lost the focus as its row was scrolled out of sight.");
+            Assert.Null(CopiedByTheKeyboard(window, grid));
+
+            Button FocusTheFirstRowSButton()
+            {
+                Button button = Assert.Single(CellThatShows(grid, "open name 1").GetVisualDescendants().OfType<Button>());
+                Press(window, button, MouseButton.Left);
+                Assert.True(button.Focus(NavigationMethod.Tab), "The button in the first row took no focus.");
+                return button;
+            }
+        });
+
+        void ScrollTo(Setting setting)
+        {
+            grid.ScrollIntoView(setting, null);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }, CancellationToken.None);
+
+    /// <summary>
+    /// In a menu of the host's the item copies the cell the menu was opened over, or the one the focus is on, whichever the
+    /// host gave the grid first, the menu or the item: a menu set first has handled each request before the item hears of it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task In_a_host_s_menu_the_item_copies_the_cell_asked_for_whichever_came_first(bool menuFirst) => Session.Dispatch(() =>
+    {
+        DataGrid grid = GridOf(copies: false);
+        ContextMenu menu = new() { Items = { new MenuItem { Header = "Open" } } };
+        if (menuFirst)
+        {
+            grid.ContextMenu = menu;
+            CopyValue.SetIsEnabled(grid, true);
+        }
+        else
+        {
+            CopyValue.SetIsEnabled(grid, true);
+            grid.ContextMenu = menu;
+        }
+
+        ShownContent.WhileShown([grid], window =>
+        {
+            foreach (string value in (string[])["12", "font"])
+            {
+                RightClick(window, CellThatShows(grid, value));
+                Press(window, ItemOf(grid), MouseButton.Left);
+                Assert.Equal(value, TextOnTheClipboardOf(window));
+            }
+
+            DescriptionLinks.PressKey(window, PhysicalKey.ArrowRight);
+            Empty(window);
+            DescriptionLinks.PressKey(window, PhysicalKey.ContextMenu);
+            Assert.True(menu.IsOpen, "The menu key opened no menu over the grid.");
+            Press(window, ItemOf(grid), MouseButton.Left);
+            Assert.Equal("Consolas", TextOnTheClipboardOf(window));
         });
     }, CancellationToken.None);
 
@@ -432,8 +683,11 @@ public sealed class CopyValueTests : IDisposable
 
     private sealed record Setting(string Name, string Value);
 
-    /// <summary>A grid of two settings, of the id <paramref name="id"/>, with the item unless it <paramref name="copies"/> nothing.</summary>
-    private static DataGrid GridOf(string? id = null, bool copies = true)
+    /// <summary>
+    /// A grid of <paramref name="settings"/>, or of two where none are given, of the id <paramref name="id"/>, with the item
+    /// unless it <paramref name="copies"/> nothing.
+    /// </summary>
+    private static DataGrid GridOf(string? id = null, bool copies = true, Setting[]? settings = null)
     {
         DataGrid grid = new()
         {
@@ -441,7 +695,7 @@ public sealed class CopyValueTests : IDisposable
             Height = 150,
             AutoGenerateColumns = false,
             IsReadOnly = true,
-            ItemsSource = new Setting[] { new("font", "Consolas"), new("size", "12") },
+            ItemsSource = settings ?? [new Setting("font", "Consolas"), new Setting("size", "12")],
             Columns =
             {
                 new DataGridTextColumn { Header = "Name", Binding = new Binding(nameof(Setting.Name)) },
@@ -452,6 +706,10 @@ public sealed class CopyValueTests : IDisposable
         CopyValue.SetIsEnabled(grid, copies);
         return grid;
     }
+
+    /// <summary><paramref name="settings"/>, in a group for each value.</summary>
+    private static DataGridCollectionView InGroups(Setting[] settings) =>
+        new(settings) { GroupDescriptions = { new DataGridPathGroupDescription(nameof(Setting.Value)) } };
 
     private static object?[] ItemsOf(DataGrid grid) => [.. Assert.IsType<ContextMenu>(grid.ContextMenu).Items];
 
@@ -492,6 +750,21 @@ public sealed class CopyValueTests : IDisposable
         window.MouseDown(centre, button, RawInputModifiers.None);
         window.MouseUp(centre, button, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>
+    /// What a press of the item puts on the clipboard, emptied first, in the menu of <paramref name="grid"/>, which has the
+    /// focus, opened and pressed by the keyboard alone.
+    /// </summary>
+    private static string? CopiedByTheKeyboard(Window window, DataGrid grid)
+    {
+        Empty(window);
+        DescriptionLinks.PressKey(window, PhysicalKey.ContextMenu);
+        Assert.True(grid.ContextMenu!.IsOpen, "The menu key opened no menu over the grid.");
+        DescriptionLinks.PressKey(window, PhysicalKey.ArrowDown);
+        DescriptionLinks.PressKey(window, PhysicalKey.Enter);
+        Assert.False(grid.ContextMenu.IsOpen, "The grid's menu stayed open, so its item was not pressed.");
+        return TextOnTheClipboardOf(window);
     }
 
     /// <summary>Takes what is on the clipboard off it.</summary>

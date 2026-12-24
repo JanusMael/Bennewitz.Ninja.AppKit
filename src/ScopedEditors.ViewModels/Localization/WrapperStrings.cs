@@ -38,8 +38,8 @@ namespace Bennewitz.Ninja.ScopedEditors.ViewModels.Localization;
 /// translated: its default shows, and nothing is reported.
 /// </para>
 /// <para>
-/// The glyphs stay outside the words: the ✨ beside <see cref="LabelNew"/>, and the 🔒 and 🕵 that
-/// <see cref="NameReadOnly"/> and <see cref="NameUndocumented"/> name.
+/// The glyphs stay outside the words: the ✨ beside <see cref="LabelNew"/>, and the 🔒, 🕵 and ⚠ that
+/// <see cref="NameReadOnly"/>, <see cref="NameUndocumented"/> and <see cref="NameNoStructuredEditor"/> name.
 /// </para>
 /// <para>
 /// ⚠ No default may name a product. A host that sets no resolver ships these as they are, and a branded default
@@ -153,6 +153,9 @@ public static class WrapperStrings
     /// <summary>The name of an undocumented setting's 🕵: "Undocumented".</summary>
     public static string NameUndocumented => Text(nameof(NameUndocumented));
 
+    /// <summary>The name of the ⚠ of a value no editor matches, whose tooltip is the notice its editor carries: "No matching editor".</summary>
+    public static string NameNoStructuredEditor => Text(nameof(NameNoStructuredEditor));
+
     /// <summary>The name of <see cref="AppSeverity.Critical"/>, which a danger's text opens with and its glyph is read by: "Critical".</summary>
     public static string NameSeverityCritical => Text(nameof(NameSeverityCritical));
 
@@ -227,9 +230,9 @@ public static class WrapperStrings
 
     /// <summary>
     /// <see cref="DefaultPropertyEditorFactory.NoStructuredEditorNotice"/>, the notice an editor shown as a
-    /// plain text box carries when no editor matches its value's shape: "No structured editor matches this
-    /// value's shape — it is shown as a plain text box. Register a specialized editor factory to edit it
-    /// properly.".
+    /// plain text box carries when no editor matches its value's shape, which its row shows as a tooltip: "No
+    /// structured editor matches this value's shape — it is shown as a plain text box, and what is typed there
+    /// replaces the value. Register a specialized editor factory to edit it properly.".
     /// </summary>
     public static string LabelNoStructuredEditor => Text(nameof(LabelNoStructuredEditor));
 
@@ -580,6 +583,7 @@ public static class WrapperStrings
             nameof(LabelNew) => "NEW",
             nameof(NameReadOnly) => "Read only",
             nameof(NameUndocumented) => "Undocumented",
+            nameof(NameNoStructuredEditor) => "No matching editor",
             nameof(NameSeverityCritical) => "Critical",
             nameof(NameSeverityCaution) => "Caution",
             nameof(NameSeverityInfo) => "Info",
@@ -599,8 +603,8 @@ public static class WrapperStrings
             nameof(TipOpenLink) => "Open {0}",
             nameof(NameGoToEnvVar) => "Go to {0}",
             nameof(LabelNoStructuredEditor) =>
-                "No structured editor matches this value's shape — it is shown as a plain text box. "
-                + "Register a specialized editor factory to edit it properly.",
+                "No structured editor matches this value's shape — it is shown as a plain text box, "
+                + "and what is typed there replaces the value. Register a specialized editor factory to edit it properly.",
             nameof(TipEnvVar) => "{0} — click to go to it",
             nameof(TipEnvVarDescribed) => "{0}\n{1}\n\nClick to go to it.",
             nameof(LabelCopyValue) => "Copy value",

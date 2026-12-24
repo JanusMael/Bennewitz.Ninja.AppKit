@@ -165,7 +165,10 @@ public sealed partial class LogLineTests : IDisposable
     }
 
     /// <summary>Copies a cell whose text can be read, in a window whose clipboard takes nothing.</summary>
-    /// <remarks>Its two presses are raised here, since the headless platform's pointer refuses such a window.</remarks>
+    /// <remarks>
+    /// The request for its menu and the press of its item are raised here, since the headless platform's pointer and its keys
+    /// refuse such a window.
+    /// </remarks>
     private static void CopyToAClipboardThatRefuses()
     {
         TextBlock shown = new() { Text = "one" };
@@ -177,9 +180,7 @@ public sealed partial class LogLineTests : IDisposable
 
         try
         {
-            Pointer mouse = new(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
-            PointerPointProperties right = new(RawInputModifiers.RightMouseButton, PointerUpdateKind.RightButtonPressed);
-            shown.RaiseEvent(new PointerPressedEventArgs(shown, mouse, window, default, 0, right, KeyModifiers.None));
+            shown.RaiseEvent(new ContextRequestedEventArgs());
             ContextMenu menu = Assert.IsType<ContextMenu>(grid.ContextMenu);
             Assert.IsType<MenuItem>(Assert.Single(menu.Items)).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Dispatcher.UIThread.RunJobs();

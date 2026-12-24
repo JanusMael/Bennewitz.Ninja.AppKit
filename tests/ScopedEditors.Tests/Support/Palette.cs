@@ -158,9 +158,11 @@ internal static class Palette
         [
             EditorClasses.SeverityGlyph, EditorClasses.BooleanStatus, EditorClasses.LinkifiedText, EditorClasses.TipCell,
             EditorClasses.JsonHighlight, EditorClasses.JsonHighlightText, EditorClasses.CopyValueMenu,
-            EditorClasses.PropertyEditor, EditorClasses.ResetButton, EditorClasses.PropertySeverity, EditorClasses.PropertyScope,
+            EditorClasses.PropertyEditor, EditorClasses.ResetButton, EditorClasses.PropertySeverity,
+            EditorClasses.HeaderAction, EditorClasses.HeaderActionLabel, EditorClasses.PropertyScope,
             EditorClasses.OverriddenLabel, EditorClasses.ReadOnlyBadge, EditorClasses.ReadOnlyGlyph,
-            EditorClasses.UndocumentedBadge, EditorClasses.UndocumentedGlyph, EditorClasses.PropertyDanger,
+            EditorClasses.UndocumentedBadge, EditorClasses.UndocumentedGlyph,
+            EditorClasses.UnsupportedShapeBadge, EditorClasses.UnsupportedShapeGlyph, EditorClasses.PropertyDanger,
             EditorClasses.PropertyDescription, EditorClasses.PropertyInput, EditorClasses.BooleanInput,
             EditorClasses.PropertyStatus, EditorClasses.StringInput, EditorClasses.PathInput, EditorClasses.BrowseButton,
             EditorClasses.StrictEnumInput, EditorClasses.StrictEnumOption, EditorClasses.FreeFormEnumInput,

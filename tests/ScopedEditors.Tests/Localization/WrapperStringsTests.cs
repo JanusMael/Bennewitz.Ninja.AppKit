@@ -51,6 +51,7 @@ public sealed class WrapperStringsTests : IDisposable
         ("LabelNew", "NEW"),
         ("NameReadOnly", "Read only"),
         ("NameUndocumented", "Undocumented"),
+        ("NameNoStructuredEditor", "No matching editor"),
         ("NameSeverityCritical", "Critical"),
         ("NameSeverityCaution", "Caution"),
         ("NameSeverityInfo", "Info"),
@@ -116,8 +117,8 @@ public sealed class WrapperStringsTests : IDisposable
     ];
 
     private const string NoStructuredEditor =
-        "No structured editor matches this value's shape — it is shown as a plain text box. "
-        + "Register a specialized editor factory to edit it properly.";
+        "No structured editor matches this value's shape — it is shown as a plain text box, "
+        + "and what is typed there replaces the value. Register a specialized editor factory to edit it properly.";
 
     private const string Explanation = "Runs shell commands unattended.";
 

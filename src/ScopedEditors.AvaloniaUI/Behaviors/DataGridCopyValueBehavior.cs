@@ -21,6 +21,11 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Behaviors;
 /// preserving any existing items.
 /// </summary>
 /// <remarks>
+/// <para>
+/// It copies the text of the cell the menu was asked for over: the one under the pointer, or, from the keyboard, the
+/// grid's current one, on which its focus is. Asked for beside the cells, as over a column's header, or from the keyboard
+/// while the current cell is scrolled out of sight, it copies nothing.
+/// </para>
 /// The item's words and its tooltip are the host's, or the defaults of <see cref="WrapperStrings"/>. Its header is a
 /// string, as a menu item's is, so a host's words may mark an access key with an underscore; a screen reader reads
 /// them without it. Its automation id is its grid's, then <c>#copy-value</c>, and follows it: a window with two such
@@ -80,7 +85,8 @@ public static class CopyValue
             return;
         }
 
-        dg.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed,
+        // Handled ones too: a menu the host set before this has marked the request it opened for.
+        dg.AddHandler(InputElement.ContextRequestedEvent, OnContextRequested,
             RoutingStrategies.Bubble, handledEventsToo: true);
 
         // Defer ContextMenu modification until the control loads so that any
@@ -151,26 +157,51 @@ public static class CopyValue
     /// <summary>What the automation ids of what is added to a grid begin with: the grid's, or a constant where it has none.</summary>
     private static string PrefixOf(string? grid) => string.IsNullOrEmpty(grid) ? EditorAutomationIds.CopyValue : grid;
 
-    // ── Pointer handler ──────────────────────────────────────────────────────
+    // ── Which cell the menu is asked for over ────────────────────────────────
 
-    private static void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    /// <remarks>
+    /// Each request says its cell anew, whatever asks: a right click, a finger held down or a key. Learnt from a press of
+    /// the right button alone, the keyboard's menu copied the cell last right-clicked, or nothing where none was.
+    /// </remarks>
+    private static void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        if (sender is not DataGrid dg)
+        if (sender is DataGrid dg)
         {
-            return;
+            DataGridCell? cell = (e.Source as Visual)?.FindAncestorOfType<DataGridCell>(includeSelf: true)
+                                 ?? (e.TryGetPosition(dg, out _) ? null : CurrentCellOf(dg));
+            s_last.GetOrCreateValue(dg).Cell = cell is not null && IsInSight(cell, dg) ? cell : null;
+        }
+    }
+
+    /// <summary>The cell the keyboard is on, or null where that is out of sight, or it is on a group's header.</summary>
+    /// <remarks>
+    /// By the grid's own mark, since its public API names the current column and not the current row. A row the grid has put
+    /// aside, or keeps for the focus inside it, stays marked as it was, though another cell has become the current one since.
+    /// </remarks>
+    private static DataGridCell? CurrentCellOf(DataGrid dg) =>
+        dg.GetVisualDescendants().OfType<DataGridCell>().FirstOrDefault(cell => cell.Classes.Contains(":current") && IsInSight(cell, dg));
+
+    /// <summary>Whether any of <paramref name="cell"/> is shown in <paramref name="dg"/>.</summary>
+    /// <remarks>
+    /// The grid hides a row it has put aside. It clips to nothing the current cell scrolled off sideways and the row whose
+    /// control has the focus, and leaves the first row's cells to its rows' own clip, so being visible is not enough.
+    /// </remarks>
+    private static bool IsInSight(DataGridCell cell, DataGrid dg)
+    {
+        if (!cell.IsEffectivelyVisible)
+        {
+            return false;
         }
 
-        if (!e.GetCurrentPoint(null).Properties.IsRightButtonPressed)
+        Rect shown = InGrid(cell, new Rect(cell.Bounds.Size));
+        foreach (Visual visual in cell.GetSelfAndVisualAncestors().TakeWhile(visual => visual != dg))
         {
-            return;
+            shown = visual.Clip is { } clip ? shown.Intersect(InGrid(visual, clip.Bounds)) : shown;
         }
 
-        Visual? source = e.Source as Visual;
-        DataGridCell? cell = source is DataGridCell c
-            ? c
-            : source?.GetVisualAncestors().OfType<DataGridCell>().FirstOrDefault();
+        return shown is { Width: > 0, Height: > 0 };
 
-        s_last.GetOrCreateValue(dg).Cell = cell;
+        Rect InGrid(Visual from, Rect area) => from.TransformToVisual(dg) is { } transform ? area.TransformToAABB(transform) : default;
     }
 
     // ── Copy logic ───────────────────────────────────────────────────────────
