@@ -829,7 +829,9 @@ What no longer compiles, or no longer does what it did, and what takes its place
 - **The second of two equal items in a list has an id of its own,** and its remove button removes that item,
   through `StringArrayPropertyEditorViewModel.RemoveItemAtCommand`, where it removed the first.
 - **An object's header has a tooltip,** where one given to the row, or to what it is in, showed. 🔒 and 🕵 are
-  each in a `Border`, so a host's style for every `Border` reaches those two.
+  each in a `Border`, so a host's style for every `Border` reaches those two, but for its fill: theirs is
+  transparent, so that their tooltips open between the glyphs' strokes too, and a style that names their class
+  replaces it.
 - **A resolver that fails costs its word alone.** A throw escaped, and null or a key given back was shown as
   it was; each now gives the key's default.
 - **New keys.** `LabelAdd`, `LabelBrowse`, `LabelExpandCollapse`, `LabelOverridden`, `LabelRemove`,

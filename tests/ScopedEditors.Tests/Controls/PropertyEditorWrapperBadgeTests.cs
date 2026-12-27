@@ -2,8 +2,6 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Controls;
@@ -150,10 +148,10 @@ public sealed class PropertyEditorWrapperBadgeTests : IDisposable
         });
     }, CancellationToken.None);
 
-    /// <summary>A person who points at a badge's glyph is told what the badge means.</summary>
+    /// <summary>A person who points at a badge, between the strokes of its glyph too, is told what the badge means.</summary>
     /// <remarks>
-    /// ⚠ A host's style gives each glyph a fill here. In an application the pointer finds a glyph by what it draws, and the
-    /// headless platform's finds no letter, so without one this would find no badge but the filled one.
+    /// ⚠ No style of the test's gives a badge or its glyph a fill. The headless pointer finds a fill and no letter, so it finds
+    /// each badge by the package's own, as an application's does between the letters.
     /// </remarks>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -163,8 +161,6 @@ public sealed class PropertyEditorWrapperBadgeTests : IDisposable
         Palette.Use(application, theme);
         OpenTooltips.WithoutDelay(application);
         string[] glyphs = ["ReadOnlyGlyph", "UndocumentedGlyph", "NewBadgeLabel", "UnsupportedShapeGlyph"];
-        application.Styles.AddRange(glyphs.Select(glyph =>
-            new Style(selector => selector.OfType<TextBlock>().Class(glyph)) { Setters = { new Setter(TextBlock.BackgroundProperty, Brushes.White) } }));
         PropertyEditorWrapper row = new() { DataContext = Marked() };
 
         ShownContent.WhileShown([row], window =>
