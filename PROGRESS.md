@@ -3086,8 +3086,17 @@ maintainer's choices of 2026-12-16 and 2026-12-24. Nothing is released.
 - **On Avalonia 12.2.2 and Semi 12.2.0**, the pins raised in a copy, 11 of the family's 1482 are red, the same 11 as
   before. That run showed what no test on the pins does: a link's words are styled before the link says its baseline, and
   without that, on 12.2.2 alone, a link stood 16 pixels below its line once a host's style gave its words room while shown.
-- **Found on the way, and left as it is**: 🔒 has no fill either, and the pointer finds it at half the points of its box
-  (measured by Skia the same day), so its tooltip opens over its strokes alone; 🕵 is built the same way.
+- **Found on the way**: 🔒 had no fill either, and the pointer found it at half the points of its box (measured by Skia the
+  same day), so its tooltip opened over its strokes alone; 🕵 was built the same way (both changed on 2026-12-26, below).
+
+**The tooltips of 🔒 and 🕵 open over their whole box,** 2026-12-26, by the maintainer's choice of 2026-12-24, before
+ScopedEditors' release. Nothing is released.
+- **Both badges take the ⚠'s transparent fill,** `EditorColors.NoFill`, from the same style in
+  `Themes/EditorControls.axaml`. Drawn by Skia under Semi and under Fluent, each is found at 512 of the 512 points tried,
+  where 🔒 was found at 260. A host's plain style for every `Border` no longer fills these two; one that names their class
+  does, and the README's upgrading note says so.
+- **The test**: `PropertyEditorWrapperBadgeTests.Pointed_at_its_glyph_each_badge_says_what_it_means` gave each glyph a fill of
+  its own, which hid this. It gives none now, and was red under both themes before the fix.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3192,7 +3201,14 @@ maintainer's choices of 2026-12-16 and 2026-12-24. Nothing is released.
      mathematical symbol as one, which AppServices' walker does not;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
-2. **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
+2. **The Templates sync is the next change, on the maintainer's word of 2026-12-24 to 2026-12-26.** It takes Templates'
+   shared files as they stand on its `main`, on `net10.0` still; CodeQuality and XamlQuality, both at `2026.4.1224`, which
+   report nothing beyond the nine below (tried 2026-12-24); central transitive pinning turned off, with Avalonia referenced
+   by the three test projects that take `Avalonia.Headless`; the sentences that lead to the family's lists of lessons; the
+   check that holds each instruction file to 40 KB, today's larger ones recorded; and the indexing times of `2026.4.1210` in
+   `docs/publishing.md`. What was planned before that:
+
+   **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
    released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). It comes
    just before ScopedEditors' next release, by their word of 2026-12-16. Each rule
    that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
@@ -3227,9 +3243,11 @@ maintainer's choices of 2026-12-16 and 2026-12-24. Nothing is released.
    classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
    rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
    same change.
-4. **ScopedEditors' next release** is a family release, `scopededitors/v…`, on the maintainer's word
-   when the family next changes. The policy names this repository and covers all eight ids, each pushed:
-   AppServices' five last at `2026.4.1210`, ScopedEditors' three at `2026.4.1116`.
+4. **ScopedEditors' next release** is a family release, `scopededitors/v…`. The maintainer gave their word for it on
+   2026-12-25: once the sync (item 2) and the icons (above) are merged, every check is green, and the tests on the newest
+   Avalonia and Semi show only the 11 known failures. Anything else stops and goes to them. The policy names this
+   repository and covers all eight ids, each pushed: AppServices' five last at `2026.4.1210`, ScopedEditors' three at
+   `2026.4.1116`.
 5. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
@@ -3244,6 +3262,9 @@ maintainer's choices of 2026-12-16 and 2026-12-24. Nothing is released.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
+7. **`src/AGENTS.md` is divided by project,** in a pull request of its own after ScopedEditors' release, by the maintainer's
+   choice of 2026-12-26. It is 81,000 characters long, and ScopedEditors' rules start near its 40,000th, which the Templates
+   session gives, from Claude Code's documentation, as all that a session with a 200K context window loads of one file.
 
 ## Drift from `plans/00002`
 
