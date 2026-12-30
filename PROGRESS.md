@@ -47,7 +47,7 @@ their choices of 2026-12-24 to 2026-12-26.
   `tests/AGENTS.md` say which lists to open before a change, and how to list their entries.
 - **`check` holds what a session loads from each folder to 40 KB**, and three are larger, so `.github/repository.json`
   records their sizes, each with its reason: 55 for the root, 83 for `src` and 44 for `tests`. Only the maintainer raises
-  one after this. `src/AGENTS.md` is divided in a change of its own (Next, item 4).
+  one after this. `src/AGENTS.md` was divided the same day, in a change of its own (below).
 - **Kept on purpose**: `docs/publishing.md` stays in this repository's words and with its own measurements, which now say
   what Templates' text says too, that a restore lists versions from the flat container; it gains the indexing times of
   AppServices `2026.4.1210`, 33 to 57 minutes. The four `BNCQ1012` suppressions in the packages, the one in
@@ -3123,6 +3123,34 @@ ScopedEditors' release. Nothing is released.
 - **ClaudeForge has made its change of 2026-11-30**, which was an item of Next: its `main` is on AppServices `2026.4.1210`, with
   its own words, its two colours and its classifier given to the package, and no handler of its own.
 
+**`src/AGENTS.md` is divided by project,** 2026-12-30, by the maintainer's choice of 2026-12-26. No code changes.
+- **Why.** It was 82,464 bytes long, and ScopedEditors' rules started past its 41,000th, where the Templates session gives
+  40,000 characters, from Claude Code's documentation, as all that a session with a 200K context window loads of one file.
+- **Where a rule went.** One about a single project's files is in that project's own `AGENTS.md`, which a session loads once
+  it opens a file there, beside a `CLAUDE.md` that imports it. One about several projects, or about every project of a
+  family, stays, as do the tables of what each project ships and the lists to read before a change. 68 rules moved and 19
+  stay:
+
+  | Folder | Rules | Bytes |
+  |---|---|---|
+  | `src/` | 19 | 17,594 |
+  | `src/AppServices.Abstractions/` | 3 | 1,642 |
+  | `src/AppServices.EntryPoint/` | 5 | 4,396 |
+  | `src/AppServices.Logging/` | 1 | 496 |
+  | `src/AppServices.AvaloniaUI/` | 24 | 23,469 |
+  | `src/ScopedEditors.ViewModels/` | 2 | 746 |
+  | `src/ScopedEditors.AvaloniaUI/` | 33 | 37,371 |
+
+  `AppServices` and `ScopedEditors.Abstractions` have no rule of their own, and no file.
+- **No rule was reworded.** A script finds each of the old file's 129 lines with words in them once in the new ones, as it was
+  and in its order, but for the tables' heads, and refuses a copy with a rule left out and one with a word changed.
+- **The recorded size for `src` is gone** from `.github/repository.json`, every folder in it being within the 40 KB.
+  `src/ScopedEditors.AvaloniaUI/` has 2,600 bytes left: past that, its rules are divided by its own folders, `Controls/` first.
+- **A slip put right**: the root `AGENTS.md` cited a `UI` group in `Directory.Packages.props`, which is called `Avalonia`.
+- **Verified on Windows**: the Release build with warnings as errors, 0 warnings; 2529 tests, 2513 passed and 16 skipped, the
+  same 16 by name; the trimmed publish against its baseline; `check` conforms; and each of the eight packages holds its
+  `README.md` and no other markdown. Opening a file of `src/AppServices.Logging/` in Claude Code loaded that project's rules.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3240,11 +3268,6 @@ ScopedEditors' release. Nothing is released.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
-4. **`src/AGENTS.md` is divided by project,** in a pull request of its own now that ScopedEditors is released, by the
-   maintainer's choice of 2026-12-26. With it goes a slip in the root `AGENTS.md`, which cites a `UI` group in
-   `Directory.Packages.props` that is called `Avalonia`. `src/AGENTS.md` is 82,000 characters long, and ScopedEditors'
-   rules start past its 41,000th, where the Templates session gives 40,000, from Claude Code's documentation, as all
-   that a session with a 200K context window loads of one file. Its size in `.github/repository.json` goes down with it.
 
 ## Drift from `plans/00002`
 
