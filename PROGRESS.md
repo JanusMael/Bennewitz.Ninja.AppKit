@@ -3151,6 +3151,14 @@ ScopedEditors' release. Nothing is released.
   same 16 by name; the trimmed publish against its baseline; `check` conforms; and each of the eight packages holds its
   `README.md` and no other markdown. Opening a file of `src/AppServices.Logging/` in Claude Code loaded that project's rules.
 
+**`Bennewitz.Ninja.CodeQuality` moves from `2026.4.1224` to `2026.4.1230`,** 2026-12-30, on the maintainer's word of that day. It is an
+analyser, so no package changes.
+- **Five new rules**, `BNCQ1020` and `BNCQ3009` to `BNCQ3012`, all at their default, and none reports anything here. That they run was
+  shown by a dispatch planted in a copy, whose body's task nobody awaits: `BNCQ3011` failed the build on it alone.
+- **With it, a comment put right** in `HostEditorEventTests`: a border held after its window closed keeps the controls that were inside
+  it, by `Border._borderVisual`, and not, as it said, all it last drew. Measured on Avalonia 12.1.3 and 12.2.2, and again by the
+  XamlQuality session, whose Avalonia gotchas hold it now with the other eleven findings of `plans/00010`.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3241,7 +3249,9 @@ ScopedEditors' release. Nothing is released.
 
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
-   first, a canary for the theme sweep, is done (above); two remain:
+   first, a canary for the theme sweep, is done (above); two remain. The maintainer chose on 2026-12-30 to do the
+   walks next, beginning with a short plan for their approval, since they add keys to `DialogStrings` and end in a
+   release of AppServices:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
      controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
      for both families, a part a theme's template writes is held as fully as the package's own: the package gives

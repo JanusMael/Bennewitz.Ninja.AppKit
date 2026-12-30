@@ -1402,9 +1402,9 @@ public sealed class HostEditorEventTests : IDisposable
     /// was shown, taken out once the row's window is closed and its next pass waits for another.
     /// </summary>
     /// <remarks>
-    /// ⚠ The row, which the test holds, leaves the closed window first. The border in a window's template keeps all it last drew
-    /// until it draws again, which in a closed window it never does (Avalonia 12.1.3, <c>Border</c>'s composition visual), so the
-    /// box would be held through the window, or not, as a frame was drawn before the closing or none was.
+    /// ⚠ The row, which the test holds, leaves the closed window first, or it would hold the window. A border in a window's
+    /// template keeps the visuals of the controls that were inside it as the window closed, and through them the controls
+    /// (Avalonia 12.1.3 and 12.2.2, <c>Border</c>'s <c>_borderVisual</c>, which nothing clears), so the box would be held too.
     /// </remarks>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference TakenOutOnceClosed(Panel editor, Control row)
