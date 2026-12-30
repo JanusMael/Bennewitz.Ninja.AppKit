@@ -20,7 +20,7 @@ their choices of 2026-12-24 to 2026-12-26.
   its `templates/bbpkg`. `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and the kit's three MSBuild shields
   already matched, each compared by its git hash, and `reference/README.md` takes the one line that changed.
 - **Nothing tied to .NET 11 comes.** Templates is on it; this repository stays on `net10.0` with a .NET 10 SDK (Next, item
-  5), for which `check` gives a NOTE naming its 13 projects. Avalonia stays at `12.1.3` and Semi at `12.1.0`.
+  3), for which `check` gives a NOTE naming its 13 projects. Avalonia stays at `12.1.3` and Semi at `12.1.0`.
 - **Three pins move**: `Bennewitz.Ninja.CodeQuality` from `2026.4.1126` to `2026.4.1224`, `Bennewitz.Ninja.XamlQuality`
   from `2026.4.1111` to `2026.4.1224`, and `Bennewitz.Ninja.AutoVersioning` from `2026.4.1031` to `2026.4.1202`.
   AssemblyQuality `2026.4.1126` and xunit.v3 `4.0.3` are Templates' already.
@@ -47,7 +47,7 @@ their choices of 2026-12-24 to 2026-12-26.
   `tests/AGENTS.md` say which lists to open before a change, and how to list their entries.
 - **`check` holds what a session loads from each folder to 40 KB**, and three are larger, so `.github/repository.json`
   records their sizes, each with its reason: 55 for the root, 83 for `src` and 44 for `tests`. Only the maintainer raises
-  one after this. `src/AGENTS.md` is divided in a change of its own (Next, item 6).
+  one after this. `src/AGENTS.md` is divided in a change of its own (Next, item 4).
 - **Kept on purpose**: `docs/publishing.md` stays in this repository's words and with its own measurements, which now say
   what Templates' text says too, that a restore lists versions from the flat container; it gains the indexing times of
   AppServices `2026.4.1210`, 33 to 57 minutes. The four `BNCQ1012` suppressions in the packages, the one in
@@ -3100,6 +3100,29 @@ ScopedEditors' release. Nothing is released.
 - **The test**: `PropertyEditorWrapperBadgeTests.Pointed_at_its_glyph_each_badge_says_what_it_means` gave each glyph a fill of
   its own, which hid this. It gives none now, and was red under both themes before the fix.
 
+**`plans/00010` steps 10 and 11: the release, and the messages**, on 2026-12-30, which complete the plan.
+- **Released.** ScopedEditors `2026.4.1230`, on the maintainer's word of 2026-12-25, whose conditions were all met: the sync
+  and the icons merged, `main`'s own eight checks green, and on Avalonia 12.2.2 with Semi 12.2.0, the newest that day, only
+  the 11 known failures among the family's 1482 tests. Tag `scopededitors/v2026.4.1230` on `917d1d4`. Release run
+  `52813916020` built, tested (2529 on Linux, 2514 passed and 15 skipped), packed, checked the packs against
+  `packages.push`, logged in through trusted publishing, pushed the three ids at 18:35 UTC and made the GitHub Release,
+  marked Latest, with the three packages. AppServices, last released at `2026.4.1210`, was not.
+- **Rehearsed before the tag.** The three packages, packed from `917d1d4` at that version, went into a new application that
+  takes them alone: it built with warnings as errors, loaded `Themes/SemiBundle.axaml` from its `App.axaml`, and had the
+  four templates.
+- **Verified against the feed.** The flat container listed `.Abstractions` and `.Avalonia` within 7 minutes of the push and
+  `.ViewModels` within 9, and the registration index all three within 10. Each nuspec names AppKit at `917d1d4`, and the
+  same application restored all three with nuget.org as its only source and no HTTP cache, built and ran.
+- **Step 11.** ClaudeForge, Templates and the XamlQuality session were told the same day, each in the text the maintainer
+  approved. ClaudeForge's names what it changes: a copy of its `main` at `5044a32`, on Avalonia 12.2.2 and Semi 12.2.0,
+  builds with what the README's upgrading note says, but for five of its test files, which name types that are gone. None
+  of its tests was run. Templates' names the one class that changed package. The XamlQuality session's holds twelve Avalonia
+  findings for `docs/avalonia-gotchas.md`. None asks for an answer.
+- **OpenForge2k was not told,** by the maintainer's choice that day: the checkout of that name on their machine is one of
+  ClaudeForge's repository, at `912a36e` of 2026-10-13, which ClaudeForge's `main` holds.
+- **ClaudeForge has made its change of 2026-11-30**, which was an item of Next: its `main` is on AppServices `2026.4.1210`, with
+  its own words, its two colours and its classifier given to the package, and no handler of its own.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3167,8 +3190,7 @@ ScopedEditors' release. Nothing is released.
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
    What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so are step 7, the log lines, step 8, the
-   tables, the sweeps and the walks, and step 9, the README. Step 10, the release, has the maintainer's word on
-   the conditions item 3 gives, and step 11 tells ClaudeForge, OpenForge2k, Templates and the XamlQuality session, each in a text they approve.
+   tables, the sweeps and the walks, step 9, the README, and steps 10 and 11, the release and the messages.
    The pins stay where they are, by the maintainer's word of 2026-12-16, and the tests run on the newest versions too
    before each release. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
@@ -3203,26 +3225,14 @@ ScopedEditors' release. Nothing is released.
      mathematical symbol as one, which AppServices' walker does not;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
-2. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
-   the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
-   parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
-   come, goes its change of 2026-11-12 and 2026-11-13 (`plans/00002` step 6, `plans/00003` step 5): its
-   classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
-   rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
-   same change.
-3. **ScopedEditors' next release** is a family release, `scopededitors/v…`. The maintainer gave their word for it on
-   2026-12-25: once the sync and the icons (both above) are merged, every check is green, and the tests on the newest
-   Avalonia and Semi show only the 11 known failures. Anything else stops and goes to them. The policy names this
-   repository and covers all eight ids, each pushed: AppServices' five last at `2026.4.1210`, ScopedEditors' three at
-   `2026.4.1116`.
-4. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
+2. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
-5. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
+3. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
    the maintainer approved on 2026-12-16, gives every project one target, `net11.0`, and never two; whatever uses a
    library moves before it. DiffView moved on 2026-12-25 (JanusMael/Bennewitz.Ninja.DiffView#76, `882f3b6`), so AppKit
    stays on `net10.0` until ClaudeForge has moved and, as the Templates session says, AgentForge, and then moves on the
-   maintainer's word; ScopedEditors' next release (item 3) goes out on `net10.0` first. Tried on 2026-12-23 in a
+   maintainer's word; ScopedEditors `2026.4.1230` went out on `net10.0` first. Tried on 2026-12-23 in a
    throwaway copy, on Windows with SDK 11.0.101: with `Directory.Build.props`' target, `global.json`'s SDK and
    `Microsoft.AspNetCore.Mvc.Testing` at 11.0.1, and nothing else changed, 0 warnings, the tests, the trim baseline,
    the native AOT probe and the pack are as on .NET 10, and Templates' `repo-conventions.cs` of 2026-12-16 conforms;
@@ -3230,10 +3240,11 @@ ScopedEditors' release. Nothing is released.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
-6. **`src/AGENTS.md` is divided by project,** in a pull request of its own after ScopedEditors' release, by the maintainer's
-   choice of 2026-12-26. It is 82,000 characters long, and ScopedEditors' rules start past its 41,000th, where the Templates
-   session gives 40,000, from Claude Code's documentation, as all that a session with a 200K context window loads of one
-   file. Its size in `.github/repository.json` goes down with it.
+4. **`src/AGENTS.md` is divided by project,** in a pull request of its own now that ScopedEditors is released, by the
+   maintainer's choice of 2026-12-26. With it goes a slip in the root `AGENTS.md`, which cites a `UI` group in
+   `Directory.Packages.props` that is called `Avalonia`. `src/AGENTS.md` is 82,000 characters long, and ScopedEditors'
+   rules start past its 41,000th, where the Templates session gives 40,000, from Claude Code's documentation, as all
+   that a session with a 200K context window loads of one file. Its size in `.github/repository.json` goes down with it.
 
 ## Drift from `plans/00002`
 
@@ -3803,6 +3814,7 @@ The three ids ship together at every version.
 
 | Version | Tag | Verified |
 |---|---|---|
+| `2026.4.1230` | `scopededitors/v2026.4.1230` | `plans/00010`; release run `52813916020`. All three ids listed by the nuget.org flat-container and the registration index with a nuspec naming AppKit at `917d1d4`, and an application with nuget.org as its only source restored them, built and ran |
 | `2026.4.1116` | `scopededitors/v2026.4.1116` | `plans/00005`; release run `43931579797`. All three ids listed by the nuget.org flat-container with a nuspec naming AppKit at `31e9c7a`, and a project with nuget.org as its only source restored them |
 | `2026.4.1110` | `scopededitors/v2026.4.1110` | First from AppKit; release run `42842847901`. All three ids listed by the nuget.org flat-container with a nuspec naming AppKit at `a1f42db`, and a project with nuget.org as its only source restored them |
 | `2026.4.1103` | `scopededitors/v2026.4.1103` | All three ids listed by the nuget.org flat-container, and a project with nuget.org as its only source restored them |
