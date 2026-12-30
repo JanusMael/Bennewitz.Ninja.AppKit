@@ -35,7 +35,7 @@ anything else put in `src/`. The files here, beside `src/`, are tracked:
 
 | File | What it is |
 |---|---|
-| `fetch-reference.cs` | The script that fetches the checkouts, a .NET 10 file-based app |
+| `fetch-reference.cs` | The script that fetches the checkouts, a .NET file-based app |
 | `sources.json` | Its manifest, one entry for each source |
 | `README.md` | This file |
 | `AGENTS.md`, `CLAUDE.md` | The rules for agents |

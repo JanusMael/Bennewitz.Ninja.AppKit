@@ -7,12 +7,17 @@ using Bennewitz.Ninja.AppServices.EntryPoint;
 // method, so the native binary runs all three; the argument after it picks what the work does.
 // WriteLogLine, FlushLog and OnFatal write markers to stderr, so a test can see that each ran and in
 // what order.
+//
+// BNCQ1013 keeps a console app's run off the process's console. This app is run for what only a process
+// shows, so each of its writes goes there on purpose, and each is suppressed where it stands.
 AppMainOptions options = new()
 {
     Usage = "usage: EntryPointProbe [host|desktop] [ok|fail|wait|background|exit|--version]",
     WriteLogLine = WriteLogLineOnStderr,
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
     FlushLog = () => Console.Error.WriteLine("probe: flushed"),
     OnFatal = _ => Console.Error.WriteLine("probe: OnFatal"),
+#pragma warning restore BNCQ1013
 };
 
 return args switch
@@ -27,7 +32,9 @@ static async Task<int> ConsoleAsync(string[] args, CancellationToken cancellatio
     switch (args)
     {
         case [] or ["ok"]:
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
             Console.Out.WriteLine("ok");
+#pragma warning restore BNCQ1013
             return 0;
 
         case ["fail"]:
@@ -35,7 +42,9 @@ static async Task<int> ConsoleAsync(string[] args, CancellationToken cancellatio
 
         case ["wait"]:
             // The test reads this line before it sends SIGINT or SIGTERM.
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
             Console.Out.WriteLine("waiting");
+#pragma warning restore BNCQ1013
             await Task.Delay(Timeout.Infinite, cancellationToken);
             return 0;
 
@@ -67,7 +76,9 @@ static Task HostAsync(string[] args)
     }
 
     // A web host never rejects an argument: everything else on its command line is configuration.
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
     Console.Out.WriteLine("ok");
+#pragma warning restore BNCQ1013
     return Task.CompletedTask;
 }
 
@@ -81,12 +92,16 @@ static int Desktop(string[] args)
         case ["wait"]:
             // The test reads this line before it sends SIGTERM. A desktop app's cancellation is its
             // window's close, and this one has no window, so only a signal ends it.
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
             Console.Out.WriteLine("waiting");
+#pragma warning restore BNCQ1013
             Thread.Sleep(Timeout.Infinite);
             return 0;
 
         default:
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
             Console.Out.WriteLine("ok");
+#pragma warning restore BNCQ1013
             return 0;
     }
 }
@@ -105,5 +120,7 @@ static void WriteLogLineOnStderr(string messageTemplate, params object?[] proper
         at = close + 1;
     }
 
+#pragma warning disable BNCQ1013 // the process's own console, on purpose: see the top
     Console.Error.WriteLine(line.Append(messageTemplate, at, messageTemplate.Length - at).ToString());
+#pragma warning restore BNCQ1013
 }

@@ -155,7 +155,7 @@ curl -s https://api.nuget.org/v3-flatcontainer/<lowercase-id>/index.json
 
 Indexing takes minutes, so a miss soon after the run means "not yet", not "failed". AppServices' five
 ids took about 8 minutes on 2026-11-13 and about 25 on 2026-11-30, and the ids of one release listed
-minutes apart, so wait for every one of them.
+minutes apart, so wait for every one of them. Those of `2026.4.1210` took 33 to 57 minutes on 2026-12-10.
 
 ⛔ **A flat-container listing is not yet a version every client finds.** A restore lists versions from
 the flat container, but `dotnet add package` without a version, and an IDE's package manager, read the

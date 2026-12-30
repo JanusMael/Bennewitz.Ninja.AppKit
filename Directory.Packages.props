@@ -4,11 +4,16 @@
        a raise here reaches them at that family's next release. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <!-- ⛔ Off, because this repository publishes packages. With it on, `dotnet pack` lists every
+         package pinned here that a project only reaches through another as a dependency of its own,
+         and a published version's dependencies can never be corrected. A version below therefore
+         applies only to a project that references the package: to raise one that arrives through
+         another package, reference it in the project that needs it. -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup Label="Versioning">
-    <PackageVersion Include="Bennewitz.Ninja.AutoVersioning" Version="2026.4.1031" />
+    <PackageVersion Include="Bennewitz.Ninja.AutoVersioning" Version="2026.4.1202" />
   </ItemGroup>
 
   <ItemGroup Label="Analysis">
@@ -17,7 +22,7 @@
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
     <!-- Bennewitz.Ninja.CodeQuality, every rule at its default; Directory.Build.props says why. A
          move here can bring new rules, so a raise is built before it lands. -->
-    <PackageVersion Include="Bennewitz.Ninja.CodeQuality" Version="2026.4.1126" />
+    <PackageVersion Include="Bennewitz.Ninja.CodeQuality" Version="2026.4.1224" />
   </ItemGroup>
 
   <ItemGroup Label="Avalonia">
@@ -49,7 +54,7 @@
          shipped references them. A rule's reading here is a measurement against these versions, so
          a move re-opens every rule. -->
     <PackageVersion Include="Bennewitz.Ninja.AssemblyQuality" Version="2026.4.1126" />
-    <PackageVersion Include="Bennewitz.Ninja.XamlQuality" Version="2026.4.1111" />
+    <PackageVersion Include="Bennewitz.Ninja.XamlQuality" Version="2026.4.1224" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
@@ -57,12 +62,13 @@
          deliberately absent. -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <!-- A real Avalonia application on a headless platform. ⚠ Pinned to the SAME version as Avalonia
-         above: a headless platform from any other release pulls that release's Avalonia in
-         transitively, against the libraries' pin, and trips central transitive pinning. -->
+         above: a later release's headless platform brings that release's Avalonia, and the tests would
+         run on it in silence, above the one the libraries pin. Each project that references it
+         therefore references Avalonia as well, and the restore then fails with NU1605. -->
     <PackageVersion Include="Avalonia.Headless" Version="12.1.3" />
     <!-- Fluent's theme, for ScopedEditors' tests alone, which hold the palette under Fluent as under Semi
          (plans/00010, step 4). ⚠ Pinned to the same version as Avalonia, for the same reason as the
-         headless platform; no shipped project references it. -->
+         headless platform and held the same way; no shipped project references it. -->
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.3" />
     <!-- Starts tests/EntryPointWebProbe in process, as the web templates' own tests start theirs. -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
