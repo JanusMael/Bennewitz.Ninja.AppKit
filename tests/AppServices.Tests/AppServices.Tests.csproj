@@ -19,10 +19,12 @@
   </ItemGroup>
 
   <!-- The dialog accessibility tests build real windows on a headless Avalonia platform. Each
-       fixture reaches it through HeadlessUnitTestSession.GetOrStartForAssembly, and with no
-       isolation attribute every dispatch builds a fresh application; see
-       Headless/HeadlessSessionTests.cs. -->
+       fixture reaches it through HeadlessUnitTestSession.GetOrStartForAssembly, and every dispatch
+       builds a fresh application, the isolation being per test; see Headless/HeadlessSessionTests.cs. -->
   <ItemGroup>
+    <!-- ⚠ Here for its version, though it arrives through the packages below too: a headless platform
+         pinned above Avalonia then fails the restore instead of raising it (Directory.Packages.props). -->
+    <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>
 

@@ -13,50 +13,52 @@ one solution, one set of pins and one CI. Both families first released from here
 DiffView does not live here. The plan brought it too, and the maintainer took it out on 2026-11-06:
 development stays in Bennewitz.Ninja.DiffView, which is not archived.
 
-**Synced to Bennewitz.Ninja.Templates `2026.4.1201`** on 2026-12-01, on the maintainer's word that day.
+**Synced to Bennewitz.Ninja.Templates `2026.4.1227`** on 2026-12-30, on the maintainer's word of 2026-12-28, its scope
+their choices of 2026-12-24 to 2026-12-26.
 
-- **`Bennewitz.Ninja.CodeQuality` rises from `2026.4.1113` to `2026.4.1126`**, every rule at its
-  default, the family's decision of 2026-11-10. It brings `BNCQ1012`, which holds a log template to the
-  family's form (Templates' `plans/00014`), and `BNCQ3002`, which reports a wait that blocks on a headless
-  dispatch. Built over `main` before it landed, it reported twelve `BNCQ1012` and no `BNCQ3002`:
-  - four in the packages, each a place that passes on a line already written, now suppressed where it is
-    with its reason: the rolling file's rendered `{RawLine}`, the entry point's two relays in
-    `AvaloniaDiagnostics` and `UiThreadExceptions`' guarded `Write` (Drift from `plans/00009`);
-  - seven sample lines the tests log, in `AvaloniaDiagnosticsHookTests` and
-    `UiThreadExceptionHandlerTests`, now in the form;
-  - `LogLineFormTests`' helper, which writes the malformed templates those tests hold `LogLineForm` to
-    refusing, suppressed with that reason.
-
-  The two `BNCQ1009` suppressions of the `2026.4.1111` sync stand: `EntryPointProbe`'s `background`
-  thread throws on purpose, and `EntryPointWebProbeTests`' thread catches the one exception its invoke
-  can throw.
-- **`docs/publishing.md`'s step 6 takes Templates' new account of verifying a release**, in this
-  repository's words and with its own measurements. It asks the registration index, which
-  `dotnet add package` without a version and the IDEs read and which lags behind the flat container, then
-  restores every id from nuget.org alone with `--no-http-cache`. The failure table gains `NU1102`, which
-  NuGet's local HTTP cache gives for a version the flat container already lists. Templates' text has a
-  restore resolve a `PackageReference` through the registration index, and so did this one's first wording,
-  until the sync's judge refuted it: a restore lists versions from the flat container, as the SDK's NuGet
-  7.9.0 orders its providers, and as this machine's HTTP cache showed on 2026-12-01, where a restore had
-  written each id's flat-container list and left its registration entry untouched since 2026-11-10.
-  Templates was told on 2026-12-02, in a text the maintainer approved, and took it in
-  JanusMael/Bennewitz.Ninja.Templates#132 the same day.
-- **The scripts are unchanged.** `scripts/release-target.cs`, `scripts/repo-conventions.cs`,
-  `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and its three MSBuild shields match
-  Templates' at `v2026.4.1201` by SHA-256.
-- **No other pin moved**: AutoVersioning `2026.4.1031` and xunit.v3 `4.0.3`; in the tests, AssemblyQuality
-  `2026.4.1126` and XamlQuality `2026.4.1111`; Avalonia `12.1.3`.
-- **Verified on Windows, CI's jobs step by step:**
-  - every project restored CodeQuality `2026.4.1126`, none `2026.4.1113`;
-  - the build from clean with warnings as errors, 0 warnings;
-  - a sentence logged in the Avalonia package, and one in a test, each failed the build with `BNCQ1012`
-    at its line, planted one at a time and restored;
-  - 1186 tests, 1170 passed and 16 skipped as before;
-  - pack and `assert-packages` passed, 8 packages;
+- **The shared files are that release's.** `scripts/release-target.cs` and `scripts/repo-conventions.cs` are copied from
+  its `templates/bbpkg`. `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and the kit's three MSBuild shields
+  already matched, each compared by its git hash, and `reference/README.md` takes the one line that changed.
+- **Nothing tied to .NET 11 comes.** Templates is on it; this repository stays on `net10.0` with a .NET 10 SDK (Next, item
+  5), for which `check` gives a NOTE naming its 13 projects. Avalonia stays at `12.1.3` and Semi at `12.1.0`.
+- **Three pins move**: `Bennewitz.Ninja.CodeQuality` from `2026.4.1126` to `2026.4.1224`, `Bennewitz.Ninja.XamlQuality`
+  from `2026.4.1111` to `2026.4.1224`, and `Bennewitz.Ninja.AutoVersioning` from `2026.4.1031` to `2026.4.1202`.
+  AssemblyQuality `2026.4.1126` and xunit.v3 `4.0.3` are Templates' already.
+  - CodeQuality runs every rule at its default, `BNCQ1011`, `BNCQ1013` to `BNCQ1019` and `BNCQ3003` to `BNCQ3008` for the
+    first time. They reported nine findings, all in test projects and none in a package. One `BNCQ3004`:
+    `AppServices.Tests` stated no isolation, and states `AvaloniaTestIsolationLevel.PerTest` now, the level it had. Eight
+    `BNCQ1013`, on `tests/EntryPointProbe`'s writes to the process's console, which are on purpose, as `plans/00011`
+    expected (its Scope): each is suppressed where it stands, with that reason.
+  - **XamlQuality's later rules, `BNXQ1012` to `BNXQ1022`, are not run.** No test here names them, and adopting them is a
+    change of its own.
+- **Central transitive pinning is off**, as Templates' `bbpkg` has it for a repository that publishes. On, a pack lists
+  every package pinned here that a project only reaches through another. Of the eight packages one was touched:
+  `Bennewitz.Ninja.AppServices.Avalonia` listed `Serilog.Sinks.File` `7.0.0`, which reaches it through
+  `Bennewitz.Ninja.AppServices.Logging` and still does. It stops listing it at AppServices' next release, and needs no
+  release for it.
+  - Off, a headless platform or a Fluent theme pinned above Avalonia raises Avalonia in silence. So
+    `tests/AppServices.Tests`, `tests/DesktopProbe` and `tests/ScopedEditors.Tests` reference `Avalonia` themselves. With
+    `Avalonia.Headless` alone at `12.2.2` the restore of each fails with `NU1605`, and so does `ScopedEditors.Tests`' with
+    `Avalonia.Themes.Fluent` alone there; without the three references each restores, on Avalonia `12.2.2`. Only the
+    comments keep the reference in a project: no test fails when one is removed, or when a project added later takes the
+    headless platform without it.
+- **A lesson another repository could use goes to the Templates session**, which passes it on to its list. The root
+  `AGENTS.md` says so in Templates' words, where it sent Avalonia's to the XamlQuality session; `src/AGENTS.md` and
+  `tests/AGENTS.md` say which lists to open before a change, and how to list their entries.
+- **`check` holds what a session loads from each folder to 40 KB**, and three are larger, so `.github/repository.json`
+  records their sizes, each with its reason: 55 for the root, 83 for `src` and 44 for `tests`. Only the maintainer raises
+  one after this. `src/AGENTS.md` is divided in a change of its own (Next, item 6).
+- **Kept on purpose**: `docs/publishing.md` stays in this repository's words and with its own measurements, which now say
+  what Templates' text says too, that a restore lists versions from the flat container; it gains the indexing times of
+  AppServices `2026.4.1210`, 33 to 57 minutes. The four `BNCQ1012` suppressions in the packages, the one in
+  `LogLineFormTests` and the two `BNCQ1009` in the tests stand, each with its reason beside it.
+- **Verified on Windows**:
+  - the Release build, not incremental, with warnings as errors, 0 warnings;
+  - 2529 tests, 2513 passed and 16 skipped, the same 16 by name as before;
   - `check` conforms;
-  - the native AOT probe published on win-x64 without a warning and passed its contract, 20 tests with
-    4 skipped for Windows' signals;
-  - the trimmed publish matched its baseline, 3 expected warnings and none new.
+  - the trimmed publish matches its baseline, 3 expected warnings and none new;
+  - the eight packages packed before and after and their nuspecs compared, where the one dependency above is the only
+    difference, and every project under `src` and `tests` resolves the same packages but for the three pins.
 
 No package changed in what it does, so the sync released nothing.
 
@@ -221,8 +223,8 @@ maintainer's choice of 2026-11-11, the handler remembers, weakly, each exception
 the shared table is thrown for real inside an `AppMain` run and its second report collected there, and
 each of seven planted breaks turns a test red.
 
-**Avalonia and drivable-UI lessons go to Inspections** from 2026-11-12, by the maintainer's choice:
-the root `AGENTS.md` carries every template's paragraph, which it had lacked since the merge.
+**Avalonia and drivable-UI lessons go to Inspections** from 2026-11-12, by the maintainer's choice, and since the
+sync of 2026-12-30 through the Templates session (above).
 Four went to the XamlQuality session that day, for `docs/avalonia-gotchas.md`, each read in Avalonia
 12.1.3's source or seen in this repository's tests: its second report of a UI-thread exception; a
 posted job's cancellation, reported as a failure twice; a post to a dispatcher that has shut down,
@@ -1963,7 +1965,7 @@ test.
   there was no suppression to remove, and the next has none to add to this package: with the pin alone raised to
   CodeQuality `2026.4.1203` in scratch copies, the package as it was failed its build with seven findings, four
   `BNCQ3003` and three `BNCQ3006`, and as it is gives none, nor under `2026.4.1212`, the newest (measured 2026-12-15;
-  item 2 of Next has what the tests give). The converters that read nothing of the application stay for hosts, though
+  the sync's record, above, has what the tests gave). The converters that read nothing of the application stay for hosts, though
   the package's own markup uses none of them now: `AppSeverityToGlyphConverter`, `AppSeverityToFontSizeConverter`,
   `BoolToStatusTextConverter` and `ScopeToDisplayNameConverter`.
 - **The guards that gave way** (decision 14), each replacement seen red with the defect its predecessor caught before
@@ -2080,8 +2082,8 @@ test.
   and `Critical` reads there as its word does. That test now runs in a host's words too. Six, for the looks the markup
   had set, were added for the second run, and the table that holds its owners, with the test that catches it, after it.
 - **The judge**, in a clone of its own, reproduced the build, the suite's totals with `main`'s 16 skips by name, the
-  conventions check, the trimmed publish, the contrasts over the tint, 43 of the 67 breaks and each statement of item 2
-  of Next, compared the three packages' public types with `main`'s, where the four converters alone are gone, and read
+  conventions check, the trimmed publish, the contrasts over the tint, 43 of the 67 breaks and each statement of what
+  was then item 2 of Next, compared the three packages' public types with `main`'s, where the four converters alone are gone, and read
   CI green. It did not run the other 24 breaks or the first measurements again, nor build ClaudeForge against the
   branch, and had no real screen reader or screen. It refuted two claims, that each replacement catches what its
   predecessor caught and that a row looks as it did, and 13 of its own 46 breaks passed every test. What it found, each
@@ -2939,7 +2941,7 @@ over the merged steps on 2026-12-22. Nothing is released.
     declares, whatever it is called, where it read those that begin with `LE.` alone and passed over the palette's other
     six.
 - **`ScopedEditors.Tests` states its isolation**, `AvaloniaTestIsolationLevel.PerTest`, the level the headless platform
-  gave it with none stated. That settles its `BNCQ3004` before the sync that brings the rule (Next, item 2).
+  gave it with none stated. That settled its `BNCQ3004` before the sync that brought the rule (above).
 - **The guides**: ScopedEditors' column of the root `AGENTS.md`'s "Common controls" has no "not yet" left, and its
   invariants, `src/AGENTS.md`'s and `tests/AGENTS.md`'s rules name these guards.
 - **Nothing breaks**: no public member, no key, no id and no look changes.
@@ -3112,7 +3114,7 @@ ScopedEditors' release. Nothing is released.
      platform's colours.
 
    By his choice of 2026-12-03, ScopedEditors' plan started once step 6 had merged, designed against CodeQuality
-   `2026.4.1203` (item 2), so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
+   `2026.4.1203`, so that ScopedEditors' public converters change once. That plan, `plans/00010`, holds
    ScopedEditors to all twelve rules of the root `AGENTS.md`'s "Common controls", breaking what it must. **It was
    approved on 2026-12-11, at its fourteenth draft,** and committed on its own (JanusMael/Bennewitz.Ninja.AppKit#79),
    its status line holding the maintainer's choices of 2026-12-02 to 2026-12-10. Until then each request for approval
@@ -3165,8 +3167,8 @@ ScopedEditors' release. Nothing is released.
    recorded above, and so is step 6, the controls, in its five parts: 6a, the links, 6b, the JSON block and the item
    that copies a value, 6c, the row's own parts, 6d, the parts a theme writes in them, and 6e, the wrapper's helper.
    What Avalonia 12.2.1 and Semi 12.1.0.2 broke is recorded there too, and so are step 7, the log lines, step 8, the
-   tables, the sweeps and the walks, and step 9, the README. Step 10, the release (item 4), waits for the maintainer's
-   word, and step 11 tells ClaudeForge, OpenForge2k, Templates and the XamlQuality session, each in a text they approve.
+   tables, the sweeps and the walks, and step 9, the README. Step 10, the release, has the maintainer's word on
+   the conditions item 3 gives, and step 11 tells ClaudeForge, OpenForge2k, Templates and the XamlQuality session, each in a text they approve.
    The pins stay where they are, by the maintainer's word of 2026-12-16, and the tests run on the newest versions too
    before each release. His choices of 2026-12-04:
    - `EnvVarNameToBrushConverter` recolours in place the one brush it hands out, so that a name it converted follows
@@ -3175,8 +3177,8 @@ ScopedEditors' release. Nothing is released.
      reaches every element holding it, as `BrushHelper`'s shared brushes did until step 5.
    - A Templates sync that brings CodeQuality `2026.4.1203` need not wait for the plan: it was to suppress the seven
      findings in `ScopedEditors.AvaloniaUI` where each was, with its reason, and the plan to remove each suppression
-     with what it suppressed. None came before step 5 took out what all seven reported, so a sync has none of them to
-     suppress (item 2).
+     with what it suppressed. None came before step 5 took out what all seven reported, so the sync of
+     2026-12-30 had none of them to suppress.
 
    On 2026-12-04 the XamlQuality session was sent two findings of the plan's measurement of Semi 12.1.0, in a text
    the maintainer approved: a style replaces a value a control template sets only when its selector has an
@@ -3201,70 +3203,37 @@ ScopedEditors' release. Nothing is released.
      mathematical symbol as one, which AppServices' walker does not;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
-2. **The Templates sync is the next change, on the maintainer's word of 2026-12-24 to 2026-12-26.** It takes Templates'
-   shared files as they stand on its `main`, on `net10.0` still; CodeQuality and XamlQuality, both at `2026.4.1224`, which
-   report nothing beyond the nine below (tried 2026-12-24); central transitive pinning turned off, with Avalonia referenced
-   by the three test projects that take `Avalonia.Headless`; the sentences that lead to the family's lists of lessons; the
-   check that holds each instruction file to 40 KB, today's larger ones recorded; and the indexing times of `2026.4.1210` in
-   `docs/publishing.md`. What was planned before that:
-
-   **A Templates sync brings CodeQuality `2026.4.1211`,** on the maintainer's word: Templates' `v2026.4.1212`,
-   released on 2026-12-12, pins it, and CodeQuality `2026.4.1212` is on nuget.org (both read on 2026-12-15). It comes
-   just before ScopedEditors' next release, by their word of 2026-12-16. Each rule
-   that came since this repository's pin, `2026.4.1126`, is on by default, and with warnings as errors a finding fails
-   the build until it is fixed or suppressed. Over this repository as step 5 of `plans/00010` leaves it, the pin alone
-   raised in a scratch copy, `2026.4.1212` reports ten, none of them in a package; steps 6 and 7 add none, and
-   step 8 settles one of the ten (measured 2026-12-22). The nine:
-   - one `BNCQ3004`, in `AppServices.Tests`, which states no isolation. The XamlQuality session gives the fix as
-     `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerTest)]` where ordinary tests share the assembly, as
-     they do there, and as `ScopedEditors.Tests` states since step 8;
-   - eight `BNCQ1013`, which keeps a console app's run off the process's console and static state, in
-     `tests/EntryPointProbe`. Its writes to the console are on purpose, so each is suppressed with that reason, as
-     `plans/00011` expects (its Scope).
-
-   The seven reported in `ScopedEditors.AvaloniaUI` while `plans/00010` was designed, four `BNCQ3003` and three
-   `BNCQ3006`, went with `BrushHelper` and the converters that called it or the application (step 5, above). From the
-   sync on, the plan's later steps build under the rules it was designed against, and under two that came after it:
-   - `BNCQ1011`: a key given to a parameter marked `[ResourceKey]` is a named constant of its key class, a literal
-     reported even when it equals one. It follows a key through a tuple, and none out of an array or a table, and
-     reports a marked parameter of a method nothing in the compilation calls;
-   - `BNCQ3003`: an Avalonia resource lookup, `TryGetResource`, `FindResource`, `TryFindResource`,
-     `GetResourceObservable` or a new `DynamicResourceExtension` or `StaticResourceExtension`, takes its key from a
-     marked parameter; it runs where the compilation references `Avalonia.Base` and no test framework;
-   - `BNCQ3005`: whether an application exists does not decide whether work runs on the UI thread;
-   - `BNCQ3006`: a converter reads neither the application's `ActualThemeVariant` nor its `RequestedThemeVariant`,
-     itself or through a call it hands the application to;
-   - `BNCQ1014`: a view-model names no colour;
-   - `BNCQ1015`: each key of a strongly-typed resource class is read, through its property and never by its name.
-3. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
+2. **ClaudeForge's change is its own.** On 2026-11-30 its session was told to take `2026.4.1130` at once:
    the code block's two keys, `DialogStrings.Resolver` from its resources, its test doubles' two
    parameters and its own English (`plans/00007` step 8, `plans/00008` step 5). With them, if still to
    come, goes its change of 2026-11-12 and 2026-11-13 (`plans/00002` step 6, `plans/00003` step 5): its
    classifier set as `IsBenignException`, and its UI-thread handler, its unobserved handler and its
    rebuilt options deleted. OpenForge2k's copy of ClaudeForge holds `2026.3.924` until it can make the
    same change.
-4. **ScopedEditors' next release** is a family release, `scopededitors/v…`. The maintainer gave their word for it on
-   2026-12-25: once the sync (item 2) and the icons (above) are merged, every check is green, and the tests on the newest
+3. **ScopedEditors' next release** is a family release, `scopededitors/v…`. The maintainer gave their word for it on
+   2026-12-25: once the sync and the icons (both above) are merged, every check is green, and the tests on the newest
    Avalonia and Semi show only the 11 known failures. Anything else stops and goes to them. The policy names this
    repository and covers all eight ids, each pushed: AppServices' five last at `2026.4.1210`, ScopedEditors' three at
    `2026.4.1116`.
-5. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
+4. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
-6. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
+5. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
    the maintainer approved on 2026-12-16, gives every project one target, `net11.0`, and never two; whatever uses a
-   library moves before it. AppKit stays on `net10.0` until ClaudeForge and DiffView, its users outside Templates,
-   have moved, and then moves on the maintainer's word; ScopedEditors' next release (item 4) goes out on `net10.0`
-   first. Tried on 2026-12-23 in a throwaway copy, on Windows with SDK 11.0.101: with `Directory.Build.props`' target,
-   `global.json`'s SDK and `Microsoft.AspNetCore.Mvc.Testing` at 11.0.1, and nothing else changed, 0 warnings, the
-   tests, the trim baseline, the native AOT probe and the pack are as on .NET 10, and Templates' `repo-conventions.cs`
-   of 2026-12-16 conforms, where this repository's still asks for `net10.0`. Linux and macOS were not tried. One thing
+   library moves before it. DiffView moved on 2026-12-25 (JanusMael/Bennewitz.Ninja.DiffView#76, `882f3b6`), so AppKit
+   stays on `net10.0` until ClaudeForge has moved and, as the Templates session says, AgentForge, and then moves on the
+   maintainer's word; ScopedEditors' next release (item 3) goes out on `net10.0` first. Tried on 2026-12-23 in a
+   throwaway copy, on Windows with SDK 11.0.101: with `Directory.Build.props`' target, `global.json`'s SDK and
+   `Microsoft.AspNetCore.Mvc.Testing` at 11.0.1, and nothing else changed, 0 warnings, the tests, the trim baseline,
+   the native AOT probe and the pack are as on .NET 10, and Templates' `repo-conventions.cs` of 2026-12-16 conforms;
+   the sync (above) brought a later one here, which takes either. Linux and macOS were not tried. One thing
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
-7. **`src/AGENTS.md` is divided by project,** in a pull request of its own after ScopedEditors' release, by the maintainer's
-   choice of 2026-12-26. It is 81,000 characters long, and ScopedEditors' rules start near its 40,000th, which the Templates
-   session gives, from Claude Code's documentation, as all that a session with a 200K context window loads of one file.
+6. **`src/AGENTS.md` is divided by project,** in a pull request of its own after ScopedEditors' release, by the maintainer's
+   choice of 2026-12-26. It is 82,000 characters long, and ScopedEditors' rules start past its 41,000th, where the Templates
+   session gives 40,000, from Claude Code's documentation, as all that a session with a 200K context window loads of one
+   file. Its size in `.github/repository.json` goes down with it.
 
 ## Drift from `plans/00002`
 

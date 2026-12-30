@@ -16,7 +16,8 @@ namespace ScopedEditors.Tests.Accessibility;
 /// <c>Controls/PropertyEditorWrapper.axaml</c>, whose rows show <c>EnumOption</c>s. Both rules
 /// passed over it on adoption. XamlQuality's other rules this package does not run, <c>BNXQ1003</c> to
 /// <c>BNXQ1006</c> and <c>BNXQ1008</c>, inspected nothing in this markup that day: it has no control
-/// themes or templates, no key bindings, and no fixed or zero-size grid slots.
+/// themes or templates, no key bindings, and no fixed or zero-size grid slots. The rules that came
+/// later, <c>BNXQ1012</c> to <c>BNXQ1022</c>, are not run here either.
 /// </para>
 /// <para>
 /// ⚠ Both rules read which container a control generates, and which peer names it, from compiled

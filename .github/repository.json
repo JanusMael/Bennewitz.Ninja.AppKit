@@ -38,5 +38,19 @@
       "Bennewitz.Ninja.ScopedEditors.Avalonia"
     ]
   },
-  "bareTags": "appservices"
+  "bareTags": "appservices",
+  "instructions": {
+    ".": {
+      "kb": 55,
+      "reason": "One file holds both families' invariants, commands and checklists since plans/00009 brought ScopedEditors here."
+    },
+    "src": {
+      "kb": 83,
+      "reason": "One file holds both families' rules for their source. Dividing it by project is a pull request of its own after ScopedEditors' next release (PROGRESS.md, Next)."
+    },
+    "tests": {
+      "kb": 44,
+      "reason": "One file holds both families' rules for their tests and what each test folder covers."
+    }
+  }
 }

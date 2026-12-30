@@ -10,6 +10,10 @@
        reaches it through HeadlessUnitTestSession.GetOrStartForAssembly, and every dispatch builds a
        fresh one, the isolation being per test; see Headless/HeadlessSessionTests.cs. -->
   <ItemGroup>
+    <!-- ⚠ Here for its version, though it arrives through the packages below too: a headless platform
+         or a Fluent theme pinned above Avalonia then fails the restore instead of raising it
+         (Directory.Packages.props). -->
+    <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Headless" />
     <!-- Fluent's theme, under which the palette's tests run as under Semi (plans/00010, step 4). -->
     <PackageReference Include="Avalonia.Themes.Fluent" />

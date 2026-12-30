@@ -66,7 +66,8 @@ published version. `repo-conventions check` fails the packable case.
 | A release's version is never below the newest nuget.org lists for one of its family's ids, unless nuget.org already lists it (a re-run, whose push is skipped) | nuget.org takes the lower version without a word, and it is permanent | `release-target.cs resolve`, which reads nuget.org's flat container and refuses when it cannot |
 | `NUGET_USER` is a repository **variable**, not a secret | A masked value hides why a trusted-publishing login fails | `release.yml`, step `Refuse to release without NUGET_USER` |
 | Every package id resolves from exactly one source, nuget.org | A second source added later silently starts supplying packages | `NuGet.config`, `packageSourceMapping` |
-| Versions are pinned centrally, one pin per package, transitive ones included | Two projects drift to different versions of one dependency | `Directory.Packages.props`, `CentralPackageTransitivePinningEnabled` |
+| Versions are pinned centrally, one pin per package, which holds only where a project references the package | Two projects drift to different versions of one dependency | `Directory.Packages.props` |
+| Transitive pinning stays off | A package lists dependencies its project does not reference, permanently for that version | `CentralPackageTransitivePinningEnabled` in `Directory.Packages.props` |
 | Warnings are errors | A warning ships | `Directory.Build.props`; `ci.yml` builds with `-warnaserror` |
 | Every library is trimmable | A consumer's trimmed publish keeps an unmarked assembly whole | `src/Directory.Build.props`; `repo-conventions check` |
 | Every project grants `InternalsVisibleTo` to every assembly this repository builds, from the generated `AssemblyInfo.InternalsVisibleTo.cs`, and to other repositories only from `AssemblyInfo.InternalsVisibleTo.External.cs` | A seam between two projects becomes public API for want of a grant, and a grant from anywhere else goes unseen | `repo-conventions check` |
@@ -148,12 +149,14 @@ ScopedEditors' trim baseline.
 `<family>/vYYYY.Q.MMDD`, one release per calendar day per family; verify against the feed, then record
 it in `PROGRESS.md`.
 
-**Avalonia and drivable-UI lessons go to XamlQuality.** `docs/avalonia-gotchas.md` and
-`docs/ai-drivable-ui.md` in
-[JanusMael/Bennewitz.Ninja.Inspections](https://github.com/JanusMael/Bennewitz.Ninja.Inspections)
-are the one living copy of each. Send a new finding or a correction to the XamlQuality session by
-message, with the versions and the measurement or source behind it, or open an issue there when no
-session is running. Keep no copy here.
+**Passing on a lesson:** a gotcha, a trap or a correction that another repository could use goes to the
+session of [Bennewitz.Ninja.Templates](https://github.com/JanusMael/Bennewitz.Ninja.Templates) by
+message, with the versions and the measurement or source behind it. That session passes it on to its
+list, one of the family's
+[shared lessons](https://github.com/JanusMael/Bennewitz.Ninja.Templates/blob/main/docs/repository-conventions.md#shared-lessons).
+When no session can be reached, open an issue there, or, if this repository is not public, keep a line
+in `PROGRESS.md` until one can. Keep no copy here; what only this repository needs goes in its own
+documents.
 
 **Every change:** update `PROGRESS.md` in the same commit. Commits are Conventional Commits, with `!`
 on a change that breaks a consumer, and a breaking change gets a line in the family's README, which
@@ -279,7 +282,7 @@ or a non-UI host references `.Abstractions` or `.ViewModels` alone.
 | Read from the Avalonia package's IL: it builds no window and no flyout, requests no theme and reads no `Application.Current`; its palette's markup alone makes a colour or a brush, or a pen, a shadow or an effect, which hold one, but for two brushes that hold no colour, and looks a resource up, but for the converter the row's markup takes from its own resources and for Fluent's two text box button themes, whose keys are `FluentTextBoxKeys`' constants, each given; and each data template and each control it builds is built in a class of the tests' two tables or in `PropertyEditorWrapper.axaml` | A guard written for one control holds that control alone, where a sweep holds the next one the day it is added: a control built in a class no table holds is walked by nothing, and a colour made there follows no theme and no host's key | `AssemblyQualityTests`, its `BNAQ1010` and `BNAQ1011` sweeps, each asserting its positive controls through the rule's reading; `BNAQ1010_each_sweep_reports_every_member_it_confines_where_its_canary_uses_it` |
 | There is no bare `Bennewitz.Ninja.ScopedEditors` package | The trusted-publishing pattern `Bennewitz.Ninja.ScopedEditors.*` cannot authorise it, and it was never meant to exist | `packages.push`, header comment; `PackagingTests` |
 | A rooted trimmed publish produces exactly the ILLink warnings in `trimcheck/expected-warnings.txt` | A trim hazard in compiled XAML ships unseen, or ILLink silently stops analysing `ScopedEditors.AvaloniaUI` | CI's `trim` job; `scripts/check-trim-warnings.cs` |
-| Avalonia, `Avalonia.Headless` and `Avalonia.Themes.Fluent`, which the tests alone reference, are pinned to the same version, which is the consumer's floor | A lower Avalonia loses the UI Automation selection fix a host relies on; a mismatched headless platform or Fluent theme trips central transitive pinning | `Directory.Packages.props`, `Avalonia` and `Testing` groups |
+| Avalonia, `Avalonia.Headless` and `Avalonia.Themes.Fluent`, which the tests alone reference, are pinned to the same version, which is the consumer's floor | A lower Avalonia loses the UI Automation selection fix a host relies on; a headless platform or a Fluent theme pinned above it fails the restore with `NU1605` | `Directory.Packages.props`, `Avalonia` and `Testing` groups; the `Avalonia` reference in `tests/ScopedEditors.Tests` |
 | The family's README, `docs/scopededitors.md`, is the nuget.org description and carries no placeholder | The placeholder is published permanently on every id | `Directory.Build.props` packs each project's `FamilyReadme`, `docs/scopededitors.md`, as `README.md`; `PackageMetadataTests.The_packed_readme_is_not_the_template_placeholder` reads that file |
 
 ## ScopedEditors's commands

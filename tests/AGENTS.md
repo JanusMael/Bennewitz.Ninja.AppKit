@@ -5,6 +5,18 @@ The families' test projects, and the apps AppServices' entry-point tests run.
 Microsoft.Testing.Platform that is never packed. A test that scans shipped projects
 scans its own family's, the `src/` folders named for it.
 
+## Before you change a test here
+
+**Before changing a test that drives the UI,** list the sections of the
+[drivable-UI guide](https://github.com/JanusMael/Bennewitz.Ninja.Inspections/blob/main/docs/ai-drivable-ui.md),
+then read the ones that bear on it:
+`curl -fsSL https://raw.githubusercontent.com/JanusMael/Bennewitz.Ninja.Inspections/main/docs/ai-drivable-ui.md | grep -n '^## '`
+
+Run in Bash, the command prints from GitHub and saves nothing. With `sed -n '<first>,<last>p'` in
+place of the `grep`, it prints a section. A checkout of
+[Inspections](https://github.com/JanusMael/Bennewitz.Ninja.Inspections) serves as well. A tool that
+reads web pages does not: it answers with a summary, and cuts a long file short.
+
 ## AppServices
 
 The test project `AppServices.Tests`, referencing every shipped project. `tests/Directory.Build.props`
@@ -40,7 +52,7 @@ own, which imports the root one in place of this directory's and sets `IsPackabl
 | A test of a task exception's dialog runs `RunJobs()` inside the dispatch that installed the hooks before it asserts what was shown, and records the thread each dialog was asked for on | The dialog is posted, and a dispatcher the session has moved past runs no more jobs, so an assertion that nothing was shown would pass whatever the code did; only the thread tells a posted dialog from one opened on the finalizer thread | `UiThreadExceptionHandlerTests` remarks |
 | An unobserved-exception test of the benign filter collects garbage before its run hooks in | A task an earlier test abandoned would otherwise reach this run's hook and write to its stderr | `AppMainTests` remarks |
 | A test that leaves task exceptions nobody observed collects garbage before it ends | The runtime raises one at whichever collection finds its task, into whichever run is hooked in then, and that run reports it on stderr. Avalonia 12.1.3 also puts each posted job's exception in the job's task, which nothing reads, so every UI-thread handler test leaves some: in CI's Windows order they reached the web probe's run | `UiThreadExceptionHandlerTests` remarks and `Dispose`; `AppMainTests` collects each task it abandons inside the run that is to see it |
-| Headless isolation is per test, and there is no warm-up | Each dispatch builds a fresh application, so a warm-up changes nothing. Switching to `AvaloniaTestIsolation` per assembly changes what every test shares and needs its own evidence first | `HeadlessSessionTests` remarks |
+| Headless isolation is per test, which the assembly states, and there is no warm-up | Each dispatch builds a fresh application, so a warm-up changes nothing. Switching to `AvaloniaTestIsolation` per assembly changes what every test shares and needs its own evidence first | `HeadlessSessionTests` remarks; CodeQuality's `BNCQ3004`, which reports an assembly that states no isolation |
 | Avalonia's private APIs serve the platform's colours alone, in `Headless/`: `HeadlessPlatformSettings`, and `HeadlessTestApp`'s binding of it | The opt-in compiles the whole project against Avalonia's implementation assemblies, so nothing stops a private API used anywhere else, and any of them may change in an Avalonia release without notice. The headless platform's colours change through nothing else (`plans/00006`, decision 9, the maintainer's choice of 2026-12-02) | `AppServices.Tests.csproj`, comment; review alone |
 | A test that sets `HeadlessTestApp.PlatformOptions.OverlayPopups` restores it before it ends, and one that opens a popup in a window's overlay adds a theme to its application | The options are the platform's own, read whenever a popup opens in any later dispatch. A window without a theme has no overlay layer, and a popup opened from it there throws (measured 2026-12-02) | `AvaloniaThemeServiceTests` remarks |
 | A share test never passes text without a URI on Windows or macOS | That path runs the real `clip.exe` or `pbcopy` and overwrites the developer's clipboard; every other path goes through the launcher injected into `DefaultShareService` | `DefaultShareServiceTests` remarks |
@@ -72,7 +84,7 @@ the package list or the workflow is wrong, not the test.
 
 `ScopedEditors.Tests`, the family's test project. `tests/Directory.Build.props` makes it an
 xUnit v3 test executable that is never packed. It references the family's three projects under
-`src/`, `Avalonia.Headless`, `Avalonia.Themes.Fluent`, under which the palette's tests run as under Semi,
+`src/`, `Avalonia`, `Avalonia.Headless`, `Avalonia.Themes.Fluent`, under which the palette's tests run as under Semi,
 `Bennewitz.Ninja.AssemblyQuality` and `Bennewitz.Ninja.XamlQuality`.
 
 | Folder | What it covers |
@@ -95,7 +107,7 @@ xUnit v3 test executable that is never packed. It references the family's three 
 | `tests/Directory.Build.props` imports the root props explicitly | Without it the test project silently loses the root's target framework and nullable settings | the import line itself |
 | Tests run one at a time | There is one headless Avalonia dispatcher per assembly, and it must not be driven concurrently | `Parallelization.cs`; `HeadlessSessionTests.GetOrStartForAssembly_ReturnsTheSameSessionEveryTime` |
 | A headless test dispatches a **synchronous** body through `HeadlessUnitTestSession.GetOrStartForAssembly` | An `async` body returns a `Task<Task>` nothing awaits, so the test cannot fail | `HeadlessTestApp`, summary |
-| No warm-up dispatch and no application shared between tests: the assembly states `AvaloniaTestIsolationLevel.PerTest`, the platform's own level with none stated | Every dispatch builds a fresh application, so a warm-up proves nothing, and a test that changes its application leaves the next one's alone | `HeadlessSessionTests`, remarks; CodeQuality's `BNCQ3004`, from the sync that brings it |
+| No warm-up dispatch and no application shared between tests: the assembly states `AvaloniaTestIsolationLevel.PerTest`, the platform's own level with none stated | Every dispatch builds a fresh application, so a warm-up proves nothing, and a test that changes its application leaves the next one's alone | `HeadlessSessionTests`, remarks; CodeQuality's `BNCQ3004`, which reports an assembly that states no isolation |
 | Every scan asserts it inspected something before asserting it found nothing, or says beside the assertion why zero is true; an AssemblyQuality rule that loads assemblies also asserts `Skipped` is empty | Zero findings from a scan that saw nothing, or only part of what it was given, reads as a clean codebase | `AssemblyQualityTests.Every_shipped_assembly_is_in_the_scan` and its `Skipped` assertions; `PackageSources.Markup`; the `Inspected` assertions in each markup guard |
 | The markup guards read the project through `PackageSources`, with XML comments stripped | One home for the scope; a binding named only in a comment is not a binding | `PackageSources.Project`, `PackageSources.MarkupText` |
 | `LayeringTests.Tiers` is the single table of what each project may reach | `AssemblyQualityTests.BNAQ1003_no_assembly_references_what_its_tier_forbids` reads it too; a copy would rot | `LayeringTests.Every_tier_named_here_actually_exists` |
