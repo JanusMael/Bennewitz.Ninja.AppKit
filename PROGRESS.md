@@ -3218,6 +3218,24 @@ title, stay as they are, with `InputDialog`'s size.
   leaves it to the app, the title bar's buttons have English names Avalonia's code sets on each, which no style replaces, and no tooltip;
   the headless platform never draws one. And the details box's own bars never show, since the view it is in scrolls for it.
 
+**A button in a dialog's message keeps the focus as the window is resized,** 2026-12-31, a fault of step 1's found after it merged:
+- A 📋 or a ↗ that had the focus lost it when the window was made wider, or higher where the message fits, and Enter then confirmed or
+  saved. The questions gained the fault with being resizable; the alert of a `DialogMessage` had it in `2026.4.1210`, without the answer.
+  The panel of step 1 keeps a scroll from arranging the text, and does nothing for a resize, which does arrange it.
+- `DialogMessageContent.KeepTheFocus` gives the button the focus back as it returns to the text, as ScopedEditors' `LinkifiedTextBlock`
+  does for its links, which never had the fault. The panel stays: it is what saves a click on a button half in view.
+- **Its judge found it too ready to take the focus:** a control that a host's handler gave the focus as the button lost it, or one a
+  person went to while the button's line was out of the window, lost it again. No dialog does either by itself. It gives the focus back
+  only while nothing has it now.
+- Its four tests, for all three dialogs, hold that the button keeps the focus, that the message stays scrolled, that a button pressed by
+  the mouse shows no focus, and that a control given the focus meanwhile keeps it. The fix left out, for a path or for a link, the focus
+  never shown or always shown, heard above the text, or taken from another control: each planted, and each turned at least one red.
+- **Left as it is:** a host's style that follows `:focus-within` on the text or above it, and changes how the text is measured or
+  drawn, has Avalonia arrange the text until it stops and warns of a layout cycle, 20 times a drag where 2 would do. It ends with the
+  focus on the button. Read, not run: `LinkifiedTextBlock` should do the same.
+- **Verified on Windows**: the whole solution's tests, the trim baseline and `check`; and AppServices' tests on Avalonia 12.2.2 and Semi
+  12.2.0. Nobody dragged a real window, and no screen reader was listened to.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
