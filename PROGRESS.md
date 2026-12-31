@@ -3159,6 +3159,13 @@ analyser, so no package changes.
   it, by `Border._borderVisual`, and not, as it said, all it last drew. Measured on Avalonia 12.1.3 and 12.2.2, and again by the
   XamlQuality session, whose Avalonia gotchas hold it now with the other eleven findings of `plans/00010`.
 
+**`Bennewitz.Ninja.XamlQuality` moves from `2026.4.1224` to `2026.4.1230`,** 2026-12-31, on the maintainer's word of that day. The
+tests alone reference it, so no package changes.
+- **Its new rule, `BNXQ1023`, is adopted,** in `Accessibility/AxamlTooltipOffsetTests`: a tooltip placed above or below its control sets
+  its `ToolTip.VerticalOffset`, since the default of 20 can move it over the control. It came of a finding of `plans/00010`. It
+  inspects one tooltip in ScopedEditors' markup, a suggestion list's, and reports nothing; with that one's offset taken out it reports
+  it. The other rules from `BNXQ1012` on are still not run.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,

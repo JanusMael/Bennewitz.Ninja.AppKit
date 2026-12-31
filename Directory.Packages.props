@@ -54,7 +54,7 @@
          shipped references them. A rule's reading here is a measurement against these versions, so
          a move re-opens every rule. -->
     <PackageVersion Include="Bennewitz.Ninja.AssemblyQuality" Version="2026.4.1126" />
-    <PackageVersion Include="Bennewitz.Ninja.XamlQuality" Version="2026.4.1224" />
+    <PackageVersion Include="Bennewitz.Ninja.XamlQuality" Version="2026.4.1230" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
