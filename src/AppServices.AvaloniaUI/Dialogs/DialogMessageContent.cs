@@ -313,6 +313,7 @@ internal static class DialogMessageContent
             Child = copyButton,
             BaselineAlignment = BaselineAlignment.Center,
         });
+        KeepTheFocus(copyButton, tb);
     }
 
     /// <summary>
@@ -343,6 +344,61 @@ internal static class DialogMessageContent
         };
 
         tb.Inlines.Add(new InlineUIContainer { Child = openButton });
+        KeepTheFocus(openButton, tb);
+    }
+
+    /// <summary>
+    /// Gives <paramref name="button"/>, in a line of <paramref name="text"/>, the keyboard's focus back each time the
+    /// text takes it, shown as it was.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ A text block takes the controls in its lines out of the window and puts them back whenever it is arranged
+    /// (Avalonia 12.1.3 and 12.2.2), as it is when the window is resized, and a control taken out loses the focus.
+    /// Enter then pressed the dialog's default button, which confirms or saves. The <c>GotFocus</c> of a focus given
+    /// back goes no further than the text: a scroll viewer that heard it would scroll the button into view, away from
+    /// where a person had scrolled. ScopedEditors' <c>LinkifiedTextBlock</c> does the same for its links.
+    /// <para>
+    /// ⚠ <c>:focus-within</c> goes and comes back with it on the text and on what is above, so a host's style that
+    /// follows it there, and changes how the text is measured or drawn, has the text arranged again until Avalonia
+    /// stops, with a warning of a layout cycle. One that follows the button's own focus does not.
+    /// </para>
+    /// </remarks>
+    private static void KeepTheFocus(Button button, SelectableTextBlock text)
+    {
+        NavigationMethod? asItWasShown = null;
+        bool givingItBack = false;
+
+        // The button still has the focus here: Avalonia takes it once the handlers of this event have run.
+        button.DetachedFromVisualTree += (_, _) => asItWasShown =
+            !button.IsFocused ? null
+            : button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab
+            : NavigationMethod.Unspecified;
+        button.AttachedToVisualTree += (_, _) =>
+        {
+            if (asItWasShown is not { } shown)
+            {
+                return;
+            }
+
+            asItWasShown = null;
+
+            // A control that has the focus by now was given it since, by a person or by a host's handler.
+            if (TopLevel.GetTopLevel(button)?.FocusManager?.GetFocusedElement() is not null)
+            {
+                return;
+            }
+
+            givingItBack = true;
+            try
+            {
+                button.Focus(shown);
+            }
+            finally
+            {
+                givingItBack = false;
+            }
+        };
+        text.AddHandler(InputElement.GotFocusEvent, (_, e) => e.Handled |= givingItBack && ReferenceEquals(e.Source, button));
     }
 
     /// <summary>

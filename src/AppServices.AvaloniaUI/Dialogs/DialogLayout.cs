@@ -47,8 +47,9 @@ internal static class DialogLayout
     /// <remarks>
     /// ⚠ The message is in a panel, never the view's own content. A scroll arranges the content again, and a text
     /// block takes each control in its lines out of the window and puts it back whenever it is arranged (Avalonia
-    /// 12.1.3, <c>TextBlock.cs</c>, 841 to 899). So a 📋 or a ↗ that Tab scrolled into view lost the focus, which
-    /// went back to the first, and one half in view lost its first click. A panel that moves arranges nothing in it.
+    /// 12.1.3, <c>TextBlock.cs</c>, 841 to 899). So a 📋 or a ↗ half in view lost its first click, which scrolled it
+    /// into view. A panel that moves arranges nothing in it. What keeps the focus of one is
+    /// <c>DialogMessageContent.KeepTheFocus</c>, since a resize arranges the text whatever holds it.
     /// </remarks>
     internal static ScrollViewer Scrolled(Control message) => DialogParts.Named(new ScrollViewer
     {

@@ -747,8 +747,8 @@ mode with neither the service nor the button declares the package's template its
 - **The message of a confirmation given a string is selectable text,** as an alert's is, so that Page Down
   scrolls it. Tab stops at it before the buttons, and it has the id `DialogText` and the tooltip
   `TipSelectText`.
-- **Fixed: in an alert whose message scrolls, Tab goes through every 📋 and ↗.** The first one it scrolled
-  into view lost the focus, which started over, and one half in view took two clicks.
+- **Fixed: in an alert, a 📋 or a ↗ keeps the keyboard's focus** when Tab scrolls it into view and when the
+  window is resized. It lost the focus, and Tab started over. One half in view took two clicks.
 - **The parts a theme writes in the dialogs have names, ids and words of the host's,** listed under "Dialog
   names and ids": the scroll bars, their buttons and thumbs, and Semi's clear and reveal buttons in a text
   box. Semi and Fluent name most of them in English, whatever the host's language. Their thirteen

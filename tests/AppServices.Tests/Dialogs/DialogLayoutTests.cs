@@ -209,8 +209,8 @@ public sealed class DialogLayoutTests
         Window window = ShownWithPaths(dialog);
         DialogInput.ClearClipboard(window);
 
-        // The text comes before the paths, and before it an alert's OK.
-        for (int press = 0; press < Below + (dialog == nameof(MessageAlertDialog) ? 2 : 1); press++)
+        // The text comes before the paths, and before it an alert's OK; and the link after the first path.
+        for (int press = 0; press < Below + (dialog == nameof(MessageAlertDialog) ? 3 : 2); press++)
         {
             DialogInput.PressKey(window, PhysicalKey.Tab);
             Dispatcher.UIThread.RunJobs();
@@ -245,6 +245,99 @@ public sealed class DialogLayoutTests
 
         Assert.True(view.Offset.Y > scrolled, "The press scrolled nothing, so this shows nothing.");
         Assert.Equal(PathOf(Cut), DialogInput.ClipboardText(window));
+        window.Close();
+    });
+
+    /// <summary>
+    /// A 📋 or a ↗ keeps the focus, shown as it was, while the window is dragged wider and higher, a message that fits or
+    /// not, and Enter then presses it and answers nothing.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(WithPathsNames))]
+    public Task A_button_in_the_message_keeps_the_focus_as_the_window_is_resized(string dialog) => UnderSemi(() =>
+    {
+        foreach (int paths in new[] { 2, Paths })
+        {
+            foreach (string id in new[] { "DialogCopyPath", "DialogOpenLink" })
+            {
+                Window window = ShownWithPaths(dialog, paths);
+                TabTo(window, id);
+                AssertKept("as Tab reached it");
+                Size opened = window.Bounds.Size;
+                Drag(window, new Size(opened.Width + 150, opened.Height));
+                AssertKept("dragged wider");
+                Drag(window, new Size(opened.Width + 150, paths == Paths ? opened.Height - 150 : opened.Height + 150));
+                AssertKept("dragged to another height");
+                window.Close();
+
+                void AssertKept(string when)
+                {
+                    Assert.Equal((dialog, paths, when, id), (dialog, paths, when, FocusedIn(window)));
+                    Control focused = Assert.IsAssignableFrom<Control>(window.FocusManager?.GetFocusedElement());
+                    Assert.True(focused.Classes.Contains(":focus-visible"), $"{id} shows no focus, {when}.");
+                }
+            }
+        }
+
+        Window copied = ShownWithPaths(dialog, 2);
+        TabTo(copied, "DialogCopyPath");
+        DialogInput.ClearClipboard(copied);
+        Drag(copied, new Size(copied.Bounds.Width + 150, copied.Bounds.Height));
+        DialogInput.PressKey(copied, PhysicalKey.Enter);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(copied.IsVisible, "Enter closed the dialog.");
+        Assert.Equal(PathOf(1), DialogInput.ClipboardText(copied));
+        copied.Close();
+    });
+
+    /// <summary>The focus a button is given back scrolls nothing: a person may have scrolled the message away from it.</summary>
+    [Theory]
+    [MemberData(nameof(WithPathsNames))]
+    public Task A_resize_leaves_the_message_scrolled_where_it_was_though_the_focus_is_above(string dialog) => UnderSemi(() =>
+    {
+        Window window = ShownWithPaths(dialog);
+        TabTo(window, "DialogCopyPath");
+        ScrollViewer view = ViewOf(window);
+        view.Offset = new Vector(0, 300);
+        Dispatcher.UIThread.RunJobs();
+        Drag(window, new Size(window.Bounds.Width + 150, window.Bounds.Height));
+
+        Assert.Equal((300, "DialogCopyPath"), (view.Offset.Y, FocusedIn(window)));
+        window.Close();
+    });
+
+    /// <summary>A button the mouse pressed has the focus and shows none, and a resize brings out no ring round it.</summary>
+    [Theory]
+    [MemberData(nameof(WithPathsNames))]
+    public Task A_button_the_mouse_pressed_shows_no_focus_once_the_window_is_resized(string dialog) => UnderSemi(() =>
+    {
+        Window window = ShownWithPaths(dialog, 2);
+        Button copy = window.GetVisualDescendants().OfType<Button>().First(button => AutomationProperties.GetAutomationId(button) == "DialogCopyPath");
+        DialogInput.Click(window, copy);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(("DialogCopyPath", false), (FocusedIn(window), copy.Classes.Contains(":focus-visible")));
+
+        Drag(window, new Size(window.Bounds.Width + 150, window.Bounds.Height));
+
+        Assert.Equal(("DialogCopyPath", false), (FocusedIn(window), copy.Classes.Contains(":focus-visible")));
+        window.Close();
+    });
+
+    /// <summary>The focus is the button's again only while nothing else has it: here a handler gives it to another as the button loses it.</summary>
+    [Theory]
+    [MemberData(nameof(WithPathsNames))]
+    public Task A_control_given_the_focus_as_the_button_lost_it_keeps_it(string dialog) => UnderSemi(() =>
+    {
+        Window window = ShownWithPaths(dialog, 2);
+        string other = dialog == nameof(MessageAlertDialog) ? "DialogOk" : "DialogCancel";
+        Button[] buttons = [.. window.GetVisualDescendants().OfType<Button>()];
+        Button copy = buttons.First(button => AutomationProperties.GetAutomationId(button) == "DialogCopyPath");
+        TabTo(window, "DialogCopyPath");
+        copy.LostFocus += (_, _) => buttons.Single(button => AutomationProperties.GetAutomationId(button) == other).Focus();
+
+        Drag(window, new Size(window.Bounds.Width + 150, window.Bounds.Height));
+
+        Assert.Equal(other, FocusedIn(window));
         window.Close();
     });
 
@@ -359,12 +452,32 @@ public sealed class DialogLayoutTests
 
     private static string PathOf(int line) => $"C:/config/file{line}.json";
 
-    private static Window ShownWithPaths(string dialog)
+    /// <summary>Presses Tab until the control of <paramref name="id"/>, one of the message's first, has the focus.</summary>
+    private static void TabTo(Window window, string id)
+    {
+        for (int press = 0; press < 6 && FocusedIn(window) != id; press++)
+        {
+            DialogInput.PressKey(window, PhysicalKey.Tab);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.Equal(id, FocusedIn(window));
+    }
+
+    private static string? FocusedIn(Window window) =>
+        window.FocusManager?.GetFocusedElement() is Control focused ? AutomationProperties.GetAutomationId(focused) : null;
+
+    /// <summary>The dialog with a message of <paramref name="paths"/> paths, a link before the second.</summary>
+    private static Window ShownWithPaths(string dialog, int paths = Paths)
     {
         DialogMessageBuilder message = DialogMessage.Builder().Text("These files change:");
-        for (int line = 1; line <= Paths; line++)
+        for (int line = 1; line <= paths; line++)
         {
             message.Text("\n").Path(PathOf(line));
+            if (line == 1)
+            {
+                message.Text(" ").Hyperlink("why", "https://example.com/");
+            }
         }
 
         Window window = WithPaths[dialog](message.Build());
