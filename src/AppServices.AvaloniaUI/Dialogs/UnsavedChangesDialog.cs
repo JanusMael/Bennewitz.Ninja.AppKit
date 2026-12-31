@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -57,15 +56,12 @@ internal sealed class UnsavedChangesDialog : Window
         Title = DialogChrome.TitleWithGlyph(title, DialogCategory.Confirmation);
         Width = 480;
         MinHeight = 140;
-        SizeToContent = SizeToContent.Height;
+        DialogLayout.LetResize(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        CanResize = false;
-
-        StackPanel body = new() { Margin = new Thickness(16), Spacing = 12 };
-        DialogChrome.AppendCategoryHeader(body, title, DialogCategory.Confirmation);
-        body.Children.Add(DialogMessageContent.BuildSegmentedTextBlock(message, this));
-        body.Children.Add(buttonRow);
-        Content = body;
+        Content = DialogLayout.Question(
+            DialogMessageContent.BuildSegmentedTextBlock(message, this),
+            buttonRow,
+            body => DialogChrome.AppendCategoryHeader(body, title, DialogCategory.Confirmation));
 
         if (icon is not null)
         {

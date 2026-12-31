@@ -67,6 +67,23 @@ public sealed class AvaloniaDialogService : IDialogService
 
     private Window? Window => FindOwner();
 
+    /// <summary>
+    /// Finds the height a dialog, the first window, has room for on the screen of its owner, the second. A
+    /// seam for tests, whose headless screen has room for every dialog: <see cref="DialogLayout.RoomFor"/>,
+    /// unless a test replaces it.
+    /// </summary>
+    internal Func<Window, Window, double> FindRoom { get; set; } = DialogLayout.RoomFor;
+
+    /// <summary>
+    /// Shows <paramref name="dialog"/>, whose message scrolls, over <paramref name="owner"/>, no higher than
+    /// the owner's screen has room for (<c>plans/00012</c>, decision 9).
+    /// </summary>
+    private Task ShowFittedAsync(Window dialog, Window owner)
+    {
+        dialog.MaxHeight = DialogLayout.HeightWithin(FindRoom(dialog, owner), dialog.MinHeight);
+        return dialog.ShowDialog(owner);
+    }
+
     // -----------------------------------------------------------------------
     // IDialogService — file / folder pickers
     // -----------------------------------------------------------------------
@@ -191,7 +208,7 @@ public sealed class AvaloniaDialogService : IDialogService
         }
 
         AlertDialog dialog = new(title, message, icon ?? DialogAppIcon, isError);
-        await dialog.ShowDialog(window);
+        await ShowFittedAsync(dialog, window);
     }
 
     // -----------------------------------------------------------------------
@@ -209,7 +226,7 @@ public sealed class AvaloniaDialogService : IDialogService
         }
 
         MessageAlertDialog dialog = new(title, message, category, DialogAppIcon);
-        await dialog.ShowDialog(window);
+        await ShowFittedAsync(dialog, window);
     }
 
     /// <inheritdoc />
@@ -233,7 +250,7 @@ public sealed class AvaloniaDialogService : IDialogService
             confirmLabel ?? DialogStrings.LabelConfirm,
             cancelLabel ?? DialogStrings.LabelCancel,
             DialogAppIcon);
-        await dialog.ShowDialog(window);
+        await ShowFittedAsync(dialog, window);
         return dialog.Result;
     }
 
@@ -274,7 +291,7 @@ public sealed class AvaloniaDialogService : IDialogService
 
         ConfirmDialog dialog = new(
             title, message, confirmLabel ?? DialogStrings.LabelConfirm, cancelLabel ?? DialogStrings.LabelCancel, DialogAppIcon);
-        await dialog.ShowDialog(window);
+        await ShowFittedAsync(dialog, window);
         return dialog.Result;
     }
 
@@ -304,7 +321,7 @@ public sealed class AvaloniaDialogService : IDialogService
         }
 
         UnsavedChangesDialog dialog = new(title, message, DialogAppIcon);
-        await dialog.ShowDialog(window);
+        await ShowFittedAsync(dialog, window);
         return dialog.Result;
     }
 }

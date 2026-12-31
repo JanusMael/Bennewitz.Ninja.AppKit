@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Bennewitz.Ninja.AppServices.Abstractions.Dialogs;
 using Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
@@ -42,7 +41,7 @@ internal sealed class MessageAlertDialog : Window
         // the resize handles have a sensible operating range.  Combined with the
         // DockPanel below, the ScrollViewer stretches to fill the available
         // height as the user drags the bottom edge.
-        MaxHeight = 720;
+        MaxHeight = DialogLayout.GreatestHeight;
         MinHeight = 160;
         MinWidth = 360;
         SizeToContent = SizeToContent.Height;
@@ -59,11 +58,7 @@ internal sealed class MessageAlertDialog : Window
 
         // No MaxHeight on the ScrollViewer — the DockPanel layout lets it stretch to
         // fill the window's available height (Window MaxHeight caps the outer dialog).
-        ScrollViewer scrollViewer = new()
-        {
-            Content = messageView,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        };
+        ScrollViewer scrollViewer = DialogLayout.Scrolled(messageView);
 
         // Switched from StackPanel to DockPanel so OK button docks to
         // the bottom and ScrollViewer fills the remaining area.  Pre-fix: StackPanel

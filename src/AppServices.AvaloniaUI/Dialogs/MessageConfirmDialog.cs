@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -67,20 +66,18 @@ internal sealed class MessageConfirmDialog : Window
         Title = DialogChrome.TitleWithGlyph(title, category);
         Width = 480;
         MinHeight = 120;
-        SizeToContent = SizeToContent.Height;
+        DialogLayout.LetResize(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        CanResize = false;
 
-        StackPanel body = new() { Margin = new Thickness(16), Spacing = 12 };
-        DialogChrome.AppendCategoryHeader(body, title, category);
         // Use the segment-grouping helper so a Code segment
         // (e.g. schema-validation error list in the save-time "Save anyway?"
         // confirm) renders inside a framed pane while explanatory Text
         // around it stays as plain inline runs.  See MessageAlertDialog's
         // comment for the rationale.
-        body.Children.Add(DialogMessageContent.BuildSegmentedDialogContent(message, this));
-        body.Children.Add(buttonRow);
-        Content = body;
+        Content = DialogLayout.Question(
+            DialogMessageContent.BuildSegmentedDialogContent(message, this),
+            buttonRow,
+            body => DialogChrome.AppendCategoryHeader(body, title, category));
 
         if (icon is not null)
         {

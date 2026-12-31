@@ -3166,6 +3166,31 @@ tests alone reference it, so no package changes.
   inspects one tooltip in ScopedEditors' markup, a suggestion list's, and reports nothing; with that one's offset taken out it reports
   it. The other rules from `BNXQ1012` on are still not run.
 
+**`plans/00012`, the parts a theme writes in the dialogs, was approved on 2026-12-31** and committed on its own
+(JanusMael/Bennewitz.Ninja.AppKit#105). The maintainer chose that day what goes beyond the parts: the three questions scroll and can be
+resized, the bar off when it is not needed; they and the two alerts fit their screen; and the other long texts, a prompt, a header or a
+title, stay as they are, with `InputDialog`'s size.
+
+**Its step 1, the questions scroll, can be resized and fit their screen,** 2026-12-31:
+- **`DialogLayout`** holds it: the body of `ConfirmDialog`, `MessageConfirmDialog` and `UnsavedChangesDialog`, their sizes, and the room on
+  the owner's screen, which `AvaloniaDialogService.ShowFittedAsync` gives those three and the two alerts. `ConfirmDialog`'s message is
+  selectable text, so it has an id and a tooltip in the tables.
+- **`DialogLayoutTests`** hold it, under Semi: every button whole in its window as it opens and dragged as small as it goes, the bar off and
+  on, Tab's order, Page Down to the message's end, and each of the five within a screen that has less room than 720.
+- **A message is in a panel in its scroll viewer,** by a finding of the step's judge. Without it a 📋 or a ↗ that Tab scrolled into view
+  lost the focus, which started over and never reached a question's buttons; Enter then pressed the dialog's default button, which
+  confirms or saves; and one half in view lost its first click. Avalonia 12.1.3's text block takes the buttons in its lines out of the
+  window and puts them back whenever it is arranged, as a scroll does. The alert of a `DialogMessage` had these faults in
+  `2026.4.1210`; the questions, which did not scroll, had none. Each of its three tests fails without the panel for all three dialogs.
+- **Measured on Windows too**, by an app that shows no window, since the headless platform's windows have no frame: on a screen 1440 high
+  at 100% the room was 1353, the taskbar's 48 and the frame's 39 taken off. A screen at 150% was not at hand. The room is a pixel less
+  since the judge: Avalonia rounds a window up to whole pixels, so a height that filled the area exactly could come out a pixel over,
+  as on 900 pixels at 175%, and the window was then not moved onto its screen.
+- **Left as it is, read in Avalonia's source and not seen**: on macOS and on X11 a window has no frame size until it is shown, so
+  Avalonia keeps its content on the screen and not its title bar as well, and a fitted dialog may hang below the working area by as
+  much as a title bar. So did every dialog before.
+- **On Avalonia 12.2.2 and Semi 12.2.0** AppServices' tests pass as on the pins.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3257,8 +3282,8 @@ tests alone reference it, so no package changes.
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
    first, a canary for the theme sweep, is done (above); two remain. The maintainer chose on 2026-12-30 to do the
-   walks next, beginning with a short plan for their approval, since they add keys to `DialogStrings` and end in a
-   release of AppServices:
+   walks next. They are `plans/00012` (above), whose step 1 is done; its step 2, the names, the ids and the walks, is
+   next, and its step 3 is a release of AppServices, on the maintainer's word for it:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
      controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
      for both families, a part a theme's template writes is held as fully as the package's own: the package gives
