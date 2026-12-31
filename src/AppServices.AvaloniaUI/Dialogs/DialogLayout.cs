@@ -50,11 +50,11 @@ internal static class DialogLayout
     /// 12.1.3, <c>TextBlock.cs</c>, 841 to 899). So a 📋 or a ↗ that Tab scrolled into view lost the focus, which
     /// went back to the first, and one half in view lost its first click. A panel that moves arranges nothing in it.
     /// </remarks>
-    internal static ScrollViewer Scrolled(Control message) => new()
+    internal static ScrollViewer Scrolled(Control message) => DialogParts.Named(new ScrollViewer
     {
         Content = new Panel { Children = { message } },
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-    };
+    });
 
     /// <summary>
     /// Lets a person resize <paramref name="question"/>, no narrower than it opens, so that no button that is

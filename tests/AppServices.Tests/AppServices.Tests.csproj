@@ -43,6 +43,8 @@
        a test adds it to its own application's styles, and HeadlessTestApp loads none. -->
   <ItemGroup>
     <PackageReference Include="Semi.Avalonia" />
+    <!-- Fluent, under which the shown windows are walked as under Semi: it writes other parts (plans/00012). -->
+    <PackageReference Include="Avalonia.Themes.Fluent" />
   </ItemGroup>
 
   <ItemGroup>

@@ -80,16 +80,16 @@ public sealed class NonFatalNoticeDialog : Window
         string detailsHelp = DialogStrings.HelpNoticeDetails;
         AutomationProperties.SetName(bodyBox, DialogStrings.NameNoticeDetails);
         AutomationProperties.SetHelpText(bodyBox, detailsHelp);
-        AutomationProperties.SetAutomationId(bodyBox, DialogAutomationIds.Details);
+        DialogParts.Name(bodyBox, DialogAutomationIds.Details);
         ToolTip.SetTip(bodyBox, detailsHelp);
 
-        ScrollViewer scroll = new()
+        ScrollViewer scroll = DialogParts.Named(new ScrollViewer
         {
             Content = bodyBox,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(16, 0, 16, 8),
-        };
+        });
 
         string copyLabel = DialogStrings.LabelCopyToClipboard;
         Button copyBtn = new()

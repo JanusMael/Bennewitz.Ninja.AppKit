@@ -331,7 +331,7 @@ and thread-safe. Until `ConfigureLogging` has run, nothing is benign.
 Every control a person can reach in the package's windows, the dialogs `AvaloniaDialogService` shows,
 `FatalErrorDialog` and `NonFatalNoticeDialog`, has a name a screen reader reads, a tooltip, and an
 automation id unique in its window. A UI test or a harness finds a control by its id, whatever label a
-caller passed:
+caller passed. So have the parts the host's theme writes in them, below:
 
 | Id | The control |
 |---|---|
@@ -348,6 +348,7 @@ caller passed:
 | `DialogDetails` | The fatal-error and notice dialogs' details box |
 | `DialogCopy` | Their copy button |
 | `DialogClose` | Their Close |
+| `DialogScroll` | The view that scrolls a message or the details, in every window but the input dialog |
 
 A role that repeats in one window is numbered from its second: a message with two paths shows
 `DialogCopyPath` and `DialogCopyPath2`.
@@ -357,7 +358,25 @@ A button is named by its label, and the input dialog's text box by its prompt. T
 its tooltip too. A block of text is named by its text, and a window by its title, so a screen reader
 reads the ⚠ or ⛔ the package puts before the title of a destructive or an error dialog. A label, a path
 or a link a caller passes goes into a name as given, symbol and all. Every other name and tooltip is
-the package's, in the words under "Dialog strings".
+the package's, in the words under "Dialog strings". The view that scrolls, `DialogScroll`, has an id alone.
+
+A theme writes parts of its own in these windows: the scroll bars, their buttons and their thumbs, and
+under Semi a text box's clear and reveal buttons, which stay hidden unless a host's style shows them.
+Each has a name in the words under "Dialog strings", and an id: that of the control it is in, then its
+role, as `DialogScroll#vscroll#up`. The clear and the reveal button have a tooltip too. A scroll bar and
+its parts have none, since it would open over what is being scrolled.
+
+| Part | Role |
+|---|---|
+| A horizontal scroll bar, and a vertical one | `#hscroll`, `#vscroll` |
+| A horizontal bar's buttons, from left to right, and its thumb, after the bar's id | `#left`, `#page-left`, `#page-right`, `#right`, `#thumb` |
+| A vertical bar's, from top to bottom, and its thumb | `#up`, `#page-up`, `#page-down`, `#down`, `#thumb` |
+| A text box's clear button, and its reveal button | `#clear`, `#reveal` |
+
+The same parts have the same roles in ScopedEditors' rows. The context menu a theme gives a text is the
+theme's own, words and all. Two things keep what Avalonia gives them. The handles that select text by touch
+have no name and no id. And where Avalonia draws a window's title bar itself, as it can on Linux, the title
+bar's buttons are named in English and have no tooltip.
 
 Tab reaches the 📋 and the ↗, and Enter and Space press them, as UI Automation's invoke does. While one
 of them has keyboard focus, Enter presses it, not the dialog's default button.
@@ -483,6 +502,19 @@ DialogStrings.Resolver = key => key switch
 | `NameThemeToggleLight` | `ThemeToggleButton`'s name while a click switches to Light | Switch to light theme |
 | `NameThemeToggleDark` | Its name while a click switches to Dark | Switch to dark theme |
 | `TipThemeToggle` | Its tooltip | Switch between light and dark theme |
+| `NameScrollHorizontal` | The name of a dialog's horizontal scroll bar | Horizontal |
+| `NameScrollVertical` | The name of its vertical one | Vertical |
+| `NameScrollColumnLeft` | The name of a horizontal bar's button to the left | Column left |
+| `NameScrollColumnRight` | The name of its button to the right | Column right |
+| `NameScrollPageLeft` | The name of its track to the left of its thumb | Page left |
+| `NameScrollPageRight` | The name of its track to the right of its thumb | Page right |
+| `NameScrollLineUp` | The name of a vertical bar's button up | Line up |
+| `NameScrollLineDown` | The name of its button down | Line down |
+| `NameScrollPageUp` | The name of its track above its thumb | Page up |
+| `NameScrollPageDown` | The name of its track below its thumb | Page down |
+| `NameScrollPosition` | The name of a bar's thumb | Position |
+| `TipClearText` | The name and the tooltip of the clear button Semi writes in a text box | Clear the text |
+| `TipRevealText` | The name and the tooltip of its reveal button | Show or hide the text |
 
 `TextFatalError`'s two sentences are on two lines. Four keys carry a value as `{0}`, and the package
 puts it in with the current culture: a text without `{0}` shows without the value, so two 📋 in one
@@ -717,6 +749,12 @@ mode with neither the service nor the button declares the package's template its
   `TipSelectText`.
 - **Fixed: in an alert whose message scrolls, Tab goes through every 📋 and ↗.** The first one it scrolled
   into view lost the focus, which started over, and one half in view took two clicks.
+- **The parts a theme writes in the dialogs have names, ids and words of the host's,** listed under "Dialog
+  names and ids": the scroll bars, their buttons and thumbs, and Semi's clear and reveal buttons in a text
+  box. Semi and Fluent name most of them in English, whatever the host's language. Their thirteen
+  `DialogStrings` keys, `NameScroll…`, `TipClearText` and `TipRevealText`, are new, and show in English until
+  a resolver maps them. A harness that found one of these parts by the theme's name finds it by its id, and a
+  host's style that named one gives way to the package's name: map its key instead.
 
 ## Upgrading from 2026.4.1203
 

@@ -36,16 +36,15 @@ namespace AppServices.Tests.Dialogs;
 /// <para>
 /// The walk covers the logical tree of the UNSHOWN window, plus any <see cref="ContextMenu"/> hung off a
 /// control, because a context menu joins the logical tree only when it opens. The window is deliberately
-/// not shown: applying templates would pull Avalonia's own template parts into view, and those are not
-/// this library's to name. A 📋 or ↗ button needs no root of its own: an <c>InlineUIContainer</c>'s child
-/// is in its text block's logical tree, shown or not (measured on 2026-11-19). Controls in a flyout or
-/// created inside a template are out of reach; add a root here if a window ever grows one.
+/// not shown, so this holds what the package builds whatever the theme, and <see cref="ShownWalkTests"/> what a
+/// theme adds to it, and what a flyout, a tooltip or a template's content holds. A 📋 or ↗ button needs no root of its own: an <c>InlineUIContainer</c>'s child
+/// is in its text block's logical tree, shown or not (measured on 2026-11-19).
 /// </para>
 /// <para>
 /// A name is the one the control's automation peer reports, which is what UI Automation reads. A text
 /// block's peer reports its text and ignores an automation name, and holds U+FFFC wherever an inline
 /// control sits, itself a symbol; so the rule that a name holds no symbol, no character of category
-/// <see cref="UnicodeCategory.OtherSymbol"/> and none in the Arrows block, holds every name but that of
+/// <see cref="UnicodeCategory.OtherSymbol"/> and no mathematical one beyond ASCII, holds every name but that of
 /// a <see cref="SelectableTextBlock"/>, which shows a message's text. A text block with a hand cursor
 /// stands in for a button, and its text is a name the package gives. The words a caller passes here hold
 /// none.
@@ -422,7 +421,7 @@ public sealed class DialogAccessibilityTests
         return result;
     }
 
-    private static bool IsInteractive(Control control)
+    internal static bool IsInteractive(Control control)
     {
         // Button covers ToggleButton, CheckBox, RadioButton, ToggleSwitch and RepeatButton.
         // DataGrid is absent because this library does not reference Avalonia.Controls.DataGrid.
@@ -438,6 +437,8 @@ public sealed class DialogAccessibilityTests
                    or TimePicker
                    or CalendarDatePicker
                    or SelectableTextBlock
+                   or ScrollBar
+                   or Thumb
                || (control is TextBlock text && IsHandCursor(text.Cursor) && !IsInsideButton(text));
     }
 
@@ -475,14 +476,15 @@ public sealed class DialogAccessibilityTests
 
     /// <summary>
     /// The first character of <paramref name="name"/> a screen reader would read by its own name: one of
-    /// category <see cref="UnicodeCategory.OtherSymbol"/>, ⚠, ⛔ and 📋 among them, or one in the Arrows
-    /// block, U+2190 to U+21FF, ↗ among them, which is a mathematical symbol by category.
+    /// category <see cref="UnicodeCategory.OtherSymbol"/>, ⚠, ⛔, 📋 and ↗ among them, or a mathematical one no
+    /// keyboard types, → and × among them (<c>plans/00012</c>, decision 8).
     /// </summary>
-    private static Rune? FirstSymbol(string name)
+    internal static Rune? FirstSymbol(string name)
     {
         foreach (Rune rune in name.EnumerateRunes())
         {
-            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.OtherSymbol || rune.Value is >= 0x2190 and <= 0x21FF)
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.OtherSymbol
+                || (Rune.GetUnicodeCategory(rune) == UnicodeCategory.MathSymbol && !rune.IsAscii))
             {
                 return rune;
             }

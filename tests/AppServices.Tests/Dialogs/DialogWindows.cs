@@ -69,31 +69,31 @@ internal static class DialogWindows
     [
         new(typeof(AlertDialog),
             () => new AlertDialog(Title, MessageText, icon: null, isError: true),
-            ["DialogOk", "DialogText"]),
+            ["DialogOk", "DialogText"], View: "DialogScroll"),
         new(typeof(MessageAlertDialog),
             () => new MessageAlertDialog(Title, Message(), DialogCategory.Error, icon: null),
             ["DialogOk", "DialogText", "DialogCopyPath", "DialogCopyPath2", "DialogOpenLink", "DialogOpenLink2",
-             "DialogCode", "DialogText2"]),
+             "DialogCode", "DialogText2"], View: "DialogScroll"),
         new(typeof(ConfirmDialog),
             () => new ConfirmDialog(Title, MessageText, ConfirmLabel, CancelLabel, icon: null),
-            ["DialogText", "DialogConfirm", "DialogCancel"]),
+            ["DialogText", "DialogConfirm", "DialogCancel"], View: "DialogScroll"),
         new(typeof(MessageConfirmDialog),
             () => new MessageConfirmDialog(Title, Message(), DialogCategory.Destructive, ConfirmLabel, CancelLabel, icon: null),
             ["DialogConfirm", "DialogCancel", "DialogText", "DialogCopyPath", "DialogCopyPath2", "DialogOpenLink",
-             "DialogOpenLink2", "DialogCode", "DialogText2"]),
+             "DialogOpenLink2", "DialogCode", "DialogText2"], View: "DialogScroll"),
         new(typeof(InputDialog),
             () => new InputDialog(Title, Prompt, Placeholder, icon: null),
-            ["DialogInput", "DialogOk", "DialogCancel"]),
+            ["DialogInput", "DialogOk", "DialogCancel"], Box: "DialogInput"),
         new(typeof(UnsavedChangesDialog),
             () => new UnsavedChangesDialog(Title, Message(), icon: null),
             ["DialogSave", "DialogDontSave", "DialogCancel", "DialogText", "DialogCopyPath", "DialogCopyPath2",
-             "DialogOpenLink", "DialogOpenLink2"]),
+             "DialogOpenLink", "DialogOpenLink2"], View: "DialogScroll"),
         new(typeof(FatalErrorDialog),
             () => new FatalErrorDialog(Title, MessageText, new InvalidOperationException(Failure)),
-            ["DialogDetails", "DialogCopy", "DialogClose"]),
+            ["DialogDetails", "DialogCopy", "DialogClose"], View: "DialogScroll", Box: "DialogDetails"),
         new(typeof(NonFatalNoticeDialog),
             () => new NonFatalNoticeDialog(Title, MessageText, NoticeBody),
-            ["DialogDetails", "DialogCopy", "DialogClose"]),
+            ["DialogDetails", "DialogCopy", "DialogClose"], View: "DialogScroll", Box: "DialogDetails"),
     ];
 
     /// <summary>The windows that show a <see cref="DialogMessage"/>, and so its 📋 and ↗ buttons.</summary>
@@ -114,6 +114,28 @@ internal static class DialogWindows
             .Where(text => text.Length > 0)
             .Distinct(StringComparer.Ordinal),
     ];
+
+    /// <summary>
+    /// The automation id of each interactive part <paramref name="theme"/> writes in the row called <paramref name="row"/>,
+    /// shown or hidden: none in a control, and in a window those of its scroll viewer and of its text box, which has a
+    /// scroll viewer of its own and, under Semi, a clear and a reveal button (<c>plans/00012</c>, decision 2).
+    /// </summary>
+    internal static string[] PartsOf(string row, HostTheme theme)
+    {
+        if (All.SingleOrDefault(entry => entry.Type.Name == row) is not { } window)
+        {
+            return [];
+        }
+
+        string[] buttons = window.Box is not null && theme == HostTheme.Semi ? [$"{window.Box}#clear", $"{window.Box}#reveal"] : [];
+        return [.. new[] { window.View, window.Box }.OfType<string>().SelectMany(BarsOf), .. buttons];
+
+        static string[] BarsOf(string id) =>
+        [
+            $"{id}#hscroll", $"{id}#hscroll#left", $"{id}#hscroll#page-left", $"{id}#hscroll#thumb", $"{id}#hscroll#page-right", $"{id}#hscroll#right",
+            $"{id}#vscroll", $"{id}#vscroll#up", $"{id}#vscroll#page-up", $"{id}#vscroll#thumb", $"{id}#vscroll#page-down", $"{id}#vscroll#down",
+        ];
+    }
 
     /// <summary>The entry for the window class named <paramref name="name"/>.</summary>
     internal static Entry Named(string name)
@@ -141,6 +163,8 @@ internal static class DialogWindows
     /// <summary>A window class the package declares, what builds it, and the ids of its interactive controls.</summary>
     /// <param name="Type">The window's class.</param>
     /// <param name="Build">Builds the window, unshown.</param>
-    /// <param name="Ids">The automation id of each interactive control in it, in no particular order.</param>
-    internal sealed record Entry(Type Type, Func<Window> Build, string[] Ids);
+    /// <param name="Ids">The automation id of each interactive control the package builds in it, in no particular order.</param>
+    /// <param name="View">The id of the scroll viewer in it, or null where it has none.</param>
+    /// <param name="Box">The id of the text box in it, or null where it has none.</param>
+    internal sealed record Entry(Type Type, Func<Window> Build, string[] Ids, string? View = null, string? Box = null);
 }

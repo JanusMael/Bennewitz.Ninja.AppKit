@@ -3191,6 +3191,33 @@ title, stay as they are, with `InputDialog`'s size.
   much as a title bar. So did every dialog before.
 - **On Avalonia 12.2.2 and Semi 12.2.0** AppServices' tests pass as on the pins.
 
+**Its step 2, the parts a theme writes have names, ids and words of the host's,** 2026-12-31:
+- **`DialogParts`** names them, by styles built in C# that the scroll viewer or the text box holds itself: `DialogLayout.Scrolled`'s
+  for a message, and those of `FatalErrorDialog`, `NonFatalNoticeDialog` and `InputDialog`. The ids are the control's and ScopedEditors'
+  roles, and the thirteen keys have ScopedEditors' names and defaults.
+- **`ShownWalker`** reads every row of the three tables shown under Semi and under Fluent, and `ShownWalkTests` hold what it meets: 126
+  parts under Semi and 120 under Fluent, where the plan counted 90 and 84 before its step 1 gave the three questions a scroll viewer
+  each. It opens each menu, flyout and tooltip of the package's, counts a theme's menu and passes it over, and a mathematical symbol
+  counts as a symbol. Avalonia's `Fluent` theme is referenced by `AppServices.Tests` for it.
+- **Six rules moved, word for word, from `tests/AGENTS.md` to `tests/AppServices.Tests/Dialogs/AGENTS.md`**, since the step's own took the
+  first past the 44 KB recorded for it: those on `DialogAccessibilityTests`' ids and its tooltips, on a row of `CommonControls` and of
+  `CommonTemplates`, on `DialogColorTests.Colours`, on `ShownWalker`, and on `DialogStringsTests.KeysShown`. The rule on how a dialog
+  test presses a key or clicks stays, since the theme button's tests go by it too.
+- **What the planted breaks taught:** a bar's `:horizontal` or `:vertical` is an activator as the match of the id is, so either alone lets
+  a style's name win over the theme's, and with neither the theme's stays. Semi calls its thumb `thumb` and Fluent gives it no name, so it
+  is told by its type.
+- **Verified on Windows**: a break planted for each of the thirteen names and ids, and for each place the walk reaches, each turned a
+  test red; the five packages packed and validated against `2026.4.1210`, and a key made internal was refused; the whole solution's
+  2668 tests, 16 of them skipped as before, the trim baseline and `check`; and AppServices' tests on Avalonia 12.2.2 and Semi 12.2.0,
+  where Semi's reveal button is a `ToggleSwitch`, pass as on the pins.
+- **Its judge found the walk blind to a swap:** with the names and the ids of two buttons exchanged, each still agreed with the other,
+  and every test passed. `ShownWalkTests.Roles` ties each role to its part now, and up for down, a bar for the other and clear for
+  reveal each turn it red. The code had none wrong: all eight buttons moved the view as their names say, under both themes.
+- **Three things keep what Avalonia gives them**, as they did before. The handles that select text by touch, which come with the focus in
+  a text box, have no name and no id. Where Avalonia draws a window's title bar itself, as its Wayland backend does where the server
+  leaves it to the app, the title bar's buttons have English names Avalonia's code sets on each, which no style replaces, and no tooltip;
+  the headless platform never draws one. And the details box's own bars never show, since the view it is in scrolls for it.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3282,8 +3309,8 @@ title, stay as they are, with `InputDialog`'s size.
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
    first, a canary for the theme sweep, is done (above); two remain. The maintainer chose on 2026-12-30 to do the
-   walks next. They are `plans/00012` (above), whose step 1 is done; its step 2, the names, the ids and the walks, is
-   next, and its step 3 is a release of AppServices, on the maintainer's word for it:
+   walks next. They were `plans/00012` (above), whose steps 1 and 2 are done; its step 3, a release of AppServices, waits
+   for the maintainer's word. One remains after it, the tables:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
      controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
      for both families, a part a theme's template writes is held as fully as the package's own: the package gives
@@ -3291,8 +3318,8 @@ title, stay as they are, with `InputDialog`'s size.
      clear and reveal buttons. A value a theme's template sets itself, as the English names inside Semi's scroll
      bar, is replaced by a style whose selector has an activator (measured on 2026-12-03 under Semi 12.1.0), so in
      the package's own controls it is no limit: the scroll bar's parts take a name and an id and no tooltip, as
-     `plans/00010` gives ScopedEditors' own. ScopedEditors' `Walker`, of step 8, reaches all of these, and counts a
-     mathematical symbol as one, which AppServices' walker does not;
+     `plans/00010` gives ScopedEditors' own. ScopedEditors' `Walker`, of step 8, and AppServices' `ShownWalker` reach all
+     of these, and count a mathematical symbol as one: done;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`; each passes unseen today.
 2. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
