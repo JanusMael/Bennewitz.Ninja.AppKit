@@ -94,16 +94,16 @@ public sealed class FatalErrorDialog : Window
         string detailsHelp = DialogStrings.HelpErrorDetails;
         AutomationProperties.SetName(exBox, DialogStrings.NameErrorDetails);
         AutomationProperties.SetHelpText(exBox, detailsHelp);
-        AutomationProperties.SetAutomationId(exBox, DialogAutomationIds.Details);
+        DialogParts.Name(exBox, DialogAutomationIds.Details);
         ToolTip.SetTip(exBox, detailsHelp);
 
-        ScrollViewer scroll = new()
+        ScrollViewer scroll = DialogParts.Named(new ScrollViewer
         {
             Content = exBox,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(16, 0, 16, 8),
-        };
+        });
 
         string copyLabel = DialogStrings.LabelCopyToClipboard;
         Button copyBtn = new()

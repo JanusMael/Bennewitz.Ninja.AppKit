@@ -252,6 +252,45 @@ public static class DialogStrings
     /// <summary>The tooltip of <see cref="ThemeToggleButton"/>: "Switch between light and dark theme".</summary>
     public static string TipThemeToggle => Text(nameof(TipThemeToggle));
 
+    /// <summary>The name of a horizontal scroll bar in a dialog: "Horizontal".</summary>
+    public static string NameScrollHorizontal => Text(nameof(NameScrollHorizontal));
+
+    /// <summary>The name of a vertical scroll bar in a dialog: "Vertical".</summary>
+    public static string NameScrollVertical => Text(nameof(NameScrollVertical));
+
+    /// <summary>The name of a horizontal scroll bar's button that scrolls a little to the left: "Column left".</summary>
+    public static string NameScrollColumnLeft => Text(nameof(NameScrollColumnLeft));
+
+    /// <summary>The name of a horizontal scroll bar's button that scrolls a little to the right: "Column right".</summary>
+    public static string NameScrollColumnRight => Text(nameof(NameScrollColumnRight));
+
+    /// <summary>The name of the track to the left of a horizontal scroll bar's thumb: "Page left".</summary>
+    public static string NameScrollPageLeft => Text(nameof(NameScrollPageLeft));
+
+    /// <summary>The name of the track to the right of a horizontal scroll bar's thumb: "Page right".</summary>
+    public static string NameScrollPageRight => Text(nameof(NameScrollPageRight));
+
+    /// <summary>The name of a vertical scroll bar's button that scrolls a line up: "Line up".</summary>
+    public static string NameScrollLineUp => Text(nameof(NameScrollLineUp));
+
+    /// <summary>The name of a vertical scroll bar's button that scrolls a line down: "Line down".</summary>
+    public static string NameScrollLineDown => Text(nameof(NameScrollLineDown));
+
+    /// <summary>The name of the track above a vertical scroll bar's thumb: "Page up".</summary>
+    public static string NameScrollPageUp => Text(nameof(NameScrollPageUp));
+
+    /// <summary>The name of the track below a vertical scroll bar's thumb: "Page down".</summary>
+    public static string NameScrollPageDown => Text(nameof(NameScrollPageDown));
+
+    /// <summary>The name of a scroll bar's thumb: "Position".</summary>
+    public static string NameScrollPosition => Text(nameof(NameScrollPosition));
+
+    /// <summary>The tooltip and the name of the button a theme gives a text box to clear it: "Clear the text".</summary>
+    public static string TipClearText => Text(nameof(TipClearText));
+
+    /// <summary>The tooltip and the name of the button a theme gives a text box to show its text: "Show or hide the text".</summary>
+    public static string TipRevealText => Text(nameof(TipRevealText));
+
     /// <summary><see cref="TipCopyPath"/>, with <paramref name="path"/> put in.</summary>
     internal static string TipCopyPathFor(string path) => Filled(nameof(TipCopyPath), path);
 
@@ -395,6 +434,19 @@ public static class DialogStrings
             nameof(NameThemeToggleLight) => "Switch to light theme",
             nameof(NameThemeToggleDark) => "Switch to dark theme",
             nameof(TipThemeToggle) => "Switch between light and dark theme",
+            nameof(NameScrollHorizontal) => "Horizontal",
+            nameof(NameScrollVertical) => "Vertical",
+            nameof(NameScrollColumnLeft) => "Column left",
+            nameof(NameScrollColumnRight) => "Column right",
+            nameof(NameScrollPageLeft) => "Page left",
+            nameof(NameScrollPageRight) => "Page right",
+            nameof(NameScrollLineUp) => "Line up",
+            nameof(NameScrollLineDown) => "Line down",
+            nameof(NameScrollPageUp) => "Page up",
+            nameof(NameScrollPageDown) => "Page down",
+            nameof(NameScrollPosition) => "Position",
+            nameof(TipClearText) => "Clear the text",
+            nameof(TipRevealText) => "Show or hide the text",
             var _ => key,
         };
     }

@@ -52,7 +52,8 @@ public sealed class DialogStringsTests : IDisposable
 {
     /// <summary>
     /// <c>plans/00008</c>'s table of strings, and <c>plans/00006</c>'s nine for the theme switch, six for the
-    /// theme modes and three for the toggle: every key, with its default.
+    /// theme modes and three for the toggle, and <c>plans/00012</c>'s thirteen for the parts a theme writes: every key,
+    /// with its default.
     /// </summary>
     private static readonly (string Key, string Default)[] Declared =
     [
@@ -99,6 +100,19 @@ public sealed class DialogStringsTests : IDisposable
         ("NameThemeToggleLight", "Switch to light theme"),
         ("NameThemeToggleDark", "Switch to dark theme"),
         ("TipThemeToggle", "Switch between light and dark theme"),
+        ("NameScrollHorizontal", "Horizontal"),
+        ("NameScrollVertical", "Vertical"),
+        ("NameScrollColumnLeft", "Column left"),
+        ("NameScrollColumnRight", "Column right"),
+        ("NameScrollPageLeft", "Page left"),
+        ("NameScrollPageRight", "Page right"),
+        ("NameScrollLineUp", "Line up"),
+        ("NameScrollLineDown", "Line down"),
+        ("NameScrollPageUp", "Page up"),
+        ("NameScrollPageDown", "Page down"),
+        ("NameScrollPosition", "Position"),
+        ("TipClearText", "Clear the text"),
+        ("TipRevealText", "Show or hide the text"),
     ];
 
     /// <summary>Each theme mode, with the keys of the label and the name its template's content shows.</summary>
@@ -147,9 +161,31 @@ public sealed class DialogStringsTests : IDisposable
              "NameThemeDark"],
     };
 
-    /// <summary>The keys read outside a window, each held by a test of its own below.</summary>
+    /// <summary>
+    /// The keys of the parts a theme writes in a window (<c>plans/00012</c>, decision 3), read as the window is built and
+    /// shown only under a theme, where <see cref="ShownWalkTests"/> holds each to its part.
+    /// </summary>
+    private static readonly string[] PartKeys =
+    [
+        "NameScrollHorizontal",
+        "NameScrollVertical",
+        "NameScrollColumnLeft",
+        "NameScrollColumnRight",
+        "NameScrollPageLeft",
+        "NameScrollPageRight",
+        "NameScrollLineUp",
+        "NameScrollLineDown",
+        "NameScrollPageUp",
+        "NameScrollPageDown",
+        "NameScrollPosition",
+        "TipClearText",
+        "TipRevealText",
+    ];
+
+    /// <summary>The keys no row of <see cref="KeysShown"/> has: a part's, and those read outside a window, each held by a test of its own below.</summary>
     private static readonly string[] KeysOutsideWindows =
     [
+        .. PartKeys,
         "TitleSelectFolder", "TitleSelectFile", "TitleSaveAs", "LabelConfirm", "LabelCancel", "TextFatalError",
         "TitleFatalError", "TitleFatalErrorNoApp", "TitleNativeFatalError", "LabelThemeLight", "LabelThemeDark",
         "LabelThemeSystem", "NameThemeLight", "NameThemeDark", "NameThemeSystem", "NameThemeToggleLight",
@@ -582,7 +618,7 @@ public sealed class DialogStringsTests : IDisposable
 
             LogEvent[] warnings = Warnings();
             Assert.Equal(
-                new[] { "LabelCancel", "LabelOk", "TipAccept", "TipCancel", "TipInput" },
+                PartKeys.Concat(["LabelCancel", "LabelOk", "TipAccept", "TipCancel", "TipInput"]).Order(StringComparer.Ordinal),
                 warnings.Select(KeyOf).Order(StringComparer.Ordinal));
             string reason = failure switch
             {
@@ -750,7 +786,7 @@ public sealed class DialogStringsTests : IDisposable
     // -----------------------------------------------------------------------
 
     /// <summary>The marker a resolver gives for <paramref name="key"/>, with <c>{0}</c> where it carries a value.</summary>
-    private static string Marker(string key)
+    internal static string Marker(string key)
     {
         return TemplateKeys.Contains(key) ? $"‹{key}› {{0}}" : $"‹{key}›";
     }
@@ -810,7 +846,7 @@ public sealed class DialogStringsTests : IDisposable
     /// The name, help text, tooltip, label and placeholder of <paramref name="control"/>, each with where it was
     /// read.
     /// </summary>
-    private static IEnumerable<(string Where, string Text)> StringsOf(Control control)
+    internal static IEnumerable<(string Where, string Text)> StringsOf(Control control)
     {
         string id = AutomationProperties.GetAutomationId(control) ?? control.GetType().Name;
         if (ControlAutomationPeer.CreatePeerForElement(control).GetName() is { Length: > 0 } name)
@@ -860,7 +896,7 @@ public sealed class DialogStringsTests : IDisposable
     /// What is left of <paramref name="text"/> once its markers, the strings the table of windows passes, its
     /// white space and the package's glyphs are taken out.
     /// </summary>
-    private static string Unmarked(string text)
+    internal static string Unmarked(string text)
     {
         string left = text;
         foreach (string key in MarkedKeys(text).ToArray())

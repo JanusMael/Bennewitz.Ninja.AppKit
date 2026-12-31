@@ -35,7 +35,7 @@ internal sealed class InputDialog : Window
         };
         // The box is named by the prompt above it, which is what the user is asked to type.
         AutomationProperties.SetName(InputBox, prompt);
-        AutomationProperties.SetAutomationId(InputBox, DialogAutomationIds.Input);
+        DialogParts.Name(InputBox, DialogAutomationIds.Input);
         ToolTip.SetTip(InputBox, DialogStrings.TipInput);
 
         OkButton = new Button { Content = DialogStrings.LabelOk, IsDefault = true, MinWidth = 70 };

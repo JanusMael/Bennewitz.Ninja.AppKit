@@ -66,8 +66,8 @@
          run on it in silence, above the one the libraries pin. Each project that references it
          therefore references Avalonia as well, and the restore then fails with NU1605. -->
     <PackageVersion Include="Avalonia.Headless" Version="12.1.3" />
-    <!-- Fluent's theme, for ScopedEditors' tests alone, which hold the palette under Fluent as under Semi
-         (plans/00010, step 4). ⚠ Pinned to the same version as Avalonia, for the same reason as the
+    <!-- Fluent's theme, for the tests alone: ScopedEditors' hold the palette under Fluent as under Semi
+         (plans/00010, step 4), and AppServices' the parts a theme writes in a dialog (plans/00012). ⚠ Pinned to the same version as Avalonia, for the same reason as the
          headless platform and held the same way; no shipped project references it. -->
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.3" />
     <!-- Starts tests/EntryPointWebProbe in process, as the web templates' own tests start theirs. -->
