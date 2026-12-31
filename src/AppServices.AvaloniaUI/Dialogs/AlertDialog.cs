@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bennewitz.Ninja.AppServices.AvaloniaUI.Localization;
@@ -49,11 +48,7 @@ internal sealed class AlertDialog : Window
         AutomationProperties.SetAutomationId(textBlock, DialogAutomationIds.Text);
         ToolTip.SetTip(textBlock, DialogStrings.TipSelectText);
 
-        ScrollViewer scrollViewer = new()
-        {
-            Content = textBlock,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        };
+        ScrollViewer scrollViewer = DialogLayout.Scrolled(textBlock);
 
         // Switched from StackPanel to DockPanel so OK button docks to the
         // bottom and ScrollViewer fills the remaining area.  Pre-fix: StackPanel +
@@ -106,7 +101,7 @@ internal sealed class AlertDialog : Window
         // bumped from 560 → 720 to give users more elbow room when
         // resizing.  Combined with the DockPanel fix above, the ScrollViewer now
         // stretches to fill the available height as the user drags the bottom edge.
-        MaxHeight = 720;
+        MaxHeight = DialogLayout.GreatestHeight;
         MinHeight = 160;
         MinWidth = 360;
         SizeToContent = SizeToContent.Height;

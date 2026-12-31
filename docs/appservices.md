@@ -341,7 +341,7 @@ caller passed:
 | `DialogSave` | The unsaved-changes prompt's Save |
 | `DialogDontSave` | Its Don't Save |
 | `DialogInput` | The input dialog's text box |
-| `DialogText` | An alert's message, and each block of a `DialogMessage`'s text |
+| `DialogText` | An alert's or a confirmation's message, and each block of a `DialogMessage`'s text |
 | `DialogCode` | A `DialogMessage`'s code |
 | `DialogCopyPath` | The 📋 after a path |
 | `DialogOpenLink` | The ↗ after a link |
@@ -703,6 +703,20 @@ mode with neither the service nor the button declares the package's template its
   <theme:ThemeModeTemplate />
 </Application.DataTemplates>
 ```
+
+## Upgrading from 2026.4.1210
+
+- **A confirmation and the unsaved-changes prompt scroll a message that does not fit,** and a person can
+  resize them. A message of about 80 lines pushed their buttons out of the window. Each opens as before
+  with a message that fits, and grows to 720 high, as an alert does; no scroll bar shows until one is
+  needed.
+- **They and the alerts open no higher than their owner's screen has room for,** so that on a small screen
+  too a long message leaves the title bar and the buttons in reach.
+- **The message of a confirmation given a string is selectable text,** as an alert's is, so that Page Down
+  scrolls it. Tab stops at it before the buttons, and it has the id `DialogText` and the tooltip
+  `TipSelectText`.
+- **Fixed: in an alert whose message scrolls, Tab goes through every 📋 and ↗.** The first one it scrolled
+  into view lost the focus, which started over, and one half in view took two clicks.
 
 ## Upgrading from 2026.4.1203
 

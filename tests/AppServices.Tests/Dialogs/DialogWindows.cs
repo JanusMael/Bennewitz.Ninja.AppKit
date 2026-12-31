@@ -76,7 +76,7 @@ internal static class DialogWindows
              "DialogCode", "DialogText2"]),
         new(typeof(ConfirmDialog),
             () => new ConfirmDialog(Title, MessageText, ConfirmLabel, CancelLabel, icon: null),
-            ["DialogConfirm", "DialogCancel"]),
+            ["DialogText", "DialogConfirm", "DialogCancel"]),
         new(typeof(MessageConfirmDialog),
             () => new MessageConfirmDialog(Title, Message(), DialogCategory.Destructive, ConfirmLabel, CancelLabel, icon: null),
             ["DialogConfirm", "DialogCancel", "DialogText", "DialogCopyPath", "DialogCopyPath2", "DialogOpenLink",

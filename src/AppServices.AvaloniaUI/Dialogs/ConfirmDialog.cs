@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -42,17 +41,17 @@ internal sealed class ConfirmDialog : Window
         buttonRow.Children.Add(CancelButton);
         buttonRow.Children.Add(ConfirmButton);
 
-        StackPanel body = new() { Margin = new Thickness(16), Spacing = 12 };
-        body.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(buttonRow);
+        // Selectable, so that Tab reaches it: a plain text block takes no focus, and no key would scroll it.
+        SelectableTextBlock textBlock = new() { Text = message, TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetAutomationId(textBlock, DialogAutomationIds.Text);
+        ToolTip.SetTip(textBlock, DialogStrings.TipSelectText);
 
         Title = title;
         Width = 420;
         MinHeight = 120;
-        SizeToContent = SizeToContent.Height;
+        DialogLayout.LetResize(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        CanResize = false;
-        Content = body;
+        Content = DialogLayout.Question(textBlock, buttonRow);
 
         if (icon is not null)
         {

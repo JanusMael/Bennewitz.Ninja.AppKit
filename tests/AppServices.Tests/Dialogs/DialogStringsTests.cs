@@ -128,7 +128,7 @@ public sealed class DialogStringsTests : IDisposable
         [nameof(AlertDialog)] = ["LabelOk", "TipOk", "TipSelectText"],
         [nameof(MessageAlertDialog)] =
             ["LabelOk", "TipOk", "TipSelectText", "TipSelectCode", "TipCopyPath", "TipCopied", "TipOpenLink"],
-        [nameof(ConfirmDialog)] = ["TipConfirm", "TipCancel"],
+        [nameof(ConfirmDialog)] = ["TipConfirm", "TipCancel", "TipSelectText"],
         [nameof(MessageConfirmDialog)] =
             ["TipConfirm", "TipCancel", "TipSelectText", "TipSelectCode", "TipCopyPath", "TipCopied", "TipOpenLink"],
         [nameof(InputDialog)] = ["LabelOk", "LabelCancel", "TipAccept", "TipCancel", "TipInput"],
