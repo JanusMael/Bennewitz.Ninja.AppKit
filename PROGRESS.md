@@ -3247,6 +3247,20 @@ title, stay as they are, with `InputDialog`'s size.
   registration index all five within 8 minutes. Each nuspec names AppKit at `971d616`, and the same application restored all five with
   nuget.org as its only source and no HTTP cache, built, ran, and read the same parts.
 
+**A description's link no longer takes the focus back from a control that was given it,** 2027-01-01, on `main` and in no release yet:
+- Where a host's handler gave another control the focus as a link lost it to an arrange of its text, the link took it back. It had been
+  so since `LinkifiedTextBlock` first gave a link its focus back, ScopedEditors `2026.4.1230` included. It gives it back now only while
+  nothing has the focus, as `DialogMessageContent.KeepTheFocus` does. No host is known to have such a handler.
+- Found by running the sample in the gotchas list's entry on controls inline in a text, which has the same fault. The Templates
+  session was sent that and three more measurements for the entry the same day, in a text the maintainer approved.
+- Two of the three are of our own controls too. What was read and not run above holds: under a host's `:focus-within` style that sets a
+  description's foreground or padding, `LinkifiedTextBlock` is arranged 20 times at a resize, where 2 would do, with Avalonia's warning
+  of a layout cycle. And with no such style and no focus, a resize that wraps the words of a link anew has its text arranged 11 times,
+  with the same warning. A plain Avalonia text with a button whose words wrap does so as well. Both end as they should, and both are
+  left as they are. The probes and their output are in `artifacts/inline-probe-20270101`, which git ignores.
+- `LinkifiedTextBlockFocusTests.A_control_a_host_gives_the_focus_as_a_link_loses_it_keeps_it` was red under both themes without the fix.
+  The links' tests pass on Avalonia 12.2.2 and Semi 12.2.0 too, as on the pins.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3338,8 +3352,7 @@ title, stay as they are, with `InputDialog`'s size.
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
    first, a canary for the theme sweep, is done (above); two remain. The maintainer chose on 2026-12-30 to do the
-   walks next. They were `plans/00012` (above), whose steps 1 and 2 are done; its step 3, a release of AppServices, waits
-   for the maintainer's word. One remains after it, the tables:
+   walks next. They were `plans/00012` (above), which is complete. One remains, the tables:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
      controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
      for both families, a part a theme's template writes is held as fully as the package's own: the package gives
