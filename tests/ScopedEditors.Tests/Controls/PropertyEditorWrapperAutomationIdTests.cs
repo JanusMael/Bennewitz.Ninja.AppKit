@@ -122,30 +122,37 @@ public sealed class PropertyEditorWrapperAutomationIdTests
     }
 
     /// <summary>
-    /// An enumeration's row holds a combo box and an auto-complete box and shows one of them, so both take the path, and
-    /// each part both have one id, which the row then holds twice. Here both are shown.
+    /// An enumeration's row holds a combo box and an auto-complete box and shows one of them. The combo box takes the path and
+    /// the other the path and <c>#free-form</c>, so no id of the row's, or of a part in either, is there twice. Here both are
+    /// shown.
     /// </summary>
-    [Fact]
-    public Task An_enumeration_s_two_inputs_share_the_path_and_the_id_of_each_part_both_have() => Session.Dispatch(() =>
+    [Theory]
+    [InlineData("StrictEnum")]
+    [InlineData("FreeFormEnum")]
+    public Task An_enumeration_s_two_inputs_and_the_parts_in_each_have_ids_of_their_own(string kind) => Session.Dispatch(() =>
     {
-        string[] shared = ["settings.mode", "settings.mode#text", .. BarsOf("settings.mode#text")];
+        string[] ids = IdsOnARow(EditorKinds.Editor(kind, "settings.mode"), bothInputs: true);
+
         Assert.Equal(
             InOrder(
             [
-                .. shared,
+                "settings.mode",
+                "settings.mode#text",
+                .. BarsOf("settings.mode#text"),
                 "settings.mode#clear",
                 .. BarsOf("settings.mode"),
-                .. shared,
-                "settings.mode#text#clear",
-                "settings.mode#text#reveal",
-                "settings.mode#suggestion-list",
-                .. BarsOf("settings.mode#suggestion-list"),
+                "settings.mode#free-form",
+                "settings.mode#free-form#text",
+                .. PartsOf("settings.mode#free-form#text"),
+                "settings.mode#free-form#suggestion-list",
+                .. BarsOf("settings.mode#free-form#suggestion-list"),
                 "settings.mode#suggestions",
                 "settings.mode#description",
                 "settings.mode#header-action",
                 "settings.mode#reset",
             ]),
-            IdsOnARow(EditorKinds.Editor("StrictEnum", "settings.mode"), bothInputs: true));
+            ids);
+        Assert.Equal(ids.Distinct(), ids);
     }, CancellationToken.None);
 
     /// <summary>The ids of the parts of the text box whose own is <paramref name="box"/>.</summary>

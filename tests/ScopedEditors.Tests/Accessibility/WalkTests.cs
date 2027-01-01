@@ -2,7 +2,7 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Accessibility;
 
 /// <summary>
 /// Every interactive control the package answers for, in each view of <see cref="Scenes"/>, has a name a screen reader reads,
-/// a tooltip and an automation id unique in what its window shows, and every glyph's word is read in its place
+/// a tooltip and an automation id unique in what its window holds, and every glyph's word is read in its place
 /// (<c>plans/00010</c>, decision 14).
 /// </summary>
 /// <remarks>
@@ -45,14 +45,18 @@ public sealed class WalkTests
                                              .Select(found => $"{found.Where} shows '{found.Tip}'"));
     }
 
-    /// <summary>The id is the one set on the control: its peer would give the name its theme's template calls a part that has none.</summary>
+    /// <summary>
+    /// The id is the one set on the control: its peer would give the name its theme's template calls a part that has none. What
+    /// the view hides counts too, so a harness that finds a control by its id in the tree finds one (the maintainer's choice of
+    /// 2027-01-01).
+    /// </summary>
     [Theory]
     [MemberData(nameof(Views))]
     public async Task Each_control_has_an_id_no_other_in_its_view_has(HostTheme theme, string view)
     {
         Found[] met = await Met(theme, view);
         Assert.Empty(met.Where(found => string.IsNullOrWhiteSpace(found.Id)).Select(found => found.Where));
-        Assert.DoesNotContain(met.CountBy(found => $"{found.Id}"), count => count.Value > 1);
+        Assert.DoesNotContain(met.Select(found => $"{found.Id}").Concat((await Walker.Of(theme, view)).Hidden).CountBy(id => id), count => count.Value > 1);
     }
 
     /// <summary>
