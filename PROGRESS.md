@@ -34,8 +34,7 @@ their choices of 2026-12-24 to 2026-12-26.
 - **Central transitive pinning is off**, as Templates' `bbpkg` has it for a repository that publishes. On, a pack lists
   every package pinned here that a project only reaches through another. Of the eight packages one was touched:
   `Bennewitz.Ninja.AppServices.Avalonia` listed `Serilog.Sinks.File` `7.0.0`, which reaches it through
-  `Bennewitz.Ninja.AppServices.Logging` and still does. It stops listing it at AppServices' next release, and needs no
-  release for it.
+  `Bennewitz.Ninja.AppServices.Logging` and still does. It stopped listing it at AppServices `2026.4.1231`.
   - Off, a headless platform or a Fluent theme pinned above Avalonia raises Avalonia in silence. So
     `tests/AppServices.Tests`, `tests/DesktopProbe` and `tests/ScopedEditors.Tests` reference `Avalonia` themselves. With
     `Avalonia.Headless` alone at `12.2.2` the restore of each fails with `NU1605`, and so does `ScopedEditors.Tests`' with
@@ -3236,6 +3235,18 @@ title, stay as they are, with `InputDialog`'s size.
 - **Verified on Windows**: the whole solution's tests, the trim baseline and `check`; and AppServices' tests on Avalonia 12.2.2 and Semi
   12.2.0. Nobody dragged a real window, and no screen reader was listened to.
 
+**`plans/00012` step 3, the release,** on 2026-12-31, which completes the plan.
+- **Released.** AppServices `2026.4.1231`, on the maintainer's word of that day: tag `appservices/v2026.4.1231` on `971d616`. Release run
+  `53090271679` built, tested (2680 on Linux, 2665 passed and 15 skipped), packed, checked the packs against `packages.push`, logged in
+  through trusted publishing, pushed the five ids at 04:48 UTC on 2027-01-01, still 2026-12-31 here, and made the GitHub Release, marked
+  Latest, with the five packages. ScopedEditors, last released at `2026.4.1230`, was not.
+- **Rehearsed before the tag.** The five packages, packed from `971d616` and validated against `2026.4.1210` with no breaking change, went
+  into a new application that shows the fatal-error dialog under Semi on the headless platform: its 16 parts each had a name and an id of
+  its own, and with a resolver set each name was the resolver's. The same application on `2026.4.1210` found none of them, as it should.
+- **Verified against the feed.** The flat container listed the first ids within 4 minutes of the push and the last within 6, and the
+  registration index all five within 8 minutes. Each nuspec names AppKit at `971d616`, and the same application restored all five with
+  nuget.org as its only source and no HTTP cache, built, ran, and read the same parts.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3905,6 +3916,7 @@ All five ids ship together at every version.
 
 | Version | Tag | Verified |
 |---|---|---|
+| `2026.4.1231` | `appservices/v2026.4.1231` | `plans/00012`, on the maintainer's word of 2026-12-31; release run `53090271679`. All five ids listed by the nuget.org flat-container and the registration index with a nuspec naming AppKit at `971d616`, and an application with nuget.org as its only source restored them, built, ran and read the fatal-error dialog's parts |
 | `2026.4.1210` | `appservices/v2026.4.1210` | `plans/00011`, on the maintainer's word of 2026-12-10; release run `48592432450`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `6a0c3bd`, and a project with nuget.org as its only source restored them |
 | `2026.4.1203` | `appservices/v2026.4.1203` | `plans/00006`, on the maintainer's word of 2026-12-03; release run `47219692012`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `c789dfe`, and a project with nuget.org as its only source restored them |
 | `2026.4.1130` | `appservices/v2026.4.1130` | `plans/00007`, `plans/00008` and `plans/00009`, and the maintainer's choices of 2026-11-30; release run `46533917639`. All five ids listed by the nuget.org flat-container with a nuspec naming AppKit at `ff863e4`, and a project with nuget.org as its only source restored them |
