@@ -45,6 +45,21 @@ public sealed class DialogLayoutTests
             ["DialogText", "DialogDontSave", "DialogCancel", "DialogSave"]),
     };
 
+    /// <summary>The two alerts and the two public dialogs, each built with a message or details, and what Tab reaches in each.</summary>
+    private static readonly Dictionary<string, (Func<string, Window> Build, string[] Stops)> Others = new()
+    {
+        [nameof(AlertDialog)] = (message => new AlertDialog("Title", message, icon: null, isError: true), ["DialogText", "DialogOk"]),
+        [nameof(MessageAlertDialog)] = (
+            message => new MessageAlertDialog("Title", Rich(message), DialogCategory.Error, icon: null),
+            ["DialogText", "DialogOk"]),
+        [nameof(FatalErrorDialog)] = (
+            message => new FatalErrorDialog("Title", "Message", new InvalidOperationException(message)),
+            ["DialogDetails", "DialogClose", "DialogCopy"]),
+        [nameof(NonFatalNoticeDialog)] = (
+            message => new NonFatalNoticeDialog("Title", "Message", message),
+            ["DialogDetails", "DialogClose", "DialogCopy"]),
+    };
+
     /// <summary>The five dialogs the service fits to the screen, each shown through it with a message.</summary>
     private static readonly Dictionary<string, Func<AvaloniaDialogService, string, Task>> Fitted = new()
     {
@@ -64,6 +79,10 @@ public sealed class DialogLayoutTests
     };
 
     public static TheoryData<string> QuestionNames => new(Questions.Keys);
+
+    public static TheoryData<string> OtherNames => new(Others.Keys);
+
+    public static TheoryData<string> WindowNames => new(DialogWindows.All.Select(entry => entry.Type.Name));
 
     public static TheoryData<string> WithPathsNames => new(WithPaths.Keys);
 
@@ -168,6 +187,44 @@ public sealed class DialogLayoutTests
         window.Close();
     });
 
+    [Theory]
+    [MemberData(nameof(OtherNames))]
+    public Task In_an_alert_an_error_and_a_notice_Tab_reaches_the_message_and_then_the_buttons(string dialog) => UnderSemi(() =>
+    {
+        Window window = Others[dialog].Build(Lines(Many));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        List<string?> stops = [];
+        foreach (string _ in Others[dialog].Stops)
+        {
+            DialogInput.PressKey(window, PhysicalKey.Tab);
+            stops.Add(FocusedIn(window));
+        }
+
+        Assert.Equal(Others[dialog].Stops, stops);
+        window.Close();
+    });
+
+    /// <summary>
+    /// In every window the package builds, what it says comes before its buttons, for Tab and for a screen reader, which
+    /// both take the controls in the order they were added: the header, a message or details that scroll, a box, and then
+    /// each button that is not in the message.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(WindowNames))]
+    public Task What_a_window_says_comes_before_its_buttons(string window) => UnderSemi(() =>
+    {
+        Window built = DialogWindows.Named(window).Build();
+        Control[] read = [.. built.GetLogicalDescendants().OfType<Control>().Where(control => !control.GetLogicalAncestors().OfType<Button>().Any())];
+        int[] buttons = [.. read.Index().Where(at => at.Item is Button && !at.Item.GetLogicalAncestors().OfType<ScrollViewer>().Any()).Select(at => at.Index)];
+        int[] says = [.. read.Index().Where(at => at.Item is ScrollViewer or TextBox or TextBlock).Select(at => at.Index)];
+
+        Assert.NotEmpty(buttons);
+        Assert.NotEmpty(says);
+        Assert.True(says.Max() < buttons.Min(),
+            $"{window} has a button before what it says: {string.Join(", ", read.Select(control => control.GetType().Name))}.");
+    });
+
     // -----------------------------------------------------------------------
     // The buttons in a message's line
     // -----------------------------------------------------------------------
@@ -209,8 +266,8 @@ public sealed class DialogLayoutTests
         Window window = ShownWithPaths(dialog);
         DialogInput.ClearClipboard(window);
 
-        // The text comes before the paths, and before it an alert's OK; and the link after the first path.
-        for (int press = 0; press < Below + (dialog == nameof(MessageAlertDialog) ? 3 : 2); press++)
+        // The text comes before the paths, and the link after the first path.
+        for (int press = 0; press < Below + 2; press++)
         {
             DialogInput.PressKey(window, PhysicalKey.Tab);
             Dispatcher.UIThread.RunJobs();

@@ -125,6 +125,22 @@ public sealed class ShownWalkTests : IDisposable
             Assert.DoesNotContain(walk.All, control => control is MenuItem);
         });
 
+    /// <summary>
+    /// The handles that select text by touch are Avalonia's, with no name and no id (<c>docs/appservices.md</c>). They come
+    /// with the focus, which the input alone gives its box as it opens, and none is shown there, so a person with a mouse or
+    /// a keyboard meets none.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Rows))]
+    public Task The_handles_of_a_focused_box_are_counted_and_passed_over_and_none_is_shown(HostTheme theme, string row) =>
+        ShownWalker.Under(theme, () =>
+        {
+            (ShownWalk walk, _, _) = WalkOf(row, theme);
+
+            Assert.Equal(row == nameof(InputDialog) ? 3 : 0, walk.Handles.Length);
+            Assert.DoesNotContain(walk.Handles, handle => handle.IsEffectivelyVisible);
+        });
+
     // -----------------------------------------------------------------------
     // The walk itself
     // -----------------------------------------------------------------------

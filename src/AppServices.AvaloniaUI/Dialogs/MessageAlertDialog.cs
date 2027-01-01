@@ -28,6 +28,9 @@ internal sealed class MessageAlertDialog : Window
         OkButton = new Button
         {
             Content = DialogStrings.LabelOk,
+            // An alert has one answer, so both keys give it. Tab reaches the message first, and every 📋 in it.
+            IsDefault = true,
+            IsCancel = true,
             HorizontalAlignment = HorizontalAlignment.Center,
             MinWidth = 70,
             Margin = new Thickness(0, 12, 0, 0),
@@ -38,8 +41,8 @@ internal sealed class MessageAlertDialog : Window
         Title = DialogChrome.TitleWithGlyph(title, category);
         Width = 520;
         // bumped from 560 → 720 + introduced MinHeight/MinWidth so
-        // the resize handles have a sensible operating range.  Combined with the
-        // DockPanel below, the ScrollViewer stretches to fill the available
+        // the resize handles have a sensible operating range.  In its row
+        // below, the ScrollViewer stretches to fill the available
         // height as the user drags the bottom edge.
         MaxHeight = DialogLayout.GreatestHeight;
         MinHeight = 160;
@@ -56,30 +59,18 @@ internal sealed class MessageAlertDialog : Window
         // was wrong: only the actual code block should be inside the frame.
         Control messageView = DialogMessageContent.BuildSegmentedDialogContent(message, this);
 
-        // No MaxHeight on the ScrollViewer — the DockPanel layout lets it stretch to
+        // No MaxHeight on the ScrollViewer — its row stretches to
         // fill the window's available height (Window MaxHeight caps the outer dialog).
         ScrollViewer scrollViewer = DialogLayout.Scrolled(messageView);
 
-        // Switched from StackPanel to DockPanel so OK button docks to
-        // the bottom and ScrollViewer fills the remaining area.  Pre-fix: StackPanel
-        // + ScrollViewer with fixed MaxHeight=440 meant the schema-validation dialog
-        // left an empty band between the error list and the OK button when resized
-        // vertically, and the SelectableTextBlock didn't stretch horizontally on a
-        // bottom-corner drag.
-        DockPanel body = new()
-        {
-            Margin = new Thickness(16),
-            LastChildFill = true,
-        };
-
-        // Category header docks Top; OK button docks Bottom; ScrollViewer is the
-        // last child and fills remaining space.  Order matters for DockPanel.
-        DialogChrome.AppendCategoryHeader(body, title, category); // appends with Dock=Top below
-        DockPanel.SetDock(OkButton, Dock.Bottom);
-        body.Children.Add(OkButton);
+        // Rows, so that the OK button stays at the bottom edge and the ScrollViewer fills
+        // what is left as the dialog is resized, and the message is read before the button.
+        Grid body = new() { Margin = new Thickness(16) };
+        DialogChrome.AppendCategoryHeader(body, title, category);
         body.Children.Add(scrollViewer);
+        body.Children.Add(OkButton);
 
-        Content = body;
+        Content = DialogLayout.InRows(body);
         if (icon is not null)
         {
             Icon = icon;
@@ -88,6 +79,6 @@ internal sealed class MessageAlertDialog : Window
         OkButton.Click += (_, _) => Close();
     }
 
-    /// <summary>Closes the alert.</summary>
+    /// <summary>Closes the alert; Enter and Escape press it.</summary>
     internal Button OkButton { get; }
 }

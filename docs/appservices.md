@@ -378,6 +378,9 @@ theme's own, words and all. Two things keep what Avalonia gives them. The handle
 have no name and no id. And where Avalonia draws a window's title bar itself, as it can on Linux, the title
 bar's buttons are named in English and have no tooltip.
 
+In each window Tab and a screen reader meet what it says before its buttons. Enter and Escape close an
+alert, and the input dialog opens with the cursor in its box.
+
 Tab reaches the 📋 and the ↗, and Enter and Space press them, as UI Automation's invoke does. While one
 of them has keyboard focus, Enter presses it, not the dialog's default button.
 
@@ -735,6 +738,17 @@ mode with neither the service nor the button declares the package's template its
   <theme:ThemeModeTemplate />
 </Application.DataTemplates>
 ```
+
+## Upgrading from 2026.4.1231
+
+- **The input dialog opens with the cursor in its box.** Nothing had the focus, so what a person typed went
+  nowhere until they clicked the box or pressed Tab.
+- **In an alert, `FatalErrorDialog` and `NonFatalNoticeDialog` the message or the details come before the
+  buttons,** for Tab and for a screen reader, as they did in the questions. Each looks as before. Tab reaches
+  an alert's OK after every 📋 and ↗ in its message, where it was first.
+- **Enter and Escape close an alert.** Enter did only while its OK had the focus, and Escape never did. While a
+  📋 or a ↗ has the focus, Enter still presses that. A UI test that counts presses of Tab in one of these
+  windows, or that presses Enter or Escape in an alert and expects it to stay open, needs changing.
 
 ## Upgrading from 2026.4.1210
 

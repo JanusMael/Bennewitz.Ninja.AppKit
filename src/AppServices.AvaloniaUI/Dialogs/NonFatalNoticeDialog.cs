@@ -54,7 +54,7 @@ public sealed class NonFatalNoticeDialog : Window
         Content = BuildContent(message);
     }
 
-    private DockPanel BuildContent(string message)
+    private Grid BuildContent(string message)
     {
         TextBlock header = new()
         {
@@ -122,14 +122,10 @@ public sealed class NonFatalNoticeDialog : Window
         btnRow.Children.Add(closeBtn);
         btnRow.Children.Add(copyBtn);
 
-        DockPanel root = new();
-        DockPanel.SetDock(header, Dock.Top);
-        DockPanel.SetDock(btnRow, Dock.Bottom);
-        root.Children.Add(header);
-        root.Children.Add(btnRow);
-        root.Children.Add(scroll);
-
-        return root;
+        // The details before the buttons, for a person who presses Tab or hears the window read.
+        Grid root = new();
+        root.Children.AddRange([header, scroll, btnRow]);
+        return DialogLayout.InRows(root);
     }
 
     // Async void, as an event handler has to be, so the whole body is guarded: a throw escaping it

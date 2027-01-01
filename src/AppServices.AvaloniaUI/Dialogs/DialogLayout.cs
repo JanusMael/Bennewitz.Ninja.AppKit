@@ -6,8 +6,8 @@ using Avalonia.Platform;
 namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Dialogs;
 
 /// <summary>
-/// What keeps a dialog's buttons in reach however long its message is: a body whose message scrolls, and a
-/// greatest height its screen has room for (<c>plans/00012</c>, decisions 7 and 9).
+/// What keeps a dialog's buttons in reach however long its message is: a body whose message scrolls and comes
+/// before them, and a greatest height its screen has room for (<c>plans/00012</c>, decisions 7 and 9).
 /// </summary>
 internal static class DialogLayout
 {
@@ -21,23 +21,30 @@ internal static class DialogLayout
     /// The body of a question: what <paramref name="addHeader"/> adds, then <paramref name="message"/> in a
     /// scroll viewer that takes the room left, then <paramref name="buttons"/>.
     /// </summary>
-    /// <remarks>
-    /// ⚠ A grid, whose children stay in the order they are read, which is the order Tab reaches them in. A
-    /// dock panel fills with its last child, so the buttons would come before the message, and the first of
-    /// the unsaved-changes prompt's is Don't Save.
-    /// </remarks>
     internal static Grid Question(Control message, Control buttons, Action<Panel>? addHeader = null)
     {
         Grid body = new() { Margin = new Thickness(16), RowSpacing = Spacing };
         addHeader?.Invoke(body);
-        ScrollViewer scroll = Scrolled(message);
-        body.Children.Add(scroll);
+        body.Children.Add(Scrolled(message));
         body.Children.Add(buttons);
+        return InRows(body);
+    }
 
-        for (int row = 0; row < body.Children.Count; row++)
+    /// <summary>
+    /// Puts each child of <paramref name="body"/> in a row of its own, in the order they were added, the scroll viewer
+    /// among them in the one that takes the room left.
+    /// </summary>
+    /// <remarks>
+    /// ⚠ A grid, whose children stay in the order they are read, which is the order Tab and a screen reader meet them in.
+    /// A dock panel fills with its last child, so the buttons would come before the message, and the first of the
+    /// unsaved-changes prompt's is Don't Save.
+    /// </remarks>
+    internal static Grid InRows(Grid body)
+    {
+        foreach (Control child in body.Children)
         {
-            body.RowDefinitions.Add(new RowDefinition(body.Children[row] == scroll ? GridLength.Star : GridLength.Auto));
-            Grid.SetRow(body.Children[row], row);
+            Grid.SetRow(child, body.RowDefinitions.Count);
+            body.RowDefinitions.Add(new RowDefinition(child is ScrollViewer ? GridLength.Star : GridLength.Auto));
         }
 
         return body;
