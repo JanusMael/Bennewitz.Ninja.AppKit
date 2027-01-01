@@ -460,7 +460,8 @@ controls add a `#` and what they do:
 
 | Control | Id |
 |---|---|
-| The value input: a check box, text box, combo box, auto-complete box, number box, or an object's expander | `<path>` |
+| The value input: a check box, text box, combo box, number box, or an object's expander | `<path>` |
+| A free-form enum's value input, an auto-complete box | `<path>#free-form` |
 | The description | `<path>#description` |
 | An address, and an environment variable that is a link, in the description | `<path>#description#link:<address>`, `<path>#description#env:<name>` |
 | The link to its editor's action, beside the name | `<path>#header-action` |
@@ -473,9 +474,9 @@ controls add a `#` and what they do:
 Where a row repeats one, the second and each after it is numbered: the second of two equal items has
 `#remove2:<item>`, and the second link to one address `#link2:<address>`.
 
-An id is unique among the controls a window shows at once, not among all it holds: an enum's row holds a
-combo box and an auto-complete box under one path, and shows one of them. Two rows that show one property
-in one window repeat each other's ids.
+An id is unique among all a row holds, hidden controls included: an enum's row holds a combo box and an
+auto-complete box, shows one of them, and gives each an id of its own. Two rows that show one property in
+one window repeat each other's ids.
 
 ### The other controls
 
@@ -746,6 +747,13 @@ reaches a host's log through the host's sink for that logger:
 | `[Editor.Strings] key=… reason=…` | A word of the host's failed, and shows its default: `reason` is `threw`, `gaveNull`, `gaveBlank` or `badPlaceholder`. Once for each key |
 | `[Editor.LinkFailed] reason=…` | The window's `ILauncher` threw as it was given a link's address, `reason` the type of what was thrown. Avalonia's own for a desktop does not throw: it writes an Error in its area `BclLauncher` and answers false, on which the package writes nothing, and the link does not take the visited colour |
 | `[Editor.CopyFailed] reason=…` | A cell's value could not be copied, `reason` the type of what was thrown |
+
+## Upgrading from 2027.1.101
+
+- **A free-form enum's box has an id of its own,** `<path>#free-form`, where it had `<path>`, which is now the
+  strict enum's combo box alone. The parts in it follow: the box a person types in is
+  `<path>#free-form#text`, where it was `<path>#text`, and its list `<path>#free-form#suggestion-list`. A UI
+  test that finds either by its old id finds nothing. The button beside the box keeps `<path>#suggestions`.
 
 ## Upgrading from 2026.4.1116
 

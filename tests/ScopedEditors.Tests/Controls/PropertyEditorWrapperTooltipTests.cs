@@ -25,13 +25,14 @@ namespace Bennewitz.Ninja.ScopedEditors.AvaloniaUI.Tests.Controls;
 /// flag is read where it matters.
 /// </para>
 /// <para>
-/// Every control whose automation id is the property's path is read, the hidden one included: the
-/// enum's combo box and auto-complete box share the path, and only one of them is shown.
+/// Every control whose automation id is the property's path, or the path and <c>#free-form</c>, is read, the
+/// hidden one included: an enum's row holds a combo box and an auto-complete box and shows only one of them.
 /// </para>
 /// </remarks>
 public sealed class PropertyEditorWrapperTooltipTests
 {
     private const string Path = "settings.cache";
+    private const string FreeForm = Path + "#free-form";
     private const string Title = "Cache folder";
     private const string Described = "Where the cache lives between runs.";
 
@@ -92,16 +93,16 @@ public sealed class PropertyEditorWrapperTooltipTests
             [
                 .. wrapper.GetVisualDescendants()
                     .OfType<Control>()
-                    .Where(c => string.Equals(AutomationProperties.GetAutomationId(c), Path, StringComparison.Ordinal)),
+                    .Where(c => AutomationProperties.GetAutomationId(c) is Path or FreeForm),
             ];
 
-            Type shown = InputType(editor);
+            (Type shown, string id) = (InputType(editor), editor == "FreeFormEnum" ? FreeForm : Path);
             List<string> failures = [];
 
-            if (!inputs.Any(c => c.GetType() == shown && c.IsEffectivelyVisible))
+            if (!inputs.Any(c => c.GetType() == shown && AutomationProperties.GetAutomationId(c) == id && c.IsEffectivelyVisible))
             {
                 failures.Add(
-                    $"{row}: no visible {shown.Name} has the automation id {Path}; found "
+                    $"{row}: no visible {shown.Name} has the automation id {id}; found "
                     + (inputs.Length == 0 ? "nothing" : string.Join(", ", inputs.Select(c => c.GetType().Name))));
             }
 

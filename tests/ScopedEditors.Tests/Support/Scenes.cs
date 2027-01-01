@@ -127,7 +127,7 @@ internal static class Scenes
         .. kind switch
         {
             "Path" => (string[])[path, path + "#browse"],
-            "FreeFormEnum" => [path, path + "#suggestions"],
+            "FreeFormEnum" => [path + "#free-form", path + "#suggestions"],
             "List" => [$"{path}#remove:{EditorKinds.Item}", $"{path}#remove2:{EditorKinds.Item}", path + "#new-item", path + "#add"],
 
             // The expander is none: what a person presses is its header, a theme's part.

@@ -298,10 +298,10 @@ internal static class ThemeParts
         ],
         "FreeFormEnum" =>
         [
-            new(path + "#text", name, null),
-            .. OfATextBox(path + "#text", theme),
-            new(path + "#suggestion-list", "[TipSuggestionList]", "[TipSuggestionList]"),
-            .. OfAScrollingView(path + "#suggestion-list"),
+            new(path + "#free-form#text", name, null),
+            .. OfATextBox(path + "#free-form#text", theme),
+            new(path + "#free-form#suggestion-list", "[TipSuggestionList]", "[TipSuggestionList]"),
+            .. OfAScrollingView(path + "#free-form#suggestion-list"),
         ],
         "Number" =>
         [

@@ -20,7 +20,7 @@ their choices of 2026-12-24 to 2026-12-26.
   its `templates/bbpkg`. `scripts/assert-packages.cs`, `reference/fetch-reference.cs` and the kit's three MSBuild shields
   already matched, each compared by its git hash, and `reference/README.md` takes the one line that changed.
 - **Nothing tied to .NET 11 comes.** Templates is on it; this repository stays on `net10.0` with a .NET 10 SDK (Next, item
-  3), for which `check` gives a NOTE naming its 13 projects. Avalonia stays at `12.1.3` and Semi at `12.1.0`.
+  2), for which `check` gives a NOTE naming its 13 projects. Avalonia stays at `12.1.3` and Semi at `12.1.0`.
 - **Three pins move**: `Bennewitz.Ninja.CodeQuality` from `2026.4.1126` to `2026.4.1224`, `Bennewitz.Ninja.XamlQuality`
   from `2026.4.1111` to `2026.4.1224`, and `Bennewitz.Ninja.AutoVersioning` from `2026.4.1031` to `2026.4.1202`.
   AssemblyQuality `2026.4.1126` and xunit.v3 `4.0.3` are Templates' already.
@@ -3281,7 +3281,7 @@ title, stay as they are, with `InputDialog`'s size.
 - the dialogs are checked in real windows, on the maintainer's PC: done (below);
 - the tests hold a flyout class and a data template that is an instance: done (below);
 - headless isolation per assembly is off the list (Next, by family);
-- an automation id is unique among hidden controls too, so a free-form enum's box has an id of its own.
+- an automation id is unique among hidden controls too, so a free-form enum's box has an id of its own: done (below).
 
 **AppServices' dialogs in real windows,** 2027-01-01: what `plans/00012` had left unchecked, on `2026.4.1231` from nuget.org, under
 Semi, on Windows at a scale of 200%.
@@ -3293,7 +3293,7 @@ Semi, on Windows at a scale of 200%.
   scroll bar's page buttons scroll a long message, and a short one has no bar. Made wider, narrower, shorter and higher, step by step as
   a drag is, each dialog that resizes stops at its least size with its buttons whole, and a 📋 that has the focus keeps it. Avalonia
   wrote no warning.
-- **Two things it showed,** which wait for the maintainer (Next, item 4).
+- **Two things it showed,** which wait for the maintainer (Next, item 3).
 - **Not checked:** a mouse's own drag, since the sizes were set through Windows between the messages a drag sends, and a screen reader
   that speaks. The sources are in `artifacts/real-window-20270101`, which git ignores.
 
@@ -3306,6 +3306,21 @@ of `plans/00006` step 5's judge.
   read from its IL as ScopedEditors' sweep is. The package makes neither, so the rule is run over `FlyoutAndTemplateCanary` too.
 - **Seen red:** the two guards with a flyout class, a `new Flyout()` and a static `FuncDataTemplate` planted in the package, which the
   sweep reported each at its line; and the canary's test with the rule no longer matching a class derived from `FlyoutBase`.
+
+**A free-form enum's box has an automation id of its own,** `<path>#free-form`, 2027-01-01, by the maintainer's choice of that day. It is
+not released.
+- An enum's row holds a combo box and an auto-complete box and shows one of them, and both had the path. `plans/00010` counted what a
+  window shows, by their word of 2026-12-07, and was to be looked at again at the end of the backlog. Each id is now one among all a row
+  holds.
+- **It breaks a UI test that finds that box by the path,** or a part in it: the box a person types in is `<path>#free-form#text`, where
+  it was `<path>#text`, and its list `<path>#free-form#suggestion-list`. `docs/scopededitors.md` says so under "Upgrading from
+  2027.1.101". The choice was put with `#text` as an example, which that inner box has already, so the id says `#free-form`. The combo box
+  keeps the path, and the ▾ beside the box `<path>#suggestions`.
+- **The walks count what a view hides,** `Walk.Hidden`, in `WalkTests.Each_control_has_an_id_no_other_in_its_view_has`, over every view
+  under both themes. With the old id planted it was red for the row of a strict enum too, whose second box is never shown, and 31 tests
+  were red in all.
+- **Verified on Windows**: 2685 tests, 2669 passed and 16 skipped; the trim baseline and `check`. Avalonia 12.2.2 and Semi 12.2.0 were not
+  tried, which a release does first.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3410,10 +3425,7 @@ of `plans/00006` step 5's judge.
      of these, and count a mathematical symbol as one: done;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
      class, such as a static `FuncDataTemplate`: done (above).
-2. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
-   among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
-   shown, but lets revisit this at the end of the backlog". Last, by that word.
-3. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
+2. **The family moves to .NET 11 alone, and AppKit after everything that uses it.** Templates' `plans/00016`, which
    the maintainer approved on 2026-12-16, gives every project one target, `net11.0`, and never two; whatever uses a
    library moves before it. DiffView moved on 2026-12-25 (JanusMael/Bennewitz.Ninja.DiffView#76, `882f3b6`), so AppKit
    stays on `net10.0` until ClaudeForge has moved and, as the Templates session says, AgentForge, and then moves on the
@@ -3425,7 +3437,7 @@ of `plans/00006` step 5's judge.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
-4. **Two things the dialogs in real windows showed** (above), for the maintainer to choose:
+3. **Two things the dialogs in real windows showed** (above), for the maintainer to choose:
    - `InputDialog` opens with nothing focused, so what a person types goes nowhere until they click its box or press Tab.
      Avalonia gives nothing the focus as a window opens (12.1.3, `Window.cs`), and the dialog asks for none.
    - In the alert and the fatal error the buttons come before the message, for Tab and for a screen reader, where the
@@ -3961,6 +3973,11 @@ of `plans/00006` step 5's judge.
   arrives, and until then the part has no name of the package's. A tooltip a host sets to null stays none, for the same
   reason. The maintainer chose this over the plan's on 2026-12-16. Held by
   `HostEditorPartTests.What_a_host_s_style_gives_late_shows_as_it_arrives_and_a_tooltip_it_sets_to_null_is_none`.
+
+- **An id is unique among all a row holds, hidden controls included.** Decision 9 counts the controls a window shows at once, and two lines
+  of the plan leave an enum's two inputs one id. The maintainer chose otherwise on 2027-01-01: the free-form one takes `<path>#free-form`
+  (the record of that day). Held by `WalkTests.Each_control_has_an_id_no_other_in_its_view_has` and
+  `PropertyEditorWrapperAutomationIdTests.An_enumeration_s_two_inputs_and_the_parts_in_each_have_ids_of_their_own`.
 
 ## What the merge changed for consumers
 

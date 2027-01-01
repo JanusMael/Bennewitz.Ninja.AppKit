@@ -291,9 +291,9 @@
                          Path itself. Every other control on the row takes Path, a '#', and what
                          it does: #header-action, #reset, #browse, #suggestions, #new-item, #add, #remove:<item>,
                          and #remove2:<item> for the second item equal to it.
-                         The enum's ComboBox and AutoCompleteBox share Path: only one is ever
-                         visible, and Avalonia leaves an invisible control out of the automation
-                         tree (ControlAutomationPeer.GetChildrenCore, 12.1.3). -->
+                         2027-01-01: an enum's row holds a ComboBox and an AutoCompleteBox and shows one of
+                         them, so the AutoCompleteBox takes #free-form: an id is unique among all a row
+                         holds, and not only among what it shows. -->
 
                     <!-- 2026-11-16 — Every input on the row declares a tooltip (XamlQuality BNXQ1011):
                          neither its automation name nor its id is shown to the person pointing at it.
@@ -421,7 +421,7 @@
                                                  FilterMode="Contains"
                                                  MinimumPrefixLength="0"
                                                  MinWidth="200"
-                                                 AutomationProperties.AutomationId="{Binding Path}"
+                                                 AutomationProperties.AutomationId="{Binding Path, StringFormat='{}{0}#free-form'}"
                                                  AutomationProperties.Name="{Binding DisplayName}"
                                                  AutomationProperties.HelpText="{Binding Description}"
                                                  ToolTip.ShowOnDisabled="True">

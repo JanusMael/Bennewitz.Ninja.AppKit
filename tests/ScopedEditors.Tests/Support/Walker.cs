@@ -75,6 +75,9 @@ internal sealed record Walk
     /// <summary>Every interactive control in it.</summary>
     internal required Found[] Found { get; init; }
 
+    /// <summary>The id of each interactive control it hides, as an enumeration's other input, which a walk reads nothing else of.</summary>
+    internal required string[] Hidden { get; init; }
+
     /// <summary>How many context flyouts of a theme's it has, which are passed over.</summary>
     internal required int ThemesFlyouts { get; init; }
 
@@ -176,9 +179,10 @@ internal static class Walker
             view.Focused?.Focus();
             Dispatcher.UIThread.RunJobs();
 
-            // What the view hides is not there: an enumeration's other input has the same id. A part a theme hides, or its control's
-            // own code, as a track does its thumb while nothing scrolls, is met as soon as that changes.
-            Control[] met = [.. Reach().Where(control => control.GetSelfAndVisualAncestors().OfType<Control>().All(above => above.IsVisible || IsAPart(above)))];
+            // What the view hides is not met, and only its id is read, which no other control may have. A part a theme hides, or its
+            // control's own code, as a track does its thumb while nothing scrolls, is met as soon as that changes.
+            Control[] held = [.. Reach()];
+            Control[] met = [.. held.Where(control => control.GetSelfAndVisualAncestors().OfType<Control>().All(above => above.IsVisible || IsAPart(above)))];
             return new Walk
             {
                 Theme = Application.Current!.Styles.OfType<FluentTheme>().Any() ? HostTheme.Fluent : HostTheme.Semi,
@@ -187,6 +191,7 @@ internal static class Walker
                 Given = view.Given,
                 Hosts = _hosts.Count(IsInteractive),
                 Found = [.. met.Where(IsInteractive).Select(Describe)],
+                Hidden = [.. held.Except(met).Where(IsInteractive).Select(control => $"{AutomationProperties.GetAutomationId(control)}").Where(id => id.Length > 0)],
                 ThemesFlyouts = _themesFlyouts,
                 Glyphs = [.. met.OfType<TextBlock>().Where(text => text is not SelectableTextBlock && HoldsASymbol(TextOf(text))).Select(ReadGlyph)],
                 Says = [.. met.SelectMany(SaidBy).Where(said => !string.IsNullOrWhiteSpace(said.Text))],

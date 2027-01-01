@@ -385,7 +385,7 @@ public sealed class ThemePartTests : IDisposable
 
         ShownContent.WhileShown([row], _ =>
         {
-            Control box = Assert.Single(ThemeParts.ControlsIn(row), part => AutomationProperties.GetAutomationId(part) == Path + "#text");
+            Control box = Assert.Single(ThemeParts.ControlsIn(row), part => AutomationProperties.GetAutomationId(part) == IdOfTheInnerBox(kind));
             Assert.Equal(Description, HelpOf(box));
 
             foreach ((string? description, string read) in ((string?, string)[])[("Something else.", "Something else."), (null, "(not set)")])
@@ -414,7 +414,7 @@ public sealed class ThemePartTests : IDisposable
 
         ShownContent.WhileShown([row], _ =>
         {
-            Control box = Assert.Single(ThemeParts.ControlsIn(row), part => AutomationProperties.GetAutomationId(part) == Path + "#text");
+            Control box = Assert.Single(ThemeParts.ControlsIn(row), part => AutomationProperties.GetAutomationId(part) == IdOfTheInnerBox(kind));
             bool takesItsControls = (kind, theme) is ("FreeFormEnum", _) or ("Number", HostTheme.Semi);
             Control refused = takesItsControls ? Assert.IsAssignableFrom<Control>(box.TemplatedParent) : box;
 
@@ -664,6 +664,9 @@ public sealed class ThemePartTests : IDisposable
 
     private static TextBox InnerBoxOf(PropertyEditorWrapper row) =>
         Assert.Single(row.GetVisualDescendants().OfType<TextBox>(), box => box.Name == "PART_TextBox" && box.IsEffectivelyVisible);
+
+    /// <summary>The id of the box inside the input of an editor of <paramref name="kind"/>: its input's, then its role.</summary>
+    private static string IdOfTheInnerBox(string kind) => kind == "FreeFormEnum" ? Path + "#free-form#text" : Path + "#text";
 
     private static string? HelpOf(Control part) => ControlAutomationPeer.CreatePeerForElement(part).GetHelpText();
 }
