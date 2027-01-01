@@ -36,7 +36,8 @@ namespace AppServices.Tests.Architecture;
 /// BNAQ1010 and BNAQ1011 sweep the Avalonia package alone, <c>plans/00007</c>'s decisions 3 and 8: no
 /// window but its own classes, no colour or brush outside <c>DialogColors</c>, no resource looked up outside
 /// its helper, and every key that helper is given one of its constants; and <c>plans/00006</c>'s decision 9:
-/// no theme requested outside <c>AvaloniaThemeService</c>. Each sweep also asserts its positive controls
+/// no theme requested outside <c>AvaloniaThemeService</c>, and no flyout and no data template but of a class of the
+/// package's, which the tests' tables then hold. Each sweep also asserts its positive controls
 /// through the rule's reading, since <c>Inspected</c> counts the method bodies read, which a matcher that had
 /// stopped matching would still read.
 /// </para>
@@ -257,26 +258,37 @@ public sealed class AssemblyQualityTests
     [Fact]
     public void BNAQ1010_the_colour_sweep_s_rule_reports_each_member_it_confines_where_ColourCanary_uses_it()
     {
-        ConfinedUseRule rule = new(Colours);
-        AssemblyScanContext scan = AssemblyScanContext.Of(typeof(ColourCanary).Assembly);
-
-        AssemblyRuleResult result = rule.Analyze(scan);
-        ConfinedUseMatch[] uses = [.. rule.Read(scan).Uses.Where(use => DeclaringType(use.Method) == typeof(ColourCanary).FullName)];
-
-        AssertNothingSkipped("BNAQ1010 over the canary", result);
-        Assert.Equal(
-            typeof(ColourCanary).GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Select(method => method.Name).Order(StringComparer.Ordinal),
-            uses.Select(use => use.Method[(use.Method.LastIndexOf("::", StringComparison.Ordinal) + 2)..]).Order(StringComparer.Ordinal));
-        Assert.All(uses, use =>
-        {
-            Assert.False(use.Allowed, $"{use.Member} is allowed in {use.Method}.");
-            Assert.Contains(result.Findings, finding => finding.Source == use.Source && finding.Subject.Contains(use.Member, StringComparison.Ordinal));
-        });
-
         // Avalonia's KnownColors is internal, so no test can name it.
-        Assert.Equal(
-            Colours.Where(confined => confined.TypeName != "Avalonia.Media.KnownColors").Select(confined => confined.ToString()).Order(StringComparer.Ordinal),
-            uses.Select(use => use.Confinement.ToString()).Distinct().Order(StringComparer.Ordinal));
+        AssertReportsEachUseIn(typeof(ColourCanary), Colours, confined => confined.TypeName != "Avalonia.Media.KnownColors");
+    }
+
+    /// <summary>
+    /// The Avalonia package makes no flyout and no data template but of a class it declares, read from its IL: each such
+    /// class is in the tests' tables, whose rows are walked, and one built where it is used, as a <c>Flyout</c> or a
+    /// static <c>FuncDataTemplate</c>, would be walked by nothing (<c>plans/00006</c>, decision 9).
+    /// </summary>
+    /// <remarks>
+    /// The package makes neither, so nothing here shows that the rule still matches: the next test does. A template
+    /// Avalonia itself holds, as <c>FuncDataTemplate.Default</c>, is read and not made, and passes.
+    /// </remarks>
+    [Fact]
+    public void BNAQ1010_no_flyout_and_no_data_template_is_made_but_of_a_class_of_the_package_s()
+    {
+        AssemblyRuleResult result = new ConfinedUseRule(FlyoutsAndTemplates).Analyze(AssemblyScanContext.Of(AvaloniaPackage));
+
+        AssertNoFindings("BNAQ1010 over flyouts and data templates", result);
+        Assert.True(result.Inspected > 0, "BNAQ1010 read no method body of the Avalonia package.");
+        AssertNothingSkipped("BNAQ1010 over flyouts and data templates", result);
+    }
+
+    /// <summary>
+    /// The rule of the sweep above, run over this assembly, reports each method of <see cref="FlyoutAndTemplateCanary"/> at
+    /// its line, and both of its confinements are used there.
+    /// </summary>
+    [Fact]
+    public void BNAQ1010_the_flyout_and_template_sweep_s_rule_reports_each_one_FlyoutAndTemplateCanary_makes()
+    {
+        AssertReportsEachUseIn(typeof(FlyoutAndTemplateCanary), FlyoutsAndTemplates);
     }
 
     /// <summary>
@@ -525,6 +537,40 @@ public sealed class AssemblyQualityTests
                 AllowedInTypes = service,
             },
         ]);
+    }
+
+    /// <summary>What the sweep over flyouts and data templates confines: each made of a class the package does not declare.</summary>
+    private static ConfinedUse[] FlyoutsAndTemplates { get; } =
+    [
+        ConfinedUse.Constructing("Avalonia.Controls.Primitives.FlyoutBase") with { IncludingSubtypes = true, ExceptTypesTheScanDeclares = true },
+        ConfinedUse.Constructing("Avalonia.Controls.Templates.IDataTemplate") with { IncludingSubtypes = true, ExceptTypesTheScanDeclares = true },
+    ];
+
+    /// <summary>
+    /// Fails unless a rule of <paramref name="confined"/>, run over this assembly, reports each method of
+    /// <paramref name="canary"/> at its line, and each of the confinements <paramref name="named"/> lets through, every one
+    /// where it is not given, is used by one of them.
+    /// </summary>
+    private static void AssertReportsEachUseIn(Type canary, ConfinedUse[] confined, Func<ConfinedUse, bool>? named = null)
+    {
+        ConfinedUseRule rule = new(confined);
+        AssemblyScanContext scan = AssemblyScanContext.Of(canary.Assembly);
+
+        AssemblyRuleResult result = rule.Analyze(scan);
+        ConfinedUseMatch[] uses = [.. rule.Read(scan).Uses.Where(use => DeclaringType(use.Method) == canary.FullName)];
+
+        AssertNothingSkipped("BNAQ1010 over the canary", result);
+        Assert.Equal(
+            canary.GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Select(method => method.Name).Order(StringComparer.Ordinal),
+            uses.Select(use => use.Method[(use.Method.LastIndexOf("::", StringComparison.Ordinal) + 2)..]).Order(StringComparer.Ordinal));
+        Assert.All(uses, use =>
+        {
+            Assert.False(use.Allowed, $"{use.Member} is allowed in {use.Method}.");
+            Assert.Contains(result.Findings, finding => finding.Source == use.Source && finding.Subject.Contains(use.Member, StringComparison.Ordinal));
+        });
+        Assert.Equal(
+            confined.Where(named ?? (_ => true)).Select(one => one.ToString()).Order(StringComparer.Ordinal),
+            uses.Select(use => use.Confinement.ToString()).Distinct().Order(StringComparer.Ordinal));
     }
 
     /// <summary>

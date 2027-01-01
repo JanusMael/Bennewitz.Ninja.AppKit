@@ -93,14 +93,17 @@ public sealed class DialogAccessibilityTests
     }
 
     /// <summary>
-    /// Every control class the Avalonia package declares, a window aside, is in the table of controls, so that the
-    /// walks reach it and its row holds it to its class and its style class (<c>plans/00006</c>, decision 9).
+    /// Every control class the Avalonia package declares, a window aside, and every flyout class, which is no control,
+    /// is in the table of controls, so that the walks reach it and its row holds it to its class and its style class
+    /// (<c>plans/00006</c>, decision 9). One built where it is shown, of no class of the package's, is
+    /// <c>AssemblyQualityTests.BNAQ1010_no_flyout_and_no_data_template_is_made_but_of_a_class_of_the_package_s</c>'s.
     /// </summary>
     [Fact]
-    public void Every_control_class_the_package_declares_is_in_the_table()
+    public void Every_control_and_flyout_class_the_package_declares_is_in_the_table()
     {
         string[] declared = typeof(FatalErrorDialog).Assembly.GetTypes()
-                                                    .Where(type => typeof(Control).IsAssignableFrom(type)
+                                                    .Where(type => (typeof(Control).IsAssignableFrom(type)
+                                                                    || typeof(FlyoutBase).IsAssignableFrom(type))
                                                                    && !typeof(Window).IsAssignableFrom(type)
                                                                    && !type.IsAbstract)
                                                     .Select(type => type.FullName!)
@@ -110,8 +113,8 @@ public sealed class DialogAccessibilityTests
 
         Assert.NotEmpty(declared);
         Assert.True(declared.SequenceEqual(tabled),
-            "The table of controls in CommonControls must hold every control class the Avalonia package declares, "
-            + "a window aside, each with what builds it as a host does and its style class.\n\nDeclared:\n  "
+            "The table of controls in CommonControls must hold every control class and every flyout class the Avalonia "
+            + "package declares, a window aside, each with what builds it as a host does and its style class.\n\nDeclared:\n  "
             + string.Join("\n  ", declared) + "\n\nIn the table:\n  " + string.Join("\n  ", tabled));
     }
 
