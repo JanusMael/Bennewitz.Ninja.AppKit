@@ -3293,7 +3293,8 @@ Semi, on Windows at a scale of 200%.
   scroll bar's page buttons scroll a long message, and a short one has no bar. Made wider, narrower, shorter and higher, step by step as
   a drag is, each dialog that resizes stops at its least size with its buttons whole, and a 📋 that has the focus keeps it. Avalonia
   wrote no warning.
-- **Two things it showed,** which wait for the maintainer (Next, item 3).
+- **Two things it showed:** the input opened with nothing focused, and in the alerts and the fatal error the buttons came before the
+  message. Both are done (below).
 - **Not checked:** a mouse's own drag, since the sizes were set through Windows between the messages a drag sends, and a screen reader
   that speaks. The sources are in `artifacts/real-window-20270101`, which git ignores.
 
@@ -3319,8 +3320,29 @@ not released.
 - **The walks count what a view hides,** `Walk.Hidden`, in `WalkTests.Each_control_has_an_id_no_other_in_its_view_has`, over every view
   under both themes. With the old id planted it was red for the row of a strict enum too, whose second box is never shown, and 31 tests
   were red in all.
-- **Verified on Windows**: 2685 tests, 2669 passed and 16 skipped; the trim baseline and `check`. Avalonia 12.2.2 and Semi 12.2.0 were not
-  tried, which a release does first.
+- **Verified on Windows**: 2685 tests, 2669 passed and 16 skipped; the trim baseline and `check`. On Avalonia 12.2.2 and Semi 12.2.0 the
+  family's tests have the 11 red they had before it, of 1486.
+
+**The dialogs say what they have to say before their buttons, and the input opens ready to type in,** 2027-01-01, by the maintainer's
+choice of that day, of fixing the input alone, both, or neither. It is not released.
+- **The input dialog** gives its box the focus as it opens. Avalonia gives nothing the focus as a window opens (12.1.3, `Window.cs`), so
+  what a person typed went nowhere.
+- **The two alerts, `FatalErrorDialog` and `NonFatalNoticeDialog`** are laid out in rows, as the questions are, and no longer in a dock
+  panel, whose buttons have to be added before what fills it. So Tab and a screen reader meet the message or the details first. `plans/00012`
+  measured that of `MessageAlertDialog` and left it. Nothing moved: every text, button, box and view of the four is where it was, under Semi
+  and Fluent, with three lengths of message and in four sizes.
+- **Enter and Escape close an alert,** whose OK comes after every 📋 in its message now. Before, Enter did only while OK had the
+  focus, and Escape never. A 📋 or a ↗ that has the focus still takes Enter itself.
+- **The walks of shown windows met Avalonia's handles that select text by touch,** which come with the focus of a text box and have no name
+  and no id. They are counted and passed over, and none is shown as the input opens.
+- **Left as it was:** in the fatal error and the notice Tab reaches Close before Copy, which stands to its left.
+- **Seen red:** against the dialogs as released, 16 tests: each alert, error and notice for its order, the two keys, the input's focus, and
+  a 📋 that Tab reached one press later. With the two keys taken from the alert of a `DialogMessage` alone, the 4 that press them.
+- **Seen in real windows,** off the screen, under Semi at a scale of 200%, beside `2026.4.1231`: what was typed as the input opened was its
+  answer; Enter and Escape closed the alert as it opened and from its text, where the released one stayed open; and UI Automation lists the
+  message's buttons or the details before OK, Close and Copy.
+- **Verified on Windows**: 2722 tests, 2706 passed and 16 skipped; the trim baseline and `check`; and AppServices' tests on Avalonia
+  12.2.2 and Semi 12.2.0, which pass as on the pins.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3437,11 +3459,8 @@ not released.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
-3. **Two things the dialogs in real windows showed** (above), for the maintainer to choose:
-   - `InputDialog` opens with nothing focused, so what a person types goes nowhere until they click its box or press Tab.
-     Avalonia gives nothing the focus as a window opens (12.1.3, `Window.cs`), and the dialog asks for none.
-   - In the alert and the fatal error the buttons come before the message, for Tab and for a screen reader, where the
-     three questions have the message first. `plans/00012` measured that of `MessageAlertDialog` and left it.
+3. **A release of each family waits for the maintainer's word:** AppServices' for the dialogs, and ScopedEditors' for the
+   free-form enum's id, which breaks a UI test that finds that box by the path (both above).
 
 ## Drift from `plans/00002`
 

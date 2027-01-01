@@ -43,7 +43,8 @@ internal sealed record Met(Control Control, bool IsAPart, string Where, string? 
 /// <param name="All">Every control in reach.</param>
 /// <param name="Interactive">Those a person acts on.</param>
 /// <param name="WithAThemesMenu">Those a theme gave a context menu, which is passed over.</param>
-internal sealed record ShownWalk(Control[] All, Met[] Interactive, Control[] WithAThemesMenu);
+/// <param name="Handles">The handles that select text by touch, which Avalonia adds with the focus of a text box, and which are passed over.</param>
+internal sealed record ShownWalk(Control[] All, Met[] Interactive, Control[] WithAThemesMenu, TextSelectionHandle[] Handles);
 
 /// <summary>
 /// Walks a window as a person and a screen reader may meet it under a theme: shown, each part the theme hides made
@@ -98,7 +99,8 @@ internal static class ShownWalker
             }
         }
 
-        return new ShownWalk([.. met], [.. met.Where(DialogAccessibilityTests.IsInteractive).Select(Read)], [.. withAThemesMenu]);
+        TextSelectionHandle[] handles = [.. met.OfType<TextSelectionHandle>().Where(handle => handle.FindAncestorOfType<TextSelectorLayer>() is not null)];
+        return new ShownWalk([.. met], [.. met.Except(handles).Where(DialogAccessibilityTests.IsInteractive).Select(Read)], [.. withAThemesMenu], handles);
     }
 
     /// <summary><paramref name="root"/> and every control in its visual tree, an open or closed popup's content included.</summary>

@@ -66,8 +66,7 @@ internal static class DialogChrome
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
-            // Bottom margin so the header doesn't kiss the ScrollViewer.  Read by
-            // both a question's Grid and an alert's DockPanel (Top-docked child).
+            // Bottom margin so the header doesn't kiss the ScrollViewer.
             Margin = new Thickness(0, 0, 0, 12),
         };
         header.Children.Add(new TextBlock
@@ -84,10 +83,6 @@ internal static class DialogChrome
             FontSize = 14,
             VerticalAlignment = VerticalAlignment.Center,
         });
-        // Set Dock.Top so the header docks correctly when `body` is a
-        // DockPanel (rich ShowAlertAsync).  A question's Grid ignores the Dock
-        // attached property.
-        DockPanel.SetDock(header, Dock.Top);
         body.Children.Add(header);
     }
 

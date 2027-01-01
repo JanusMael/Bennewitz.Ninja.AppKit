@@ -72,6 +72,9 @@ internal sealed class InputDialog : Window
             Icon = icon;
         }
 
+        // Avalonia gives nothing the focus as a window opens, so what a person typed went nowhere.
+        Opened += (_, _) => InputBox.Focus();
+
         OkButton.Click += (_, _) =>
         {
             _answer = InputBox.Text?.Trim();
@@ -93,7 +96,7 @@ internal sealed class InputDialog : Window
         };
     }
 
-    /// <summary>The one-line box the answer is typed in.</summary>
+    /// <summary>The one-line box the answer is typed in, which has the focus as the window opens.</summary>
     internal TextBox InputBox { get; }
 
     /// <summary>Takes what was typed and closes; Enter presses it.</summary>

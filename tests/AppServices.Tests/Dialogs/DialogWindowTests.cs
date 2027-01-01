@@ -1,6 +1,8 @@
 using System.Reflection;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Bennewitz.Ninja.AppServices.Abstractions;
 using Bennewitz.Ninja.AppServices.Abstractions.Dialogs;
 using Bennewitz.Ninja.AppServices.AvaloniaUI.Dialogs;
@@ -62,6 +64,33 @@ public sealed class DialogWindowTests
         DialogInput.Press(dialog.OkButton);
 
         Assert.Equal(1, closes.Count);
+    }, CancellationToken.None);
+
+    /// <summary>An alert has one answer, so Enter and Escape both give it, whether nothing has the focus or its message has.</summary>
+    [Theory]
+    [InlineData(PhysicalKey.Enter, false)]
+    [InlineData(PhysicalKey.Enter, true)]
+    [InlineData(PhysicalKey.Escape, false)]
+    [InlineData(PhysicalKey.Escape, true)]
+    public Task Enter_and_Escape_close_each_alert(PhysicalKey key, bool inTheMessage) => Session.Dispatch(() =>
+    {
+        foreach (Window dialog in (Window[])
+                 [
+                     new AlertDialog("Title", "Message", icon: null, isError: false),
+                     new MessageAlertDialog("Title", Message(), DialogCategory.Error, icon: null),
+                 ])
+        {
+            CloseCount closes = CloseCount.Of(dialog);
+            dialog.Show();
+            if (inTheMessage)
+            {
+                Assert.True(dialog.GetLogicalDescendants().OfType<SelectableTextBlock>().First().Focus(), "The message took no focus.");
+            }
+
+            DialogInput.PressKey(dialog, key);
+
+            Assert.Equal((dialog.GetType(), 1), (dialog.GetType(), closes.Count));
+        }
     }, CancellationToken.None);
 
     // -----------------------------------------------------------------------
@@ -252,6 +281,22 @@ public sealed class DialogWindowTests
     // The input
     // -----------------------------------------------------------------------
 
+    /// <summary>What a person types as soon as the input opens is in its box, and Enter takes it.</summary>
+    [Fact]
+    public Task The_input_opens_with_its_box_focused_and_answers_what_is_typed_at_once() => Session.Dispatch(() =>
+    {
+        InputDialog dialog = new("Title", "Prompt", placeholder: null, icon: null);
+        CloseCount closes = CloseCount.Of(dialog);
+        dialog.Show();
+        Assert.Same(dialog.InputBox, dialog.FocusManager?.GetFocusedElement());
+
+        dialog.KeyTextInput("New profile");
+        DialogInput.PressKey(dialog, PhysicalKey.Enter);
+
+        Assert.Equal(1, closes.Count);
+        Assert.Equal("New profile", dialog.Result);
+    }, CancellationToken.None);
+
     [Fact]
     public Task The_input_answers_what_was_typed_trimmed_when_OK_is_pressed() => Session.Dispatch(() =>
     {
@@ -289,6 +334,7 @@ public sealed class DialogWindowTests
             InputDialog dialog = new("Title", "Prompt", placeholder: null, icon: null);
             CloseCount closes = CloseCount.Of(dialog);
             dialog.Show();
+            dialog.FocusManager?.Focus(null);
             Assert.Null(dialog.FocusManager?.GetFocusedElement());
 
             DialogInput.PressKey(dialog, key);

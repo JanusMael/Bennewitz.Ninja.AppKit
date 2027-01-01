@@ -9,8 +9,8 @@ namespace Bennewitz.Ninja.AppServices.AvaloniaUI.Dialogs;
 
 /// <summary>
 /// The alert <see cref="AvaloniaDialogService.ShowAlertAsync(string, string)"/> shows, and its overload
-/// with an icon: a message the user can select and copy, an OK button, and for an error a header with a
-/// ⚠ before the title.
+/// with an icon: a message the user can select and copy, an OK button, which Enter and Escape press, and for an
+/// error a header with a ⚠ before the title.
 /// </summary>
 /// <remarks>
 /// A window class a test builds without an owner or a lifetime, as it builds
@@ -28,6 +28,9 @@ internal sealed class AlertDialog : Window
         OkButton = new Button
         {
             Content = DialogStrings.LabelOk,
+            // An alert has one answer, so both keys give it. Tab reaches the message first, and every 📋 in it.
+            IsDefault = true,
+            IsCancel = true,
             HorizontalAlignment = HorizontalAlignment.Center,
             MinWidth = 70,
             Margin = new Thickness(0, 12, 0, 0),
@@ -37,8 +40,8 @@ internal sealed class AlertDialog : Window
 
         // Use a SelectableTextBlock so the user can copy the text (e.g. error details).
         // Wrap it in a ScrollViewer so a very long message (e.g. many schema-validation
-        // violations) stays scrollable.  NO MaxHeight on the ScrollViewer itself — the
-        // DockPanel layout below lets it stretch to fill the window's available height
+        // violations) stays scrollable.  NO MaxHeight on the ScrollViewer itself — its row
+        // of the grid below stretches to fill the window's available height
         // (the Window MaxHeight caps the outer dialog, not the inner viewport).
         SelectableTextBlock textBlock = new()
         {
@@ -50,18 +53,9 @@ internal sealed class AlertDialog : Window
 
         ScrollViewer scrollViewer = DialogLayout.Scrolled(textBlock);
 
-        // Switched from StackPanel to DockPanel so OK button docks to the
-        // bottom and ScrollViewer fills the remaining area.  Pre-fix: StackPanel +
-        // ScrollViewer with MaxHeight=440 meant resizing the dialog vertically left an
-        // empty band between the content and the OK button, and the OK button drifted
-        // away from the bottom edge.  Pre-fix the horizontal resize also didn't stretch
-        // the SelectableTextBlock because StackPanel doesn't constrain child width
-        // beyond the longest child's preferred size.
-        DockPanel body = new()
-        {
-            Margin = new Thickness(16),
-            LastChildFill = true,
-        };
+        // Rows, so that the OK button stays at the bottom edge and the ScrollViewer fills
+        // what is left as the dialog is resized, and the message is read before the button.
+        Grid body = new() { Margin = new Thickness(16) };
 
         if (isError)
         {
@@ -86,20 +80,16 @@ internal sealed class AlertDialog : Window
                 FontSize = 14,
                 VerticalAlignment = VerticalAlignment.Center,
             });
-            DockPanel.SetDock(header, Dock.Top);
             body.Children.Add(header);
         }
 
-        // Dock the OK button to the bottom BEFORE the ScrollViewer so LastChildFill
-        // assigns the remaining vertical space to the ScrollViewer.  Order matters.
-        DockPanel.SetDock(OkButton, Dock.Bottom);
-        body.Children.Add(OkButton);
         body.Children.Add(scrollViewer);
+        body.Children.Add(OkButton);
 
         Title = isError ? $"⚠ {title}" : title;
         Width = 520;
         // bumped from 560 → 720 to give users more elbow room when
-        // resizing.  Combined with the DockPanel fix above, the ScrollViewer now
+        // resizing.  In its row above, the ScrollViewer
         // stretches to fill the available height as the user drags the bottom edge.
         MaxHeight = DialogLayout.GreatestHeight;
         MinHeight = 160;
@@ -107,7 +97,7 @@ internal sealed class AlertDialog : Window
         SizeToContent = SizeToContent.Height;
         CanResize = true;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Content = body;
+        Content = DialogLayout.InRows(body);
 
         if (icon is not null)
         {
@@ -117,6 +107,6 @@ internal sealed class AlertDialog : Window
         OkButton.Click += (_, _) => Close();
     }
 
-    /// <summary>Closes the alert.</summary>
+    /// <summary>Closes the alert; Enter and Escape press it.</summary>
     internal Button OkButton { get; }
 }
