@@ -3277,6 +3277,36 @@ title, stay as they are, with `InputDialog`'s size.
   within 7. Each nuspec names AppKit at `b059ba2`, and the same application restored all three with nuget.org as its only source and
   no HTTP cache, built, ran and found the same.
 
+**The open decisions, settled on 2027-01-01,** the maintainer's choices, one at a time:
+- the dialogs are checked in real windows, on the maintainer's PC: done (below);
+- the tests hold a flyout class and a data template that is an instance: done (below);
+- headless isolation per assembly is off the list (Next, by family);
+- an automation id is unique among hidden controls too, so a free-form enum's box has an id of its own.
+
+**AppServices' dialogs in real windows,** 2027-01-01: what `plans/00012` had left unchecked, on `2026.4.1231` from nuget.org, under
+Semi, on Windows at a scale of 200%.
+- **Off the screen.** The maintainer asked for that while it ran. An application that shows the dialogs was driven on a desktop of its
+  own, which Windows never shows, so neither their screen nor their mouse was used. Seven dialogs were read: a plain confirmation, a
+  destructive one with 30 paths and one with two, the unsaved changes question, an error alert, the input and the fatal error.
+- **Every one is right in what it was checked for.** Each opens inside the screen's working area. To UI Automation, which a screen reader
+  reads, each button, link, box and part of a scroll bar has a name and an id, and no id is there twice. The wheel and a press of a
+  scroll bar's page buttons scroll a long message, and a short one has no bar. Made wider, narrower, shorter and higher, step by step as
+  a drag is, each dialog that resizes stops at its least size with its buttons whole, and a 📋 that has the focus keeps it. Avalonia
+  wrote no warning.
+- **Two things it showed,** which wait for the maintainer (Next, item 4).
+- **Not checked:** a mouse's own drag, since the sizes were set through Windows between the messages a drag sends, and a screen reader
+  that speaks. The sources are in `artifacts/real-window-20270101`, which git ignores.
+
+**A flyout and a data template instance pass the tests' tables no more,** 2027-01-01, in tests alone. It was the last of the three caveats
+of `plans/00006` step 5's judge.
+- A flyout is no `Control`, so a flyout class the Avalonia package declared was missed by the table of controls. It is asked for now, by
+  `DialogAccessibilityTests.Every_control_and_flyout_class_the_package_declares_is_in_the_table`, renamed for it.
+- A flyout or a data template made where it is used, as a static `FuncDataTemplate`, is no class a table could ask for. So the package may
+  make neither but of a class of its own: `AssemblyQualityTests.BNAQ1010_no_flyout_and_no_data_template_is_made_but_of_a_class_of_the_package_s`,
+  read from its IL as ScopedEditors' sweep is. The package makes neither, so the rule is run over `FlyoutAndTemplateCanary` too.
+- **Seen red:** the two guards with a flyout class, a `new Flyout()` and a static `FuncDataTemplate` planted in the package, which the
+  sweep reported each at its line; and the canary's test with the rule no longer matching a class derived from `FlyoutBase`.
+
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
    its own (JanusMael/Bennewitz.Ninja.AppKit#64). It was revised to build on `plans/00007` to `plans/00009`,
@@ -3367,8 +3397,8 @@ title, stay as they are, with `InputDialog`'s size.
 
    Three of the step 5 judge's caveats go beyond the plan. By his choice of 2026-12-03 all three are to be done,
    each in a change of its own after the release, and `plans/00010` holds ScopedEditors' sweeps to the same. The
-   first, a canary for the theme sweep, is done (above); two remain. The maintainer chose on 2026-12-30 to do the
-   walks next. They were `plans/00012` (above), which is complete. One remains, the tables:
+   first, a canary for the theme sweep, is done (above). The maintainer chose on 2026-12-30 to do the walks next, which
+   were `plans/00012` (above), and on 2027-01-01 the tables. All three are done:
    - walks that read context menus, flyouts, a tooltip that is a control, a control template's parts and the
      controls inside a template's content, for words and for names, tooltips and ids. By his choice of 2026-12-03,
      for both families, a part a theme's template writes is held as fully as the package's own: the package gives
@@ -3379,7 +3409,7 @@ title, stay as they are, with `InputDialog`'s size.
      `plans/00010` gives ScopedEditors' own. ScopedEditors' `Walker`, of step 8, and AppServices' `ShownWalker` reach all
      of these, and count a mathematical symbol as one: done;
    - tables that hold a flyout class, which is no `Control`, and a data template that is an instance rather than a
-     class, such as a static `FuncDataTemplate`; each passes unseen today.
+     class, such as a static `FuncDataTemplate`: done (above).
 2. **Whether an automation id is unique among every control a window builds, hidden ones included,** rather than
    among those it shows, which is how `plans/00010` counts. The maintainer's word of 2026-12-07: "counts whats
    shown, but lets revisit this at the end of the backlog". Last, by that word.
@@ -3395,6 +3425,11 @@ title, stay as they are, with `InputDialog`'s size.
    behaves otherwise: where a `BackgroundService` fails under `AppMain.RunHostAsync`, the app exits 0 with no report
    on .NET 10, and 1 with the fatal report on 11, which is worth a line in AppServices' README once it moves. The
    Templates session was told this the same day, in a text the maintainer approved.
+4. **Two things the dialogs in real windows showed** (above), for the maintainer to choose:
+   - `InputDialog` opens with nothing focused, so what a person types goes nowhere until they click its box or press Tab.
+     Avalonia gives nothing the focus as a window opens (12.1.3, `Window.cs`), and the dialog asks for none.
+   - In the alert and the fatal error the buttons come before the message, for Tab and for a screen reader, where the
+     three questions have the message first. `plans/00012` measured that of `MessageAlertDialog` and left it.
 
 ## Drift from `plans/00002`
 
@@ -3977,27 +4012,21 @@ The three ids ship together at every version.
 ## Next, by family
 
 **AppServices**
-1. **Headless isolation per assembly** is unverified and waits for evidence before
-   `[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerAssembly)]` is considered. Some
-   arrived on 2026-11-16, from ClaudeForge's session through Templates, measured on Avalonia 12.1.6:
-   - **Under per-test isolation, a test can fail at set-up.** Every dispatch sets the session's
-     application up again. A background thread that reads `Dispatcher.UIThread` in that window, from a
-     leftover continuation or a file watcher, becomes the UI thread, and the set-up throws "a different
-     thread owns it". The failing test is a victim.
-   - **Per-assembly isolation with one warm-up dispatch** stopped it under a stress test.
-   - **It is no drop-in.** It failed three of ClaudeForge's tests outright where the assembly also holds
-     tests that are not headless, since one application then exists for the whole process, and queued
-     dispatcher work leaked between tests. Both of this repository's test assemblies hold such tests.
-   - The finder's verdict waits on its CI. These tests already keep no warm-up (`tests/AGENTS.md`).
-2. `LiveLogWindowSink` and its windows stay in OpenForge2k until they can ship together; nothing here
+1. `LiveLogWindowSink` and its windows stay in OpenForge2k until they can ship together; nothing here
    is scheduled for them.
 
-**ScopedEditors**
-1. **Per-assembly headless isolation is unverified**, as above. It is the candidate fix for the
-   cross-thread failure seen on OpenForge2k's CI, and OpenForge2k has not reproduced that failure since
-   its xUnit move (measured 2026-09-25) and parked its own attempt because it broke a seam. The
-   evidence of 2026-11-16 is under AppServices' item: per-assembly isolation is no drop-in for an
-   assembly that also holds tests that are not headless, as this one does.
+**ScopedEditors**: nothing of its own.
+
+**Headless isolation per assembly is off both lists** since 2027-01-01, by the maintainer's choice. Under per-test isolation, which both
+test assemblies state, every dispatch sets the session's application up again, and a background thread that reads
+`Dispatcher.UIThread` in that window makes the set-up throw.
+- **It has not happened here.** Of this repository's last 200 CI runs 16 failed, and none so. OpenForge2k has not seen it again since its
+  move to xUnit (measured 2026-09-25).
+- **The change is no drop-in.** With one application for the whole process it failed three of ClaudeForge's tests outright (2026-11-16),
+  in an assembly that also holds tests that are not headless, as both of these do.
+- **It comes back with its symptom:** a headless test that fails as it is set up with "The calling thread cannot access this object
+  because a different thread owns it". The failing test is a victim. The fix is then the one in the Avalonia gotchas: the headless tests
+  in an assembly of their own, `AvaloniaTestIsolationLevel.PerAssembly`, and one warm-up dispatch.
 
 ## The merge
 

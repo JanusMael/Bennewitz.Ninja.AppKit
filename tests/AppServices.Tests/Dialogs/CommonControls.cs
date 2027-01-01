@@ -15,8 +15,8 @@ namespace AppServices.Tests.Dialogs;
 /// The walks over the table of windows walk each row here too, the control alone in a window of its own:
 /// <see cref="DialogAccessibilityTests"/> holds every interactive control in it to a name its peer reports, a
 /// tooltip and an automation id, and <see cref="DialogStringsTests"/> every word it shows to the host's. A control
-/// class the package declares that is missing here fails
-/// <see cref="DialogAccessibilityTests.Every_control_class_the_package_declares_is_in_the_table"/>, and one built
+/// class or a flyout class the package declares that is missing here fails
+/// <see cref="DialogAccessibilityTests.Every_control_and_flyout_class_the_package_declares_is_in_the_table"/>, and one built
 /// as another class or without its style class fails
 /// <see cref="DialogAccessibilityTests.Each_control_in_the_table_is_built_as_its_class_and_carries_its_style_class"/>.
 /// </para>
