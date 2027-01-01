@@ -3247,7 +3247,7 @@ title, stay as they are, with `InputDialog`'s size.
   registration index all five within 8 minutes. Each nuspec names AppKit at `971d616`, and the same application restored all five with
   nuget.org as its only source and no HTTP cache, built, ran, and read the same parts.
 
-**A description's link no longer takes the focus back from a control that was given it,** 2027-01-01, on `main` and in no release yet:
+**A description's link no longer takes the focus back from a control that was given it,** 2027-01-01, released the same day in ScopedEditors `2027.1.101` (below):
 - Where a host's handler gave another control the focus as a link lost it to an arrange of its text, the link took it back. It had been
   so since `LinkifiedTextBlock` first gave a link its focus back, ScopedEditors `2026.4.1230` included. It gives it back now only while
   nothing has the focus, as `DialogMessageContent.KeepTheFocus` does. No host is known to have such a handler.
@@ -3260,6 +3260,22 @@ title, stay as they are, with `InputDialog`'s size.
   left as they are. The probes and their output are in `artifacts/inline-probe-20270101`, which git ignores.
 - `LinkifiedTextBlockFocusTests.A_control_a_host_gives_the_focus_as_a_link_loses_it_keeps_it` was red under both themes without the fix.
   The links' tests pass on Avalonia 12.2.2 and Semi 12.2.0 too, as on the pins.
+
+**ScopedEditors `2027.1.101`,** 2027-01-01, on the maintainer's word of that day, for the fix above. It changes nothing else in a package.
+- **Released.** Tag `scopededitors/v2027.1.101` on `b059ba2`, the first version dated in a January: its month loses its leading zero.
+  Release run `53110404462` built, tested (2682 on Linux, 2667 passed and 15 skipped), packed, checked the packs against
+  `packages.push`, logged in through trusted publishing, pushed the three ids at 08:05 UTC and made the GitHub Release, marked
+  Latest, with the three packages. AppServices, last released at `2026.4.1231`, was not.
+- **Rehearsed before the tag.** The three packages, packed from `b059ba2` and validated against `2026.4.1230` with no breaking change,
+  went into a new application that loads `Themes/SemiBundle.axaml` and resizes a window whose link has the focus. The link keeps it,
+  and where a handler gives it to a button, the button does. The same application on `2026.4.1230` found the link had taken it back.
+- **A first rehearsal failed by its own script.** It packed the projects one after the other, each pack building again, and
+  AutoVersioning puts the minute of a build in an assembly's version: the theme's asked for a sibling of 01:57 where the package held
+  the one of 01:56, and the application could not load it. A release builds the solution once and packs with `--no-build`, so it
+  cannot do this.
+- **Verified against the feed.** The flat container listed all three ids within 6 minutes of the push, and the registration index
+  within 7. Each nuspec names AppKit at `b059ba2`, and the same application restored all three with nuget.org as its only source and
+  no HTTP cache, built, ran and found the same.
 
 **Next, in order:**
 1. **`plans/00006`, a theme switch for every Avalonia app, was approved on 2026-12-02** and committed on
@@ -3949,6 +3965,7 @@ The three ids ship together at every version.
 
 | Version | Tag | Verified |
 |---|---|---|
+| `2027.1.101` | `scopededitors/v2027.1.101` | A description's link leaves the focus with a control that was given it, on the maintainer's word of 2027-01-01; release run `53110404462`. All three ids listed by the nuget.org flat-container and the registration index with a nuspec naming AppKit at `b059ba2`, and an application with nuget.org as its only source restored them, built, ran and found the focus where it was given |
 | `2026.4.1230` | `scopededitors/v2026.4.1230` | `plans/00010`; release run `52813916020`. All three ids listed by the nuget.org flat-container and the registration index with a nuspec naming AppKit at `917d1d4`, and an application with nuget.org as its only source restored them, built and ran |
 | `2026.4.1116` | `scopededitors/v2026.4.1116` | `plans/00005`; release run `43931579797`. All three ids listed by the nuget.org flat-container with a nuspec naming AppKit at `31e9c7a`, and a project with nuget.org as its only source restored them |
 | `2026.4.1110` | `scopededitors/v2026.4.1110` | First from AppKit; release run `42842847901`. All three ids listed by the nuget.org flat-container with a nuspec naming AppKit at `a1f42db`, and a project with nuget.org as its only source restored them |
