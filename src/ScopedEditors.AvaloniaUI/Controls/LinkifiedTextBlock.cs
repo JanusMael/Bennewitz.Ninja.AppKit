@@ -196,6 +196,10 @@ public sealed partial class LinkifiedTextBlock : TextBlock
     /// there, and one that a host's style sizes while it has the focus would be measured without it, then change its
     /// size as the focus came back and have the text arranged again, round and round until Avalonia stops.
     /// </para>
+    /// <para>
+    /// It is given back only while nothing has the focus: a control that has it by then was given it since the link lost
+    /// it, by a host's handler.
+    /// </para>
     /// </remarks>
     protected override Size ArrangeOverride(Size finalSize)
     {
@@ -217,7 +221,13 @@ public sealed partial class LinkifiedTextBlock : TextBlock
             focused.AttachedToVisualTree -= GiveTheFocusBack;
         }
 
-        void GiveTheFocusBack(object? sender, VisualTreeAttachmentEventArgs e) => focused.Focus(asItWasShown);
+        void GiveTheFocusBack(object? sender, VisualTreeAttachmentEventArgs e)
+        {
+            if (TopLevel.GetTopLevel(focused)?.FocusManager?.GetFocusedElement() is null)
+            {
+                focused.Focus(asItWasShown);
+            }
+        }
     }
 
     // Matches http:// and https:// URLs, stopping at whitespace and at the marks no address holds as they are: those that set

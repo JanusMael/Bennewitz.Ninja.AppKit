@@ -266,6 +266,45 @@ public sealed class LinkifiedTextBlockFocusTests : IDisposable
         }, CancellationToken.None);
 
     /// <summary>
+    /// A control that a host's handler gives the focus as a link loses it to an arrange keeps it, and what is above hears it
+    /// come: a link is given the focus back only while nothing else has it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public Task A_control_a_host_gives_the_focus_as_a_link_loses_it_keeps_it(HostTheme theme) =>
+        Session.Dispatch(() =>
+        {
+            Palette.Use(Application.Current!, theme);
+            Border above = new() { Height = 20 };
+            LinkifiedTextBlock text = new() { SourceText = $"See {First} and go on" };
+            Button after = new() { Content = "after" };
+
+            ShownContent.WhileShown([above, text, after], window =>
+            {
+                HyperlinkButton link = Assert.Single(DescriptionLinks.In(text));
+                DescriptionLinks.PressKey(window, PhysicalKey.Tab);
+                Assert.True(link.IsFocused, "Tab did not reach the link.");
+                List<object?> heard = [];
+                window.AddHandler(InputElement.GotFocusEvent, (_, e) => heard.Add(e.Source));
+                int lost = 0;
+                link.LostFocus += (_, _) =>
+                {
+                    lost++;
+                    after.Focus();
+                };
+
+                above.Height = 60;
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(lost > 0, "The link never lost the focus, so this shows nothing.");
+                Assert.True(
+                    after.IsFocused && ReferenceEquals(window.FocusManager?.GetFocusedElement(), after),
+                    $"The control the host gave the focus does not have it: {window.FocusManager?.GetFocusedElement()?.ToString() ?? "nothing"} has it.");
+                Assert.Equal([after], heard);
+            });
+        }, CancellationToken.None);
+
+    /// <summary>
     /// Where a host refuses a link the focus it is given back, the text stops nothing after that: a person who goes to that link
     /// again finds it brought into view.
     /// </summary>
